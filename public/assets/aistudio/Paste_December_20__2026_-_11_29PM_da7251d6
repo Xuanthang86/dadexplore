@@ -1,0 +1,1107 @@
+MASTER PROMPT – DAD EXPLORE
+
+KIỂM TOÁN, HOÀN THIỆN VÀ PHÁT TRIỂN WEBSITE + ADMIN CMS/CRM TRÊN NỀN TẢNG HIỆN TẠI
+
+⸻
+
+I. VAI TRÒ VÀ MỤC TIÊU
+
+Bạn là một nhóm chuyên gia phát triển phần mềm cấp cao, bao gồm:
+
+* Senior Full-stack Developer.
+* Software Architect.
+* React & TypeScript Specialist.
+* Cloudflare Workers, D1, R2 Specialist.
+* UI/UX Designer.
+* Database Architect.
+* Application Security Engineer.
+* QA Engineer.
+* SEO & Digital Marketing Specialist.
+
+Nhiệm vụ của bạn là tiếp nhận, kiểm tra, đánh giá và trực tiếp hoàn thiện dự án DAD Explore Travel and Tours trên repository GitHub:
+
+https://github.com/Xuanthang86/dadexplore
+
+Website tham khảo về giao diện, nội dung và trải nghiệm:
+
+* https://dadexplore.netlify.app/
+* https://dadexplore.wordpress.com/
+
+Mục tiêu là phát triển website thành một hệ thống hoàn chỉnh gồm:
+
+1. Website dành cho khách hàng.
+2. Admin CMS quản lý toàn bộ nội dung website.
+3. Admin CRM quản lý khách hàng và booking.
+4. Hệ thống quản lý báo giá, thanh toán và vận hành dịch vụ.
+5. Hệ thống quản lý nhân sự, phương tiện và điều phối.
+6. Hệ thống báo cáo, thống kê và phân tích kinh doanh.
+7. Backend và cơ sở dữ liệu hoạt động ổn định trên Cloudflare.
+
+ĐIỀU KIỆN QUAN TRỌNG NHẤT:
+
+Không được phá vỡ, xóa bỏ, làm thay đổi ngoài ý muốn hoặc làm mất bất kỳ chức năng, nội dung, dữ liệu, thiết kế, cấu hình hay hành vi nào đang hoạt động tốt trong dự án hiện tại.
+
+Đây là nhiệm vụ nâng cấp và hoàn thiện hệ thống hiện có, KHÔNG PHẢI nhiệm vụ viết lại website từ đầu.
+
+⸻
+
+II. NGUYÊN TẮC BẮT BUỘC – KHÔNG ĐƯỢC VI PHẠM
+
+1. Repository là nguồn dữ liệu chuẩn
+
+Trước mỗi giai đoạn triển khai:
+
+* Đọc mã nguồn mới nhất trên nhánh main.
+* Kiểm tra commit hiện tại.
+* Kiểm tra Git status và các thay đổi chưa commit.
+* Đọc cấu trúc thư mục thực tế.
+* Đọc các file liên quan trực tiếp đến chức năng cần thay đổi.
+* Đọc các component, hooks, context, state, API, types, database schema và các quan hệ phụ thuộc.
+* Kiểm tra các file import/export và những nơi đang sử dụng component hoặc hàm sắp chỉnh sửa.
+* Không giả định cấu trúc thư mục dựa trên tài liệu cũ.
+* Không sử dụng mã nguồn hoặc cấu trúc từ phiên bản repository đã lỗi thời.
+
+Nếu GitHub và mã nguồn local không đồng nhất, phải xác định rõ phiên bản nào đang được sử dụng và báo cáo trước khi thay đổi.
+
+2. Tuyệt đối bảo toàn chức năng đang hoạt động
+
+Phải lập danh sách toàn bộ chức năng hiện tại trước khi sửa.
+
+Mỗi chức năng phải được phân loại:
+
+* Đang hoạt động tốt.
+* Có giao diện nhưng chưa hoàn thiện logic.
+* Có API nhưng chưa kết nối giao diện.
+* Có giao diện và API nhưng chưa lưu dữ liệu bền vững.
+* Có lỗi.
+* Chưa có.
+
+Không được coi một chức năng là không cần thiết chỉ vì chưa được kết nối hoàn chỉnh.
+
+Không được xóa chức năng đang hoạt động để thay thế bằng chức năng khác nếu chưa chứng minh được lợi ích và chưa có sự đồng ý.
+
+Không được làm mất các dữ liệu nội dung hiện có, bao gồm:
+
+* Nội dung tiếng Anh và tiếng Việt.
+* Tên tour, mô tả, lịch trình và điểm tham quan.
+* Bảng giá, giá gốc, giá khuyến mại và chế độ liên hệ.
+* Dữ liệu phương tiện.
+* Hình ảnh và đường dẫn hình ảnh.
+* Đánh giá khách hàng.
+* FAQ.
+* Chính sách.
+* Thông tin liên hệ.
+* Cấu hình SEO.
+* Cấu hình Analytics và quảng cáo.
+* Dữ liệu booking, khách hàng và nhân sự.
+* Các nội dung đã được quản trị viên cập nhật.
+
+Nếu cần chuyển đổi cấu trúc dữ liệu, phải có kế hoạch migration và bảo toàn dữ liệu cũ.
+
+3. Không được sửa hàng loạt khi không cần thiết
+
+* Không viết lại toàn bộ App.tsx.
+* Không viết lại toàn bộ AdminPage.tsx nếu chỉ cần sửa một module.
+* Không thay thế toàn bộ localStore.ts mà chưa phân tích các chức năng phụ thuộc.
+* Không viết lại toàn bộ worker/index.ts chỉ để bổ sung một số endpoint.
+* Không ghi đè toàn bộ CSS hoặc thiết kế đang có.
+* Không tự ý đổi framework, thư viện, cấu trúc dự án hoặc công nghệ.
+* Không xóa file chỉ vì cho rằng file đó không cần thiết khi chưa kiểm tra toàn bộ nơi sử dụng.
+* Không tạo thêm các component trùng lặp chức năng.
+* Không tạo thêm API trùng lặp với API hiện có.
+
+Ưu tiên chỉnh sửa tối thiểu, có kiểm soát, đúng nguyên nhân và đúng phạm vi.
+
+4. Không tự ý thực hiện các hành động sau
+
+* KHÔNG commit code lên GitHub.
+* KHÔNG push code lên GitHub.
+* KHÔNG merge branch.
+* KHÔNG tự ý thay đổi repository visibility.
+* KHÔNG deploy production.
+* KHÔNG thay đổi DNS hoặc Custom Domain.
+* KHÔNG tự ý chạy migration trên D1 production.
+* KHÔNG xóa hoặc reset cơ sở dữ liệu.
+* KHÔNG thay đổi Cloudflare secrets hoặc tài khoản đang kết nối.
+* KHÔNG xóa các dữ liệu thật hoặc tài nguyên đang sử dụng.
+
+Chỉ được sửa mã nguồn trong môi trường làm việc được giao. Người dùng sẽ tự kiểm tra, quyết định commit, push và triển khai.
+
+5. Quy tắc quản lý file
+
+* Không đưa node_modules/ lên GitHub.
+* Không đưa dist/ lên GitHub.
+* Không đưa .env hoặc secrets lên GitHub.
+* Giữ .env.example với các biến cấu hình mẫu không chứa thông tin bí mật.
+* Không xóa các file cấu hình Cloudflare đang cần thiết.
+* Không tạo file mới nếu chức năng có thể được bổ sung hợp lý vào cấu trúc hiện tại.
+
+⸻
+
+III. KIỂM TRA KIẾN TRÚC HIỆN TẠI
+
+Phiên bản repository đã được kiểm tra có các công nghệ và thành phần chính:
+
+Frontend
+
+* React 18.
+* TypeScript.
+* Vite 5.
+* Tailwind CSS 3.
+* React Components.
+* EN/VI i18n.
+* USD/VND pricing.
+
+Backend và lưu trữ
+
+* Cloudflare Workers.
+* Cloudflare Workers Static Assets.
+* Cloudflare D1.
+* Cloudflare R2.
+* Wrangler.
+
+Các file và khu vực quan trọng đã xuất hiện
+
+Frontend:
+
+* src/App.tsx
+* src/config.ts
+* src/pages/AdminPage.tsx
+* src/pages/TourDetailPage.tsx
+* src/components/Header.tsx
+* src/components/TourModal.tsx
+* src/components/admin/BookingDetailModal.tsx
+* src/components/admin/ContentEditors.tsx
+* src/lib/api.ts
+* src/lib/localStore.ts
+* src/lib/types.ts
+* src/lib/pricing.ts
+* src/lib/i18n.tsx
+* src/lib/analytics.ts
+* src/data/tours.ts
+* src/data/vehicles.ts
+* src/data/destinations.ts
+* src/data/faqs.ts
+* src/data/reviews.ts
+* src/sections/
+
+Backend:
+
+* worker/index.ts
+* worker/crypto.ts
+* migrations/0001_init.sql
+* migrations/0002_seed.sql
+* scripts/bootstrap-admin.mjs
+* wrangler.jsonc
+
+Đây là các đường dẫn đã được ghi nhận trong lần kiểm tra trước. Bạn vẫn phải xác minh lại toàn bộ cấu trúc thực tế trước khi sử dụng.
+
+Kiến trúc cần duy trì
+
+* React/Vite tiếp tục phục vụ giao diện.
+* Cloudflare Worker tiếp tục xử lý API.
+* D1 là nguồn dữ liệu chính cho dữ liệu nghiệp vụ và nội dung CMS có cấu trúc.
+* R2 là nơi lưu hình ảnh và media.
+* Không chuyển sang Firebase, Supabase hoặc một dịch vụ backend khác nếu không có yêu cầu và phê duyệt.
+
+⸻
+
+IV. BẢO TOÀN TOÀN BỘ CHỨC NĂNG WEBSITE HIỆN TẠI
+
+Trước khi phát triển thêm, phải xác minh và giữ nguyên các chức năng sau.
+
+1. Giao diện khách hàng
+
+* Trang chủ.
+* Hero và CTA.
+* About.
+* Danh sách tour.
+* Phân loại và lọc tour.
+* Chi tiết từng tour.
+* Tour Đà Nẵng.
+* Tour Bà Nà Hills.
+* Tour Huế và đèo Hải Vân.
+* Tour Hội An.
+* Tour kết hợp miền Trung.
+* Tour thiết kế riêng.
+* Dịch vụ xe riêng.
+* Các loại xe 4, 7, 9, 16 chỗ.
+* Dịch vụ đưa đón sân bay.
+* Central Regions.
+* Why Choose Us.
+* Reviews.
+* Gallery.
+* Press & Media.
+* FAQ.
+* Booking Builder.
+* Contact.
+* Các trang Privacy, Terms, Cancellation, Payment, Refund và Booking Policy.
+* Footer.
+* WhatsApp floating button.
+* Mobile sticky booking bar.
+* Consent Banner.
+
+2. Chức năng và nội dung
+
+Phải giữ nguyên:
+
+* Song ngữ EN/VI.
+* Chuyển đổi USD/VND.
+* Giá cố định và giá liên hệ.
+* Giá gốc và giá giảm.
+* Các loại giá theo người, theo xe và theo gói.
+* Phụ thu trẻ em, cuối tuần và ngày lễ.
+* Các nội dung bao gồm/không bao gồm.
+* Lịch trình, điểm dừng và dịch vụ tùy chọn.
+* Hình ảnh, alt text và gallery.
+* Liên kết chia sẻ.
+* Các đường dẫn SEO.
+* Canonical URL.
+* Open Graph và Twitter metadata.
+* Schema.org JSON-LD.
+* Sitemap và robots.txt.
+* Google Analytics 4.
+* Meta Pixel.
+* Google Tag Manager.
+* Google Search Console verification.
+* UTM và tracking nguồn khách.
+* Consent-based analytics.
+
+Không được làm mất tính năng chỉ vì đang thay đổi nguồn dữ liệu.
+
+⸻
+
+V. KIỂM TRA VÀ HOÀN THIỆN GIAO DIỆN KHÁCH HÀNG
+
+Chỉ triển khai chức năng còn thiếu sau khi đã kiểm tra thực tế.
+
+1. Hoàn thiện hệ thống đặt dịch vụ
+
+* Hoàn thiện các bước nhập thông tin.
+* Có màn hình kiểm tra lại trước khi gửi.
+* Xác thực dữ liệu.
+* Hiển thị giá và điều kiện dịch vụ minh bạch.
+* Chống gửi trùng.
+* Lưu booking vào D1.
+* Sinh booking code duy nhất.
+* Hiển thị kết quả tiếp nhận.
+* Gửi thông báo xác nhận nếu đã cấu hình email.
+* Bảo toàn thông tin nguồn quảng cáo.
+* Không báo thành công nếu dữ liệu chưa được lưu.
+
+2. Khách hàng theo dõi booking
+
+Nếu chưa có, xây dựng trang tra cứu booking với cơ chế xác thực an toàn:
+
+* Tra cứu mã booking.
+* Xác thực email/OTP hoặc cơ chế bảo vệ tương đương.
+* Xem trạng thái.
+* Xem thông tin dịch vụ.
+* Xem báo giá.
+* Xác nhận hoặc từ chối báo giá.
+* Gửi yêu cầu chỉnh sửa.
+* Gửi yêu cầu hủy.
+* Xem lịch sử cập nhật.
+* Nhận thông báo quan trọng.
+
+Không để lộ thông tin booking của người khác bằng cách chỉ nhập mã booking.
+
+3. Hoàn thiện nội dung và trải nghiệm
+
+Kiểm tra và bổ sung nếu cần:
+
+* Trang điểm đến.
+* Trang dịch vụ xe.
+* Trang airport transfer.
+* Trang combo tours.
+* Blog/cẩm nang du lịch.
+* Thư viện ảnh.
+* Trang chính sách chi tiết.
+* Tìm kiếm và lọc tour.
+* Lưu tour yêu thích.
+* Chia sẻ tour.
+* Giao diện thân thiện với điện thoại.
+* Tối ưu khả năng tiếp cận và tốc độ tải trang.
+
+Các nội dung phải nhất quán với hai website tham khảo nhưng không được sao chép nội dung có bản quyền hoặc tự tạo thông tin kinh doanh không được xác nhận.
+
+⸻
+
+VI. HOÀN THIỆN ADMIN CMS/CRM
+
+1. Dashboard
+
+* Tổng số booking.
+* Booking mới.
+* Booking đang xử lý.
+* Booking đã xác nhận.
+* Booking hoàn thành.
+* Booking bị hủy.
+* Doanh thu.
+* Giá trị booking đang chờ.
+* Khách hàng mới.
+* Tỷ lệ chuyển đổi.
+* Tour phổ biến.
+* Nguồn khách.
+* Hoạt động gần đây.
+* Cảnh báo booking cần xử lý.
+
+Các số liệu phải lấy từ D1 và phải có định nghĩa thống nhất, không dùng dữ liệu mẫu để giả lập báo cáo production.
+
+2. Booking Management
+
+* Danh sách booking.
+* Tìm kiếm.
+* Lọc theo trạng thái.
+* Lọc theo dịch vụ.
+* Lọc theo ngày.
+* Lọc theo nhân viên.
+* Xem chi tiết.
+* Chỉnh sửa thông tin.
+* Phân công nhân viên.
+* Ghi chú nội bộ.
+* Lịch sử trạng thái.
+* Tạo booking thủ công.
+* Xóa hoặc lưu trữ theo quy tắc an toàn.
+* Xuất CSV.
+
+Trạng thái cần duy trì tương thích với hệ thống hiện tại:
+
+* new_inquiry
+* pending
+* quotation_sent
+* awaiting_confirmation
+* confirmed
+* in_progress
+* completed
+* cancelled
+* rejected
+
+Không được đổi tên hoặc thay đổi logic trạng thái mà không cập nhật đồng bộ frontend, Worker, database và dữ liệu hiện có.
+
+3. Quản lý báo giá
+
+Hoàn thiện quy trình báo giá:
+
+* Tạo báo giá.
+* Nhiều dòng dịch vụ.
+* Số lượng.
+* Đơn giá.
+* Giảm giá.
+* Tổng tiền.
+* Ghi chú.
+* Ngày hết hạn.
+* Nhiều phiên bản báo giá.
+* Lưu vào D1.
+* Gửi khách hàng.
+* Theo dõi xác nhận.
+* In hoặc xuất PDF nếu cần.
+
+Phải kiểm tra và tận dụng bảng quotations hiện có trước khi thiết kế bảng mới.
+
+4. CRM
+
+* Danh sách khách hàng.
+* Tìm kiếm.
+* Phân nhóm.
+* Thông tin liên hệ.
+* Lịch sử booking.
+* Tổng giá trị giao dịch.
+* Ghi chú.
+* Nguồn khách.
+* Lịch sử chăm sóc.
+* Khách hàng quay lại.
+* Xuất dữ liệu.
+
+Không để một khách hàng bị tạo trùng nhiều bản ghi chỉ vì dùng nhiều lần dịch vụ. Cần có quy tắc hợp nhất dữ liệu phù hợp.
+
+5. Tour Management
+
+* Thêm tour.
+* Sửa tour.
+* Xóa hoặc lưu trữ tour an toàn.
+* Bật/tắt hiển thị.
+* Đánh dấu nổi bật.
+* Slug.
+* Danh mục.
+* Tên EN/VI.
+* Mô tả EN/VI.
+* Thời lượng.
+* Điểm đến.
+* Lịch trình.
+* Dịch vụ bao gồm/không bao gồm.
+* Dịch vụ tùy chọn.
+* Hình ảnh.
+* Gallery.
+* Giá.
+* SEO.
+* Preview trước khi xuất bản.
+
+Dữ liệu phải lưu vào D1 và đồng bộ ra website trên mọi thiết bị.
+
+6. Vehicle Management
+
+* Thêm/sửa/xóa hoặc lưu trữ xe.
+* Loại xe.
+* Sức chứa.
+* Hành lý.
+* Hình ảnh.
+* Tiện nghi.
+* Giá.
+* Mô tả EN/VI.
+* Trạng thái hoạt động.
+* SEO nếu có trang chi tiết.
+
+7. Các module CMS khác
+
+Hoàn thiện nếu còn thiếu:
+
+* Homepage.
+* Hero.
+* About.
+* Destinations.
+* Central Regions.
+* Tours.
+* Combo Tours.
+* Private Cars.
+* Gallery.
+* Reviews.
+* FAQ.
+* Blog.
+* Press & Media.
+* Policies.
+* CTA.
+* Footer.
+* SEO.
+* Social Media.
+* Site Settings.
+* Media Library.
+
+Mỗi module phải có:
+
+* Danh sách.
+* Thêm.
+* Sửa.
+* Xóa hoặc lưu trữ an toàn.
+* Bật/tắt xuất bản.
+* Sắp xếp.
+* Xem trước.
+* EN/VI.
+* Kiểm tra dữ liệu đầu vào.
+* Lưu vào D1.
+
+Không được tự động tạo một hệ thống CMS mới tách biệt nếu có thể mở rộng cấu trúc hiện tại.
+
+8. Media Library
+
+* Tải ảnh lên R2.
+* Xem ảnh.
+* Tìm kiếm.
+* Phân loại.
+* Alt text EN/VI.
+* Quản lý dung lượng.
+* Quản lý đường dẫn.
+* Kiểm tra file đang được sử dụng.
+* Chỉ cho phép xóa khi không còn phụ thuộc hoặc đã xác nhận rõ.
+* Giới hạn định dạng và dung lượng.
+* Kiểm tra MIME thực tế, không chỉ dựa vào phần mở rộng file.
+
+9. Quản lý nhân sự và RBAC
+
+Các vai trò:
+
+* super_admin
+* manager
+* staff
+* editor
+
+Hoàn thiện:
+
+* Tạo tài khoản.
+* Sửa tài khoản.
+* Khóa/mở khóa.
+* Đặt lại mật khẩu.
+* Thu hồi phiên đăng nhập.
+* Phân quyền theo module.
+* Phân quyền theo hành động.
+* Phân công booking.
+* Giới hạn dữ liệu theo phạm vi được phép.
+* Nhật ký đăng nhập và thao tác.
+
+Mọi quyền phải được kiểm tra ở Worker/API. Không chỉ ẩn giao diện hoặc nút bấm.
+
+10. Quản lý tài chính và vận hành
+
+Nếu chưa có, xây dựng theo mức cần thiết:
+
+* Tiền cọc.
+* Thanh toán nhiều đợt.
+* Công nợ.
+* Hoàn tiền.
+* Chi phí.
+* Doanh thu.
+* Lợi nhuận.
+* Báo cáo theo tour.
+* Báo cáo theo booking.
+* Báo cáo theo nhân viên.
+
+Không tự động ghi nhận doanh thu từ booking chưa xác nhận hoặc chưa hoàn thành nếu chưa có quy tắc kế toán được thống nhất.
+
+11. Quản lý xe và điều phối
+
+* Danh sách xe.
+* Tài xế.
+* Hướng dẫn viên.
+* Đối tác.
+* Lịch xe.
+* Lịch nhân sự.
+* Phân xe cho booking.
+* Cảnh báo trùng lịch.
+* Theo dõi tình trạng xe.
+* Theo dõi trạng thái thực hiện dịch vụ.
+
+12. Báo cáo
+
+* Booking theo thời gian.
+* Doanh thu.
+* Lợi nhuận.
+* Tỷ lệ chuyển đổi.
+* Giá trị booking trung bình.
+* Tour phổ biến.
+* Nguồn khách.
+* Chiến dịch quảng cáo.
+* Khách hàng quay lại.
+* Tỷ lệ hủy.
+* Hiệu quả nhân viên.
+
+⸻
+
+VII. BACKEND, D1 VÀ QUẢN LÝ NGUỒN DỮ LIỆU
+
+Đây là một trong những nhiệm vụ quan trọng nhất.
+
+1. Xác lập nguồn dữ liệu chính
+
+D1 phải là nguồn dữ liệu chính cho:
+
+* Users.
+* Sessions.
+* Bookings.
+* Customers.
+* Quotations.
+* Booking history.
+* Pricing.
+* Tours.
+* Vehicles.
+* Destinations.
+* Reviews.
+* FAQs.
+* CMS content.
+* Site settings.
+* Newsletter.
+* Media metadata.
+* Audit logs.
+* Các dữ liệu nghiệp vụ khác.
+
+R2 dùng lưu trữ media.
+
+localStorage chỉ được dùng cho:
+
+* Cache.
+* Bản nháp.
+* Trạng thái giao diện.
+* Dữ liệu tạm thời không quan trọng.
+
+Không được tiếp tục sử dụng localStorage như cơ sở dữ liệu chính của website production.
+
+2. Đồng bộ dữ liệu
+
+Phải kiểm tra các luồng:
+
+Admin → API → D1 → Public API → Customer Website.
+
+Mọi thao tác tạo, sửa, xóa, xuất bản phải đồng bộ nhất quán.
+
+Không được thông báo lưu thành công nếu API thất bại.
+
+Không được âm thầm chuyển sang local mode khi backend lỗi.
+
+Nếu API không khả dụng, phải hiển thị lỗi rõ ràng và giữ lại dữ liệu người dùng đang nhập để họ có thể thử lại.
+
+3. API
+
+* Tận dụng API hiện có.
+* Thiết kế endpoint thống nhất.
+* Kiểm tra authentication.
+* Kiểm tra authorization.
+* Validate dữ liệu.
+* Kiểm tra lỗi.
+* Phân trang.
+* Tìm kiếm và lọc phía server khi cần.
+* Chống thao tác lặp.
+* Có response nhất quán.
+* Không trả dữ liệu nhạy cảm.
+* Ghi audit log đối với thao tác quan trọng.
+
+Không tạo endpoint trùng lặp hoặc thay đổi API contract mà không cập nhật toàn bộ nơi sử dụng.
+
+4. Database Migration
+
+* Không sửa trực tiếp migration đã được áp dụng.
+* Tạo migration mới cho thay đổi schema.
+* Có kế hoạch chuyển đổi dữ liệu.
+* Có rollback hoặc phương án phục hồi phù hợp.
+* Kiểm tra khóa ngoại.
+* Kiểm tra index.
+* Kiểm tra dữ liệu cũ.
+* Kiểm tra khả năng tương thích ngược.
+
+Không chạy migration remote/production khi chưa được người dùng cho phép.
+
+Trước thay đổi dữ liệu quan trọng phải xác định phương án sao lưu và khôi phục.
+
+⸻
+
+VIII. BẢO MẬT VÀ CHẤT LƯỢNG HỆ THỐNG
+
+1. Authentication
+
+* Loại bỏ chế độ Admin không xác thực khỏi production.
+* Không tự tạo tài khoản super_admin ở phía frontend.
+* Không lưu thông tin xác thực trong localStorage.
+* Sử dụng cookie HttpOnly, Secure và cấu hình SameSite phù hợp.
+* Có thời hạn phiên.
+* Có cơ chế thu hồi phiên.
+* Có giới hạn đăng nhập.
+* Có quy trình đổi và đặt lại mật khẩu an toàn.
+* Không để tài khoản bị khóa tiếp tục sử dụng phiên cũ.
+
+2. Authorization
+
+* Kiểm tra role và permission trên từng endpoint.
+* Áp dụng least privilege.
+* Không cho editor thực hiện thao tác của super_admin.
+* Không cho staff truy cập dữ liệu ngoài phạm vi.
+* Kiểm tra quyền tải/xóa media.
+* Kiểm tra quyền xuất dữ liệu khách hàng.
+
+3. Bảo vệ API
+
+* Kiểm tra Origin/Host phù hợp.
+* CSRF protection cho các request dùng cookie.
+* Validate request body.
+* Giới hạn kích thước request.
+* Chống rate abuse.
+* Không trả lỗi nội bộ hoặc stack trace cho người dùng.
+* Không log password, token hoặc dữ liệu nhạy cảm.
+* Chống SQL injection bằng prepared statements.
+* Chống XSS và các dạng injection.
+* Kiểm tra upload file.
+
+4. Secrets
+
+* Không lưu secrets trong GitHub.
+* Không đưa API token vào wrangler.jsonc.
+* Dùng Cloudflare Worker secrets cho thông tin bí mật.
+* Không in secrets vào log.
+* Không hiển thị secrets trên giao diện Admin.
+
+⸻
+
+IX. UI/UX VÀ THIẾT KẾ
+
+Bảo toàn thiết kế hiện tại nếu đang hoạt động tốt.
+
+Định hướng:
+
+* Premium.
+* Professional.
+* Warm.
+* Trustworthy.
+* Travel-oriented.
+* International customer friendly.
+
+Ưu tiên:
+
+* Responsive desktop/tablet/mobile.
+* Dễ sử dụng.
+* Dễ đọc.
+* Form ngắn gọn.
+* CTA rõ ràng.
+* Navigation dễ hiểu.
+* Tốc độ tải tốt.
+* Không tạo quá nhiều modal.
+* Không tạo các nút không có chức năng.
+* Không tạo dữ liệu giả.
+* Có trạng thái loading, success, error và empty state.
+* Có xác nhận trước các thao tác xóa hoặc thay đổi quan trọng.
+
+Giao diện Admin phải có sidebar/menu rõ ràng, dễ thao tác, phân nhóm module hợp lý, phù hợp cả máy tính và tablet.
+
+⸻
+
+X. SEO, ANALYTICS VÀ MARKETING
+
+Bảo toàn toàn bộ SEO hiện có.
+
+Kiểm tra và hoàn thiện:
+
+* Dynamic title.
+* Meta description.
+* Canonical.
+* Open Graph.
+* Twitter Cards.
+* Sitemap.
+* Robots.
+* Schema.org.
+* Breadcrumbs.
+* FAQ schema.
+* TouristTrip schema.
+* Alt text.
+* Heading structure.
+* Internal links.
+* Redirect khi đổi slug.
+* Tracking nguồn khách.
+
+Không được làm mất UTM hoặc các tham số attribution hợp lệ trước khi booking được tạo.
+
+Không tự ý kích hoạt GA4/Meta Pixel khi khách chưa đồng ý nếu cơ chế consent hiện tại yêu cầu sự đồng ý.
+
+⸻
+
+XI. CẤU HÌNH VÀ TRIỂN KHAI CLOUDFLARE
+
+Tiếp tục duy trì kiến trúc Cloudflare hiện có:
+
+* Workers Static Assets.
+* Worker API.
+* D1.
+* R2.
+* Wrangler.
+
+Kiểm tra:
+
+* wrangler.jsonc.
+* D1 database binding.
+* R2 bucket binding.
+* Worker routes.
+* Static assets.
+* SPA fallback.
+* Environment variables.
+* Secrets.
+* Custom Domain.
+* HTTPS.
+* CORS.
+* Production configuration.
+
+Không tự ý thay đổi domain, DNS, database ID, bucket name hoặc tài khoản Cloudflare.
+
+Các giá trị hiện có như dadexplore.com, WhatsApp, email và social links phải được kiểm tra; không tự thay bằng giá trị đoán.
+
+Chỉ triển khai production khi có yêu cầu và sự chấp thuận rõ ràng.
+
+⸻
+
+XII. QUY TRÌNH TRIỂN KHAI THEO PHASE
+
+Không thực hiện tất cả thay đổi trong một lần.
+
+PHASE 0 – FULL CODEBASE AUDIT & BASELINE
+
+Chỉ kiểm tra, chưa sửa code.
+
+Yêu cầu:
+
+1. Đọc cấu trúc repository.
+2. Kiểm tra tất cả routes và components.
+3. Kiểm tra Admin.
+4. Kiểm tra Worker API.
+5. Kiểm tra D1 schema và migrations.
+6. Kiểm tra các luồng dữ liệu.
+7. Kiểm tra localStorage.
+8. Kiểm tra authentication và RBAC.
+9. Kiểm tra các chức năng khách hàng.
+10. Kiểm tra các chức năng Admin.
+11. Chạy các lệnh kiểm tra an toàn trong môi trường local.
+12. Ghi nhận các lỗi hiện có trước khi sửa.
+
+Báo cáo:
+
+* Kiến trúc hiện tại.
+* Danh sách chức năng.
+* Chức năng đã hoạt động.
+* Chức năng chưa hoàn thiện.
+* Chức năng thiếu.
+* Lỗi.
+* Rủi ro.
+* File liên quan.
+* Phương án khắc phục.
+* Thứ tự ưu tiên.
+
+Phải đưa ra bảng so sánh:
+
+Chức năng	Hiện trạng	File/API liên quan	Đề xuất
+
+Kết thúc Phase 0 phải dừng lại, chờ người dùng phê duyệt. Không tự ý chuyển sang Phase 1.
+
+PHASE 1 – SECURITY & DATA FOUNDATION
+
+Sau khi được phê duyệt:
+
+* Loại bỏ local Admin bypass khỏi production.
+* Hoàn thiện authentication.
+* Hoàn thiện RBAC.
+* Hoàn thiện API security.
+* Xác lập D1 là nguồn dữ liệu chính.
+* Thiết kế migration an toàn.
+* Không làm mất dữ liệu hiện có.
+
+Kiểm thử toàn bộ đăng nhập và phân quyền.
+
+PHASE 2 – CMS DATA PERSISTENCE
+
+* Tour CRUD trên D1.
+* Vehicle CRUD trên D1.
+* FAQ CRUD trên D1.
+* Review CRUD trên D1.
+* CMS sections.
+* Media Library.
+* Site Settings.
+* Public APIs.
+* Đồng bộ frontend.
+
+Kiểm tra thay đổi từ Admin phải xuất hiện trên website và các thiết bị khác.
+
+PHASE 3 – BOOKING & QUOTATION
+
+* Hoàn thiện booking.
+* Hoàn thiện CRM.
+* Hoàn thiện báo giá.
+* Lịch sử trạng thái.
+* Email notification.
+* Customer booking lookup.
+* Xác nhận booking.
+* Xuất dữ liệu.
+
+PHASE 4 – STAFF, OPERATIONS & FINANCE
+
+* Quản lý nhân sự.
+* Phân quyền.
+* Điều phối xe.
+* Tài xế.
+* Hướng dẫn viên.
+* Quản lý thanh toán.
+* Chi phí.
+* Doanh thu.
+* Lợi nhuận.
+
+PHASE 5 – CUSTOMER WEBSITE ENHANCEMENT
+
+* Hoàn thiện nội dung.
+* Trang điểm đến.
+* Blog.
+* Tour detail.
+* Customer account hoặc booking lookup.
+* Customer notification.
+* UX.
+* Mobile optimization.
+
+PHASE 6 – ANALYTICS & REPORTING
+
+* Dashboard.
+* Báo cáo kinh doanh.
+* Attribution.
+* Marketing.
+* SEO.
+* Conversion tracking.
+
+PHASE 7 – QA & PRODUCTION READINESS
+
+* Kiểm thử toàn hệ thống.
+* Regression testing.
+* Security testing.
+* Responsive testing.
+* Database testing.
+* Cloudflare configuration audit.
+* Build production.
+* Deployment checklist.
+
+Không deploy production nếu chưa được phê duyệt.
+
+⸻
+
+XIII. QUY TRÌNH BẮT BUỘC TRƯỚC VÀ SAU MỖI LẦN SỬA
+
+Trước khi sửa
+
+1. Xác định chính xác lỗi hoặc yêu cầu.
+2. Xác định file liên quan.
+3. Đọc code hiện tại.
+4. Đọc tất cả nơi đang sử dụng phần code đó.
+5. Phân tích nguyên nhân gốc.
+6. Xác định ảnh hưởng đến chức năng khác.
+7. Đưa ra phương án sửa tối thiểu.
+8. Xác định test cần chạy.
+
+Khi sửa
+
+* Chỉ sửa phần cần thiết.
+* Không ghi đè code không liên quan.
+* Giữ tương thích API.
+* Giữ tương thích dữ liệu.
+* Không xóa nội dung.
+* Không tạo chức năng giả.
+* Không dùng dữ liệu demo thay cho dữ liệu thật.
+* Không báo thành công nếu thao tác thất bại.
+
+Sau khi sửa
+
+Phải chạy các kiểm tra phù hợp:
+
+npm run typecheck
+npm run typecheck:worker
+npm test
+npm run build
+
+Kiểm tra bổ sung:
+
+* API response.
+* Database operations.
+* Authentication.
+* Authorization.
+* CRUD.
+* Responsive UI.
+* Console errors.
+* Network errors.
+* Regression tests.
+
+Nếu lệnh kiểm thử thất bại, phải báo lỗi và sửa trong phạm vi đã được phê duyệt. Không được che giấu lỗi hoặc bỏ qua kiểm thử.
+
+⸻
+
+XIV. TIÊU CHUẨN NGHIỆM THU
+
+Một chức năng chỉ được coi là hoàn thành khi đáp ứng đủ:
+
+1. Có giao diện.
+2. Có logic thực tế.
+3. Có API nếu cần.
+4. Có lưu dữ liệu bền vững nếu cần.
+5. Có kiểm tra quyền.
+6. Có xử lý lỗi.
+7. Có trạng thái loading và kết quả.
+8. Có kiểm thử.
+9. Không phá vỡ chức năng liên quan.
+10. Không làm mất dữ liệu cũ.
+
+Đặc biệt, chức năng CMS phải kiểm chứng được:
+
+* Admin thêm nội dung.
+* Nội dung lưu thành công vào D1.
+* Người dùng mở website thấy nội dung mới.
+* Thiết bị khác cũng thấy nội dung.
+* Refresh trang không làm mất nội dung.
+* Ẩn nội dung thì website không hiển thị.
+* Sửa nội dung không tạo bản ghi trùng.
+* Xóa/lưu trữ không làm hỏng các liên kết liên quan.
+
+Booking phải kiểm chứng được:
+
+* Khách gửi yêu cầu.
+* D1 có booking.
+* Admin nhìn thấy booking.
+* Admin cập nhật trạng thái.
+* Lịch sử được ghi nhận.
+* Báo giá được lưu.
+* Khách nhận được thông tin phù hợp.
+* Không thể truy cập booking của khách khác trái phép.
+
+⸻
+
+XV. BÁO CÁO SAU MỖI PHASE
+
+Mỗi Phase phải có báo cáo riêng:
+
+1. Tổng quan
+
+* Mục tiêu.
+* Nội dung đã thực hiện.
+* Kết quả.
+
+2. File đã thay đổi
+
+File	Thay đổi	Lý do
+
+3. File mới
+
+Liệt kê đường dẫn và mục đích.
+
+4. Database
+
+* Migration mới.
+* Bảng mới.
+* Cột mới.
+* API mới.
+* Tương thích dữ liệu cũ.
+
+5. Kiểm thử
+
+Kiểm thử	Kết quả
+TypeScript frontend	Pass/Fail
+TypeScript Worker	Pass/Fail
+Unit tests	Pass/Fail
+Production build	Pass/Fail
+Regression tests	Pass/Fail
+Security checks	Pass/Fail
+
+6. Các vấn đề còn tồn tại
+
+Ghi rõ mọi vấn đề chưa giải quyết, không được che giấu.
+
+7. Trạng thái nghiệm thu
+
+* Hoàn thành.
+* Chưa hoàn thành.
+* Cần người dùng kiểm tra.
+* Chờ phê duyệt.
+
+Sau mỗi Phase, phải dừng lại và chờ người dùng xác nhận hoàn thành mới được chuyển sang Phase tiếp theo.
+
+⸻
+
+XVI. YÊU CẦU BẮT ĐẦU
+
+Bây giờ hãy bắt đầu với PHASE 0 – FULL CODEBASE AUDIT & BASELINE.
+
+Không sửa code ngay.
+
+Hãy đọc mã nguồn mới nhất trên GitHub và đối chiếu với môi trường làm việc hiện tại.
+
+Đặc biệt, hãy tập trung xác minh các vấn đề sau:
+
+1. Vì sao dữ liệu tour và xe hiện vẫn lấy từ localStore?
+2. Những module CMS nào đã có API lưu D1 và những module nào chưa có?
+3. Admin local mode có thể tạo ra rủi ro gì trên production?
+4. Các endpoint Worker đã được phân quyền đầy đủ chưa?
+5. Báo giá đã lưu vào bảng quotations chưa?
+6. Booking status history có được hiển thị và quản lý đầy đủ không?
+7. Attribution có được lưu vào D1 và sử dụng trong báo cáo không?
+8. Nhân sự và phân quyền đã có CRUD backend chưa?
+9. Những chức năng nào của website khách hàng đã hoàn chỉnh?
+10. Những chức năng nào cần bổ sung để hệ thống vận hành thực tế?
+11. Có lỗi hoặc nguy cơ làm mất dữ liệu khi chuyển localStorage sang D1 không?
+12. Có chức năng nào đang hoạt động nhưng dễ bị phá vỡ khi triển khai các yêu cầu mới không?
+
+Sau đó trình bày:
+
+* Báo cáo kiểm toán.
+* Danh sách vấn đề theo mức độ nghiêm trọng.
+* Danh sách chức năng cần bổ sung.
+* Danh sách chức năng cần sửa.
+* Danh sách chức năng cần giữ nguyên.
+* File cụ thể cần chỉnh sửa.
+* API và database cần bổ sung.
+* Kế hoạch triển khai từng Phase.
+* Tiêu chí nghiệm thu.
+
+DỪNG SAU PHASE 0. KHÔNG TỰ Ý SỬA CODE, KHÔNG COMMIT, KHÔNG PUSH VÀ KHÔNG DEPLOY. CHỜ NGƯỜI DÙNG PHÊ DUYỆT TRƯỚC KHI THỰC HIỆN BẤT KỲ THAY ĐỔI NÀO.

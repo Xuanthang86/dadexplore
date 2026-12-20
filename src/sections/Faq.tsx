@@ -9,7 +9,7 @@ export default function Faq({ items }: FaqProps) {
   const { lang, t } = useI18n()
 
   return (
-    <section id="faq" className="mx-auto max-w-4xl px-4 py-16 md:py-20">
+    <section id="faq" className="mx-auto max-w-4xl px-4 py-8 md:py-12">
       <div className="text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
           {lang === 'vi' ? 'Câu hỏi thường gặp' : 'Common Questions'}
@@ -22,11 +22,11 @@ export default function Faq({ items }: FaqProps) {
         </p>
       </div>
 
-      <div className="mt-8 space-y-3">
+      <div className="mt-5 space-y-2.5">
         {items.map(item => (
           <details
             key={item.id}
-            className="group rounded-2xl border border-sand bg-white p-5 shadow-sm open:border-teal/50"
+            className="group rounded-2xl border border-sand bg-white p-4 shadow-sm open:border-teal/50"
           >
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-ink">
               <span>{lang === 'vi' ? item.qVi : item.qEn}</span>
@@ -34,7 +34,7 @@ export default function Faq({ items }: FaqProps) {
                 +
               </span>
             </summary>
-            <p className="mt-3 text-sm leading-relaxed text-ink/80">
+            <p className="mt-2.5 text-justify text-sm leading-relaxed text-ink/80">
               {lang === 'vi' ? item.aVi : item.aEn}
             </p>
           </details>

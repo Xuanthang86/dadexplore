@@ -4,6 +4,15 @@ import { useI18n } from '../lib/i18n'
 
 const REGIONS = ['All', 'Da Nang', 'Ba Na Hills', 'Hoi An', 'Hue', 'Fleet'] as const
 
+const REGION_LABELS_VI: Record<(typeof REGIONS)[number], string> = {
+  All: 'Tất cả',
+  'Da Nang': 'Đà Nẵng',
+  'Ba Na Hills': 'Bà Nà Hills',
+  'Hoi An': 'Hội An',
+  Hue: 'Huế',
+  Fleet: 'Đội xe',
+}
+
 export default function Gallery() {
   const { lang, t } = useI18n()
   const [region, setRegion] = useState<(typeof REGIONS)[number]>('All')
@@ -21,7 +30,7 @@ export default function Gallery() {
   }, [active])
 
   return (
-    <section id="gallery" className="bg-sand/50 py-16 md:py-20">
+    <section id="gallery" className="bg-sand/50 py-8 md:py-12">
       <div className="mx-auto max-w-6xl px-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-xl">
@@ -44,13 +53,13 @@ export default function Gallery() {
                     : 'border-sand bg-white text-ink hover:border-teal'
                 }`}
               >
-                {r === 'All' ? t('all') : r}
+                {lang === 'vi' ? REGION_LABELS_VI[r] : r === 'All' ? t('all') : r}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        <div className="mt-5 grid gap-3.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {items.map(item => (
             <button
               key={item.id}

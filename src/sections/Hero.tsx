@@ -20,17 +20,17 @@ export default function Hero() {
         aria-hidden="true"
       />
 
-      <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-20 md:pb-24 md:pt-28">
+      <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-14 md:pb-14 md:pt-20">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-soft">
           {t('heroEyebrow')}
         </p>
-        <h1 className="mt-4 max-w-3xl text-5xl font-bold leading-[1.05] text-ivory md:text-7xl">
+        <h1 className="mt-3 max-w-3xl text-4xl font-bold leading-[1.08] text-ivory sm:text-5xl md:text-7xl">
           {t('heroTitle')}
         </h1>
-        <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ivory/90">
+        <p className="mt-4 max-w-2xl text-justify text-base leading-relaxed text-ivory/90 sm:text-lg">
           {t('heroSub')}
         </p>
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-6 flex flex-wrap gap-3">
           <a
             href="#tours"
             className="rounded-full bg-amber px-6 py-3 text-center text-sm font-bold leading-snug text-ink shadow-sm transition hover:brightness-95"
@@ -44,7 +44,11 @@ export default function Hero() {
             {t('bookNow')}
           </a>
           <a
-            href={wa('Hi DAD Explore, I need a private car / tour advice.')}
+            href={wa(
+              lang === 'vi'
+                ? 'Xin chào DAD Explore, tôi cần tư vấn tour / xe riêng.'
+                : 'Hi DAD Explore, I need a private car / tour advice.'
+            )}
             target="_blank"
             rel="noopener noreferrer"
             className="rounded-full border border-ivory/60 bg-ivory/10 px-6 py-3 text-center text-sm font-semibold leading-snug text-ivory backdrop-blur-sm transition hover:bg-ivory/20"
@@ -52,7 +56,7 @@ export default function Hero() {
             {t('chat')}
           </a>
         </div>
-        <ul className="mt-12 grid gap-3 border-t border-ivory/20 pt-6 text-sm font-medium text-ivory/95 sm:grid-cols-3">
+        <ul className="mt-8 grid gap-3 border-t border-ivory/20 pt-5 text-sm font-medium text-ivory/95 sm:grid-cols-3">
           {(['private', 'guides', 'prices'] as const).map(k => (
             <li key={k} className="flex items-center gap-2.5">
               <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber" aria-hidden="true" />

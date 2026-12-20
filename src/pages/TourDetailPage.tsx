@@ -2,7 +2,7 @@ import { useState } from 'react'
 import PriceDisplay from '../components/PriceDisplay'
 import { SITE } from '../config'
 import { Review } from '../data/reviews'
-import { categoryLabelsVi, Tour } from '../data/tours'
+import { categoryLabelsVi, getLocalizedStops, Tour } from '../data/tours'
 import { useI18n } from '../lib/i18n'
 import { getPriceDisplay } from '../lib/pricing'
 import { shareUrl, wa } from '../lib/share'
@@ -14,6 +14,8 @@ interface TourDetailPageProps {
   onBack: () => void
   onOpenTour: (slug: string) => void
   onBookTour: (tour: Tour) => void
+  usdToVnd?: number
+  whatsappNumber?: string
 }
 
 export default function TourDetailPage({
@@ -23,11 +25,14 @@ export default function TourDetailPage({
   onBack,
   onOpenTour,
   onBookTour,
+  usdToVnd,
+  whatsappNumber,
 }: TourDetailPageProps) {
   const { t, lang, currency } = useI18n()
   const [heroImg, setHeroImg] = useState(tour.image)
   const [copied, setCopied] = useState(false)
 
+  const activeRate = usdToVnd || SITE.usdToVnd
   const name = lang === 'vi' ? tour.nameVi : tour.name
   const duration = lang === 'vi' ? tour.durationVi : tour.duration
   const departure = lang === 'vi' ? tour.departureTimeVi : tour.departureTime
@@ -37,9 +42,14 @@ export default function TourDetailPage({
   const description = lang === 'vi' ? tour.descriptionVi : tour.description
   const included = lang === 'vi' ? tour.includedVi : tour.included
   const excluded = lang === 'vi' ? tour.excludedVi : tour.excluded
+  const stops = getLocalizedStops(tour, lang)
   const policy = lang === 'vi' ? tour.cancellationPolicyVi : tour.cancellationPolicyEn
   const catLabel = lang === 'vi' ? categoryLabelsVi[tour.category] : tour.category
-  const priceDisplay = getPriceDisplay(tour.pricing, currency, lang, SITE.usdToVnd)
+  const priceDisplay = getPriceDisplay(tour.pricing, currency, lang, activeRate)
+  const waMsg =
+    lang === 'vi'
+      ? `Xin chào DAD Explore, tôi muốn hỏi thêm về tour ${name}${priceDisplay.isContact ? ' (vui lòng báo giá)' : ` (${priceDisplay.label})`}.`
+      : `Hi DAD Explore, I'd like to inquire about ${name}${priceDisplay.isContact ? ' (please quote)' : ` (${priceDisplay.label})`}.`
 
   const related = allTours.filter(item => item.id !== tour.id).slice(0, 3)
   const matchingReviews = reviews.filter(r => r.category === tour.category)
@@ -56,7 +66,7 @@ export default function TourDetailPage({
 
   return (
     <article className="bg-ivory">
-      <div className="mx-auto max-w-6xl px-4 pt-8">
+      <div className="mx-auto max-w-6xl px-4 pt-5 md:pt-6">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-ink/65">
           <button type="button" onClick={onBack} className="font-semibold text-teal hover:underline">
             {t('backHome')}
@@ -67,7 +77,7 @@ export default function TourDetailPage({
           <span className="font-medium text-ink">{name}</span>
         </nav>
 
-        <div className="mt-5 grid gap-8 lg:grid-cols-12">
+        <div className="mt-4 grid gap-6 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <div className="overflow-hidden rounded-2xl border border-sand bg-sand">
               <img
@@ -105,12 +115,12 @@ export default function TourDetailPage({
               {catLabel}
             </span>
             <h1 className="mt-3 text-3xl font-bold text-teal-dark md:text-4xl">{name}</h1>
-            <p className="mt-3 text-sm leading-relaxed text-ink/85">{description}</p>
+            <p className="mt-3 text-justify text-sm leading-relaxed text-ink/85">{description}</p>
 
-            <div className="mt-6 rounded-xl border border-sand bg-ivory p-4">
-              <PriceDisplay price={tour.pricing} variant="large" />
+            <div className="mt-5 rounded-xl border border-sand bg-ivory p-4">
+              <PriceDisplay price={tour.pricing} variant="large" usdToVnd={activeRate} />
               {(lang === 'vi' ? tour.pricing.noteVi : tour.pricing.noteEn) && (
-                <p className="mt-2 text-xs leading-relaxed text-ink/70">
+                <p className="mt-2 text-justify text-xs leading-relaxed text-ink/70">
                   {lang === 'vi' ? tour.pricing.noteVi : tour.pricing.noteEn}
                 </p>
               )}
@@ -144,7 +154,7 @@ export default function TourDetailPage({
                 {t('bookNow')} - {name}
               </button>
               <a
-                href={wa(`Hi DAD Explore, I'd like to inquire about ${tour.name}${priceDisplay.isContact ? ' (please quote)' : ` (${priceDisplay.label})`}.`)}
+                href={wa(waMsg, whatsappNumber)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block rounded-full bg-amber px-5 py-3 text-center text-sm font-bold leading-snug text-ink transition hover:brightness-95"
@@ -162,13 +172,13 @@ export default function TourDetailPage({
           </aside>
         </div>
 
-        <div className="mt-14 grid gap-10 lg:grid-cols-12">
-          <div className="space-y-10 lg:col-span-8">
+        <div className="mt-8 grid gap-6 md:mt-10 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-8">
             <section>
               <h2 className="text-2xl font-bold text-ink">
                 {lang === 'vi' ? 'Lịch trình chi tiết' : 'Detailed Itinerary'}
               </h2>
-              <ol className="mt-5 space-y-4 border-l-2 border-teal/40 pl-5">
+              <ol className="mt-4 space-y-3 border-l-2 border-teal/40 pl-5">
                 {tour.itinerary.map(item => (
                   <li key={`${item.time}-${item.titleEn}`} className="relative rounded-xl border border-sand bg-white p-4">
                     <span className="inline-block rounded bg-teal/10 px-2 py-0.5 text-xs font-bold text-teal-dark">
@@ -177,7 +187,7 @@ export default function TourDetailPage({
                     <h3 className="mt-1.5 font-serif text-lg font-bold text-ink">
                       {lang === 'vi' ? item.titleVi : item.titleEn}
                     </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-ink/80">
+                    <p className="mt-1 text-justify text-sm leading-relaxed text-ink/80">
                       {lang === 'vi' ? item.detailVi : item.detailEn}
                     </p>
                   </li>
@@ -221,7 +231,7 @@ export default function TourDetailPage({
                       <span className="font-medium text-ink">
                         {lang === 'vi' ? opt.nameVi : opt.nameEn}
                       </span>
-                      <PriceDisplay price={opt.price} variant="inline" />
+                      <PriceDisplay price={opt.price} variant="inline" usdToVnd={activeRate} />
                     </li>
                   ))}
                 </ul>
@@ -230,14 +240,14 @@ export default function TourDetailPage({
 
             {tour.faqs.length > 0 && (
               <section>
-                <h2 className="text-2xl font-bold text-ink">FAQ</h2>
+                <h2 className="text-2xl font-bold text-ink">{t('faq')}</h2>
                 <div className="mt-4 space-y-3">
                   {tour.faqs.map(faq => (
                     <details key={faq.qEn} className="rounded-xl border border-sand bg-white p-4">
                       <summary className="cursor-pointer font-semibold text-ink">
                         {lang === 'vi' ? faq.qVi : faq.qEn}
                       </summary>
-                      <p className="mt-2 text-sm leading-relaxed text-ink/80">
+                      <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80">
                         {lang === 'vi' ? faq.aVi : faq.aEn}
                       </p>
                     </details>
@@ -252,7 +262,7 @@ export default function TourDetailPage({
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   {matchingReviews.map(r => (
                     <figure key={r.id} className="rounded-xl border border-sand bg-white p-4">
-                      <blockquote className="text-sm leading-relaxed text-ink/90">
+                      <blockquote className="text-justify text-sm leading-relaxed text-ink/90">
                         “{lang === 'vi' ? r.textVi : r.text}”
                       </blockquote>
                       <figcaption className="mt-2 text-xs text-ink/65">
@@ -268,16 +278,16 @@ export default function TourDetailPage({
           <aside className="space-y-4 lg:col-span-4">
             <div className="rounded-2xl border border-sand bg-sand/50 p-5 text-sm">
               <h2 className="font-serif text-lg font-bold text-ink">{t('pickup')}</h2>
-              <p className="mt-2 leading-relaxed text-ink/85">{pickup}</p>
+              <p className="mt-2 text-justify leading-relaxed text-ink/85">{pickup}</p>
             </div>
             <div className="rounded-2xl border border-sand bg-sand/50 p-5 text-sm">
               <h2 className="font-serif text-lg font-bold text-ink">{t('cancellationPolicy')}</h2>
-              <p className="mt-2 leading-relaxed text-ink/85">{policy}</p>
+              <p className="mt-2 text-justify leading-relaxed text-ink/85">{policy}</p>
             </div>
             <div className="rounded-2xl border border-sand bg-white p-5">
               <h2 className="font-serif text-lg font-bold text-ink">{t('stops')}</h2>
               <ul className="mt-2 flex flex-wrap gap-1.5 text-xs">
-                {tour.stops.map(s => (
+                {stops.map(s => (
                   <li key={s} className="rounded-full bg-sand px-2.5 py-1 font-medium text-ink">
                     {s}
                   </li>
@@ -287,11 +297,11 @@ export default function TourDetailPage({
           </aside>
         </div>
 
-        <section className="mt-16 border-t border-sand py-14">
+        <section className="mt-8 border-t border-sand py-8 md:mt-10 md:py-10">
           <h2 className="text-2xl font-bold text-ink">
             {lang === 'vi' ? 'Các hành trình liên quan' : 'Related Tours'}
           </h2>
-          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-3">
             {related.map(item => (
               <button
                 key={item.id}
@@ -312,7 +322,7 @@ export default function TourDetailPage({
                     {lang === 'vi' ? item.nameVi : item.name}
                   </p>
                   <div className="mt-1.5">
-                    <PriceDisplay price={item.pricing} variant="inline" />
+                    <PriceDisplay price={item.pricing} variant="inline" usdToVnd={activeRate} />
                   </div>
                 </div>
               </button>

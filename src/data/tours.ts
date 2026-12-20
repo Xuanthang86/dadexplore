@@ -18,12 +18,61 @@ export const categories: Category[] = [
 ]
 
 export const categoryLabelsVi: Record<Category, string> = {
-  'City Tours': 'City Tours',
+  'City Tours': 'Tour nội thành',
   'Ba Na Hills': 'Bà Nà Hills',
   'Da Nang - Hue': 'Đà Nẵng - Huế',
   'Hoi An': 'Hội An',
   'Central Regions': 'Miền Trung',
   Customized: 'Tùy chỉnh',
+}
+
+export const STOP_LABELS_VI: Record<string, string> = {
+  'Marble Mountains': 'Ngũ Hành Sơn',
+  'Linh Ung Pagoda': 'Chùa Linh Ứng',
+  'My Khe Beach': 'Biển Mỹ Khê',
+  'Da Nang Cathedral': 'Nhà thờ Con Gà',
+  'Han Market': 'Chợ Hàn',
+  'Dragon Bridge': 'Cầu Rồng',
+  'Vincom Plaza Da Nang': 'Vincom Plaza Đà Nẵng',
+  'Sun World Ba Na Hills': 'Sun World Bà Nà Hills',
+  'Golden Bridge': 'Cầu Vàng',
+  'Le Jardin Flower Garden': 'Vườn hoa Le Jardin',
+  'Debay Wine Cellar': 'Hầm rượu Debay',
+  'Linh Ung Pagoda Ba Na': 'Chùa Linh Ứng Bà Nà',
+  'French Village': 'Làng Pháp',
+  'Fantasy Park': 'Khu vui chơi Fantasy Park',
+  'Luna Castle': 'Lâu đài Mặt Trăng',
+  'Lap An Lagoon': 'Đầm Lập An',
+  'Pearl Shop': 'Cửa hàng ngọc trai',
+  'Hue Imperial City': 'Đại Nội Huế',
+  'Thien Mu Pagoda': 'Chùa Thiên Mụ',
+  'Thuy Xuan Incense Village': 'Làng hương Thủy Xuân',
+  'Khai Dinh Tomb': 'Lăng Khải Định',
+  'Cam Thanh Coconut Village': 'Rừng dừa Cẩm Thanh',
+  'An Bang Beach': 'Biển An Bàng',
+  'Hoi An Ancient Town': 'Phố cổ Hội An',
+  'Fujian Assembly Hall': 'Hội quán Phúc Kiến',
+  'Tan Ky Old House': 'Nhà cổ Tấn Ký',
+  'Japanese Covered Bridge': 'Chùa Cầu Nhật Bản',
+  'Ba Mu Temple Gate': 'Cổng chùa Bà Mụ',
+  'Hoi An Night Market': 'Chợ đêm Hội An',
+  'Hoi An Lantern River': 'Sông Hoài đèn lồng Hội An',
+  'Da Nang': 'Đà Nẵng',
+  'Ba Na Hills': 'Bà Nà Hills',
+  'Hai Van Pass': 'Đèo Hải Vân',
+  'My Son Sanctuary (optional)': 'Thánh địa Mỹ Sơn (tùy chọn)',
+  'Hoi An': 'Hội An',
+  Hue: 'Huế',
+  'My Son Sanctuary': 'Thánh địa Mỹ Sơn',
+  'Sunrise hikes & local food stops': 'Ngắm bình minh & thưởng thức ẩm thực bản địa',
+}
+
+export function getLocalizedStops(tour: Pick<Tour, 'stops' | 'stopsVi'>, lang: 'vi' | 'en'): string[] {
+  if (lang === 'vi') {
+    if (Array.isArray(tour.stopsVi) && tour.stopsVi.length > 0) return tour.stopsVi
+    return tour.stops.map(s => STOP_LABELS_VI[s] ?? s)
+  }
+  return tour.stops
 }
 
 export interface ItineraryItem {
@@ -77,6 +126,7 @@ export interface Tour {
   gallery: { src: string; alt: string; altVi: string }[]
   destinations: string[]
   stops: string[]
+  stopsVi?: string[]
   itinerary: ItineraryItem[]
   included: string[]
   includedVi: string[]
@@ -99,7 +149,7 @@ export const tours: Tour[] = [
     id: 'danang-city',
     slug: 'da-nang-city-tour',
     name: 'Da Nang City Tour',
-    nameVi: 'City Tour Đà Nẵng',
+    nameVi: 'Tour nội thành Đà Nẵng',
     category: 'City Tours',
     pricing: {
       mode: 'fixed',

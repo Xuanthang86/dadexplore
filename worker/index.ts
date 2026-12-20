@@ -1,4 +1,28 @@
+import {
+  handleExtendedAdminRoutes,
+  mapBlogRow,
+  mapDestinationRow,
+  mapPressRow,
+  mapQuotationRow,
+  mapTourRow,
+  mapVehicleRow,
+} from './adminHandlers'
 import { generateBookingCode, randomToken, sha256Hex, verifyPassword } from './crypto'
+import {
+  AdminRole,
+  csvCell,
+  detectImageMimeFromBytes,
+  escapeXml,
+  extractAttributionSource,
+  hasPermission,
+  isSameOriginAllowed,
+  isValidEmail,
+  normalizeEmail,
+  normalizePhone,
+  normalizePhoneDigits,
+  safeJsonParse,
+  sanitizeMediaKey,
+} from './utils'
 
 export interface Env {
   ASSETS: Fetcher
@@ -6,13 +30,14 @@ export interface Env {
   MEDIA?: R2Bucket
   SITE_URL?: string
   ALLOWED_ORIGINS?: string
+  WEBHOOK_URL?: string
 }
 
 interface SessionUser {
   id: string
   email: string
   name: string
-  role: 'super_admin' | 'manager' | 'staff' | 'editor'
+  role: AdminRole
   active: number
 }
 
@@ -31,6 +56,8 @@ const VALID_STATUSES = new Set([
   'rejected',
 ])
 
+const MAX_JSON_BYTES = 256_000
+
 function jsonResponse(data: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -43,6 +70,19 @@ function jsonResponse(data: unknown, status = 200, extraHeaders?: Record<string,
   })
 }
 
+async function readJsonLimited<T = Record<string, unknown>>(request: Request, maxBytes = MAX_JSON_BYTES): Promise<T | null> {
+  const lenHeader = request.headers.get('Content-Length')
+  if (lenHeader && Number(lenHeader) > maxBytes) return null
+  try {
+    const text = await request.text()
+    if (text.length > maxBytes) return null
+    if (!text.trim()) return {} as T
+    return JSON.parse(text) as T
+  } catch {
+    return null
+  }
+}
+
 function parseCookies(header: string | null): Record<string, string> {
   const out: Record<string, string> = {}
   if (!header) return out
@@ -51,15 +91,13 @@ function parseCookies(header: string | null): Record<string, string> {
     if (idx === -1) return
     const key = pair.slice(0, idx).trim()
     const val = pair.slice(idx + 1).trim()
-    out[key] = decodeURIComponent(val)
+    try {
+      out[key] = decodeURIComponent(val)
+    } catch {
+      out[key] = val
+    }
   })
   return out
-}
-
-function csvCell(val: unknown): string {
-  const str = String(val ?? '')
-  const safe = /^[=+\-@]/.test(str) ? `'${str}` : str
-  return `"${safe.replace(/"/g, '""')}"`
 }
 
 async function checkRateLimit(db: D1Database, key: string, maxRequests: number, windowSec: number): Promise<boolean> {
@@ -123,14 +161,7 @@ async function getSessionUser(request: Request, db: D1Database): Promise<Session
 function getCorsHeaders(request: Request, env: Env): Record<string, string> {
   const origin = request.headers.get('Origin')
   if (!origin) return {}
-  const allowed = new Set(
-    [
-      (env.SITE_URL || '').replace(/\/+$/, ''),
-      ...(env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim().replace(/\/+$/, '')),
-    ].filter(Boolean)
-  )
-  const reqUrl = new URL(request.url)
-  if (origin === reqUrl.origin || allowed.has(origin)) {
+  if (isSameOriginAllowed(origin, request.url, env.ALLOWED_ORIGINS, env.SITE_URL)) {
     return {
       'Access-Control-Allow-Origin': origin,
       'Access-Control-Allow-Credentials': 'true',
@@ -142,16 +173,27 @@ function getCorsHeaders(request: Request, env: Env): Record<string, string> {
   return {}
 }
 
-function buildSitemapXml(siteUrl: string): string {
+function buildCookieString(value: string, maxAge: number, requestUrl: string): string {
+  const isHttps = requestUrl.startsWith('https://')
+  const secureFlag = isHttps ? '; Secure' : ''
+  return `${SESSION_COOKIE}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=${maxAge}`
+}
+
+async function queryOptional<T, F = T>(fn: () => Promise<T>, fallback: F): Promise<T | F> {
+  try {
+    return await fn()
+  } catch {
+    return fallback
+  }
+}
+
+async function buildSitemapXml(siteUrl: string, db: D1Database): Promise<string> {
   const base = siteUrl.replace(/\/+$/, '')
-  const paths = [
+  const paths: { path: string; priority: string; freq: string }[] = [
     { path: '/', priority: '1.0', freq: 'weekly' },
-    { path: '/tours/da-nang-city-tour', priority: '0.9', freq: 'weekly' },
-    { path: '/tours/ba-na-hills-day-tour', priority: '0.9', freq: 'weekly' },
-    { path: '/tours/da-nang-hue-hai-van-pass', priority: '0.9', freq: 'weekly' },
-    { path: '/tours/hoi-an-ancient-town-tour', priority: '0.9', freq: 'weekly' },
-    { path: '/tours/central-vietnam-combo-tour', priority: '0.8', freq: 'monthly' },
-    { path: '/tours/customized-central-vietnam-tour', priority: '0.8', freq: 'monthly' },
+    { path: '/destinations', priority: '0.8', freq: 'weekly' },
+    { path: '/blog', priority: '0.8', freq: 'weekly' },
+    { path: '/track-booking', priority: '0.5', freq: 'monthly' },
     { path: '/contact', priority: '0.7', freq: 'monthly' },
     { path: '/privacy', priority: '0.4', freq: 'yearly' },
     { path: '/terms', priority: '0.4', freq: 'yearly' },
@@ -160,13 +202,119 @@ function buildSitemapXml(siteUrl: string): string {
     { path: '/refund', priority: '0.4', freq: 'yearly' },
     { path: '/booking-policy', priority: '0.4', freq: 'yearly' },
   ]
+
+  const tourRows = await queryOptional(
+    () => db.prepare('SELECT slug FROM tours WHERE active = 1 ORDER BY sort_order ASC').all<{ slug: string }>(),
+    { results: [] as { slug: string }[] }
+  )
+  if ((tourRows.results ?? []).length > 0) {
+    for (const t of tourRows.results ?? []) {
+      paths.push({ path: `/tours/${t.slug}`, priority: '0.9', freq: 'weekly' })
+    }
+  } else {
+    for (const slug of [
+      'da-nang-city-tour',
+      'ba-na-hills-day-tour',
+      'da-nang-hue-hai-van-pass',
+      'hoi-an-ancient-town-tour',
+      'central-vietnam-combo-tour',
+      'customized-central-vietnam-tour',
+    ]) {
+      paths.push({ path: `/tours/${slug}`, priority: '0.9', freq: 'weekly' })
+    }
+  }
+
+  const blogRows = await queryOptional(
+    () => db.prepare('SELECT slug FROM blogs WHERE published = 1 ORDER BY published_at DESC').all<{ slug: string }>(),
+    { results: [] as { slug: string }[] }
+  )
+  for (const b of blogRows.results ?? []) {
+    paths.push({ path: `/blog/${b.slug}`, priority: '0.7', freq: 'monthly' })
+  }
+
   const urls = paths
     .map(
       p =>
-        `  <url>\n    <loc>${base}${p.path}</loc>\n    <changefreq>${p.freq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>`
+        `  <url>\n    <loc>${escapeXml(`${base}${p.path}`)}</loc>\n    <changefreq>${p.freq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>`
     )
     .join('\n')
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
+}
+
+function mapBookingRow(r: Record<string, unknown>) {
+  return {
+    id: String(r.id),
+    bookingCode: String(r.booking_code),
+    customerId: String(r.customer_id),
+    serviceType: String(r.service_type),
+    tourId: r.tour_id ? String(r.tour_id) : undefined,
+    tourName: String(r.tour_name),
+    travelDate: r.travel_date ? String(r.travel_date) : undefined,
+    adults: Number(r.adults ?? 1),
+    children: Number(r.children ?? 0),
+    vehicleType: String(r.vehicle_type),
+    pickupLocation: r.pickup_location ? String(r.pickup_location) : undefined,
+    dropoffLocation: r.dropoff_location ? String(r.dropoff_location) : undefined,
+    flightNumber: r.flight_number ? String(r.flight_number) : undefined,
+    arrivalTime: r.arrival_time ? String(r.arrival_time) : undefined,
+    luggageCount: r.luggage_count !== null && r.luggage_count !== undefined ? Number(r.luggage_count) : undefined,
+    optionalServices: safeJsonParse<string[]>(r.optional_services_json, []),
+    customerName: String(r.customer_name),
+    customerEmail: r.customer_email ? String(r.customer_email) : undefined,
+    customerPhone: String(r.customer_phone),
+    customerCountry: r.customer_country ? String(r.customer_country) : undefined,
+    budget: r.budget ? String(r.budget) : undefined,
+    notes: r.notes ? String(r.notes) : undefined,
+    currency: r.currency === 'VND' ? 'VND' : 'USD',
+    priceMode: r.price_mode === 'fixed' ? 'fixed' : 'contact',
+    estimatedTotalUsd: r.estimated_total_usd !== null && r.estimated_total_usd !== undefined ? Number(r.estimated_total_usd) : null,
+    quotedTotalUsd: r.quoted_total_usd !== null && r.quoted_total_usd !== undefined ? Number(r.quoted_total_usd) : null,
+    status: String(r.status),
+    assignedTo: r.assigned_to ? String(r.assigned_to) : null,
+    internalNotes: r.internal_notes ? String(r.internal_notes) : null,
+    lang: r.lang === 'vi' ? 'vi' : 'en',
+    attribution: safeJsonParse<Record<string, string> | null>(r.attribution_json, null),
+    archivedAt: r.archived_at ? String(r.archived_at) : null,
+    createdAt: String(r.created_at),
+    updatedAt: String(r.updated_at),
+  }
+}
+
+async function findMatchingCustomer(
+  db: D1Database,
+  phone: string,
+  email: string | null
+): Promise<{ id: string } | null> {
+  const digits = normalizePhoneDigits(phone)
+  if (email) {
+    const byEmail = await db.prepare('SELECT id FROM customers WHERE lower(email) = ? LIMIT 1').bind(email).first<{ id: string }>()
+    if (byEmail) return byEmail
+  }
+  const byExact = await db.prepare('SELECT id FROM customers WHERE phone = ? LIMIT 1').bind(phone).first<{ id: string }>()
+  if (byExact) return byExact
+  if (digits.length >= 8) {
+    const tail = digits.slice(-9)
+    const rows = await db.prepare('SELECT id, phone FROM customers ORDER BY updated_at DESC LIMIT 200').all<{ id: string; phone: string }>()
+    for (const c of rows.results ?? []) {
+      const cd = normalizePhoneDigits(c.phone)
+      if (cd === digits || (cd.length >= 9 && cd.slice(-9) === tail)) return { id: c.id }
+    }
+  }
+  return null
+}
+
+async function sendOptionalWebhook(env: Env, payload: unknown): Promise<void> {
+  const hook = (env.WEBHOOK_URL || '').trim()
+  if (!hook) return
+  try {
+    await fetch(hook, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+  } catch {
+    // Non-fatal notification failure
+  }
 }
 
 export default {
@@ -176,24 +324,46 @@ export default {
     const siteUrl = (env.SITE_URL || url.origin).replace(/\/+$/, '')
 
     if (path === '/robots.txt') {
-      return new Response(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n\nSitemap: ${siteUrl}/sitemap.xml\n`, {
-        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
-      })
+      return new Response(
+        `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /track-booking\n\nSitemap: ${siteUrl}/sitemap.xml\n`,
+        {
+          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+        }
+      )
     }
 
     if (path === '/sitemap.xml') {
-      return new Response(buildSitemapXml(siteUrl), {
+      const xml = await buildSitemapXml(siteUrl, env.DB)
+      return new Response(xml, {
         headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
       })
     }
 
+    // 301 SEO redirects when tour or blog slug changes
+    if (path.startsWith('/tours/') && request.method === 'GET') {
+      const slug = path.slice('/tours/'.length).replace(/\/+$/, '')
+      const redirect = await queryOptional(
+        () =>
+          env.DB.prepare("SELECT new_slug FROM slug_redirects WHERE entity_type = 'tour' AND old_slug = ? LIMIT 1")
+            .bind(slug)
+            .first<{ new_slug: string }>(),
+        null
+      )
+      if (redirect?.new_slug && redirect.new_slug !== slug) {
+        return Response.redirect(`${siteUrl}/tours/${redirect.new_slug}`, 301)
+      }
+    }
+
+    // Safe R2 media serving (sanitized key, only uploads/*)
     if (path.startsWith('/api/media/') && request.method === 'GET') {
       if (!env.MEDIA) return jsonResponse({ error: 'R2 storage not configured' }, 503)
-      const key = path.slice('/api/media/'.length)
-      const obj = await env.MEDIA.get(key)
+      const safeKey = sanitizeMediaKey(path.slice('/api/media/'.length))
+      if (!safeKey) return jsonResponse({ error: 'Invalid media path' }, 400)
+      const obj = await env.MEDIA.get(safeKey)
       if (!obj) return new Response('Not found', { status: 404 })
       const headers = new Headers()
       obj.writeHttpMetadata(headers)
+      headers.set('X-Content-Type-Options', 'nosniff')
       headers.set('Cache-Control', 'public, max-age=31536000, immutable')
       return new Response(obj.body, { headers })
     }
@@ -209,24 +379,21 @@ export default {
 
     const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown'
 
+    // CSRF / Same-Origin protection for cookie-authenticated mutations
+    const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)
+    if (isMutation && (path.startsWith('/api/admin/') || path === '/api/auth/logout')) {
+      const origin = request.headers.get('Origin')
+      if (origin && !isSameOriginAllowed(origin, request.url, env.ALLOWED_ORIGINS, env.SITE_URL)) {
+        return jsonResponse({ error: 'Cross-origin request blocked' }, 403, cors)
+      }
+    }
+
     try {
-      // --- PUBLIC PRICING OVERRIDES ---
+      // ------------------------------------------------------------------
+      // PUBLIC: PRICING OVERRIDES
+      // ------------------------------------------------------------------
       if (path === '/api/public/pricing' && request.method === 'GET') {
-        const rows = await env.DB.prepare('SELECT * FROM pricing_rules').all<{
-          entity_type: string
-          entity_id: string
-          pricing_mode: 'fixed' | 'contact'
-          unit: 'per_person' | 'per_vehicle' | 'package'
-          amount_usd: number | null
-          original_amount_usd: number | null
-          override_vnd: number | null
-          child_multiplier: number | null
-          weekend_surcharge_pct: number | null
-          holiday_surcharge_pct: number | null
-          needs_confirmation: number
-          note_en: string | null
-          note_vi: string | null
-        }>()
+        const rows = await env.DB.prepare('SELECT * FROM pricing_rules').all<Record<string, unknown>>()
         const overrides: Record<string, unknown> = {}
         for (const r of rows.results ?? []) {
           overrides[`${r.entity_type}:${r.entity_id}`] = {
@@ -246,19 +413,52 @@ export default {
         return jsonResponse({ overrides }, 200, cors)
       }
 
-      // --- PUBLIC BOOTSTRAP (settings / published faqs / published reviews) ---
+      // ------------------------------------------------------------------
+      // PUBLIC: BOOTSTRAP (settings, pricing, tours, vehicles, destinations, blogs, press, faqs, reviews)
+      // ------------------------------------------------------------------
       if (path === '/api/public/bootstrap' && request.method === 'GET') {
-        const [settingsRows, faqRows, reviewRows] = await Promise.all([
-          env.DB.prepare('SELECT key, value FROM site_settings').all<{ key: string; value: string }>(),
-          env.DB.prepare('SELECT id, topic, q_en, q_vi, a_en, a_vi FROM faqs WHERE published = 1 ORDER BY sort_order ASC').all(),
-          env.DB.prepare('SELECT id, name, country, category, text_en, text_vi, is_sample FROM reviews WHERE published = 1 ORDER BY created_at DESC').all(),
-        ])
+        const [settingsRows, faqRows, reviewRows, tourRows, vehicleRows, destRows, blogRows, pressRows, priceRows] =
+          await Promise.all([
+            env.DB.prepare('SELECT key, value FROM site_settings').all<{ key: string; value: string }>(),
+            env.DB.prepare('SELECT id, topic, q_en, q_vi, a_en, a_vi FROM faqs WHERE published = 1 ORDER BY sort_order ASC').all<Record<string, unknown>>(),
+            env.DB.prepare('SELECT id, name, country, category, text_en, text_vi, is_sample FROM reviews WHERE published = 1 ORDER BY created_at DESC').all<Record<string, unknown>>(),
+            queryOptional(() => env.DB.prepare('SELECT * FROM tours WHERE active = 1 ORDER BY sort_order ASC, created_at ASC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
+            queryOptional(() => env.DB.prepare('SELECT * FROM vehicles WHERE active = 1 ORDER BY sort_order ASC, seats ASC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
+            queryOptional(() => env.DB.prepare('SELECT * FROM destinations WHERE published = 1 ORDER BY sort_order ASC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
+            queryOptional(() => env.DB.prepare('SELECT * FROM blogs WHERE published = 1 ORDER BY published_at DESC, created_at DESC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
+            queryOptional(() => env.DB.prepare('SELECT * FROM press_media WHERE published = 1 ORDER BY sort_order ASC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
+            queryOptional(() => env.DB.prepare('SELECT * FROM pricing_rules').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
+          ])
+
         const settings: Record<string, string> = {}
         for (const r of settingsRows.results ?? []) settings[r.key] = r.value
+        const pricingOverrides: Record<string, unknown> = {}
+        for (const r of priceRows.results ?? []) {
+          pricingOverrides[`${r.entity_type}:${r.entity_id}`] = {
+            mode: r.pricing_mode,
+            unit: r.unit,
+            amountUsd: r.amount_usd ?? undefined,
+            originalAmountUsd: r.original_amount_usd ?? undefined,
+            overrideVnd: r.override_vnd ?? undefined,
+            childMultiplier: r.child_multiplier ?? 1,
+            weekendSurchargePct: r.weekend_surcharge_pct ?? 0,
+            holidaySurchargePct: r.holiday_surcharge_pct ?? 0,
+            needsConfirmation: Boolean(r.needs_confirmation),
+            noteEn: r.note_en ?? undefined,
+            noteVi: r.note_vi ?? undefined,
+          }
+        }
+
         return jsonResponse(
           {
             settings,
-            faqs: (faqRows.results ?? []).map((f: Record<string, unknown>) => ({
+            pricingOverrides,
+            tours: (tourRows.results ?? []).map(mapTourRow),
+            vehicles: (vehicleRows.results ?? []).map(mapVehicleRow),
+            destinations: (destRows.results ?? []).map(mapDestinationRow),
+            blogs: (blogRows.results ?? []).map(mapBlogRow),
+            pressMedia: (pressRows.results ?? []).map(mapPressRow),
+            faqs: (faqRows.results ?? []).map(f => ({
               id: f.id,
               topic: f.topic,
               qEn: f.q_en,
@@ -266,7 +466,7 @@ export default {
               aEn: f.a_en,
               aVi: f.a_vi,
             })),
-            reviews: (reviewRows.results ?? []).map((r: Record<string, unknown>) => ({
+            reviews: (reviewRows.results ?? []).map(r => ({
               id: r.id,
               name: r.name,
               country: r.country,
@@ -281,31 +481,48 @@ export default {
         )
       }
 
-      // --- CREATE BOOKING ---
+      // ------------------------------------------------------------------
+      // PUBLIC: CREATE BOOKING (idempotent, attribution persisted, normalized dedup)
+      // ------------------------------------------------------------------
       if (path === '/api/bookings' && request.method === 'POST') {
         const ok = await checkRateLimit(env.DB, `booking:${clientIp}`, 20, 600)
         if (!ok) return jsonResponse({ error: 'Too many requests. Please try again shortly.' }, 429, cors)
 
-        const body = (await request.json()) as Record<string, unknown>
-        const customerName = String(body.customerName || '').trim()
-        const customerPhone = String(body.customerPhone || '').trim()
-        const tourName = String(body.tourName || '').trim()
+        const body = await readJsonLimited<Record<string, unknown>>(request, 64_000)
+        if (!body) return jsonResponse({ error: 'Invalid or oversized request body' }, 400, cors)
+
+        const customerName = String(body.customerName || '').trim().slice(0, 120)
+        const customerPhone = normalizePhone(String(body.customerPhone || '').trim()).slice(0, 40)
+        const tourName = String(body.tourName || '').trim().slice(0, 200)
+        const customerEmail = normalizeEmail(body.customerEmail)
         if (!customerName || !customerPhone || !tourName) {
           return jsonResponse({ error: 'customerName, customerPhone, and tourName are required' }, 400, cors)
+        }
+        if (customerEmail && !isValidEmail(customerEmail)) {
+          return jsonResponse({ error: 'Invalid email address format' }, 400, cors)
+        }
+
+        // Idempotency check to prevent duplicate submissions
+        const idempotencyKey = body.idempotencyKey ? String(body.idempotencyKey).trim().slice(0, 80) : null
+        if (idempotencyKey) {
+          const dup = await queryOptional(
+            () =>
+              env.DB.prepare('SELECT id, booking_code AS bookingCode, status FROM bookings WHERE idempotency_key = ? LIMIT 1')
+                .bind(idempotencyKey)
+                .first<{ id: string; bookingCode: string; status: string }>(),
+            null
+          )
+          if (dup) {
+            return jsonResponse({ id: dup.id, bookingCode: dup.bookingCode, status: dup.status, deduplicated: true }, 200, cors)
+          }
         }
 
         const serviceType = ['tour', 'private_car', 'airport_transfer', 'custom'].includes(String(body.serviceType))
           ? String(body.serviceType)
           : 'custom'
-        const customerEmail = body.customerEmail ? String(body.customerEmail).trim().toLowerCase() : null
 
-        const existingCust = await env.DB.prepare(
-          'SELECT id FROM customers WHERE phone = ? OR (? IS NOT NULL AND email = ?) LIMIT 1'
-        )
-          .bind(customerPhone, customerEmail, customerEmail)
-          .first<{ id: string }>()
-
-        const customerId = existingCust?.id ?? crypto.randomUUID()
+        const existingCust = await findMatchingCustomer(env.DB, customerPhone, customerEmail)
+        const customerId = existingCust?.id ?? `cust-${crypto.randomUUID().slice(0, 12)}`
         if (!existingCust) {
           await env.DB.prepare(
             'INSERT INTO customers (id, name, email, phone, country, segment) VALUES (?, ?, ?, ?, ?, ?)'
@@ -315,13 +532,15 @@ export default {
               customerName,
               customerEmail,
               customerPhone,
-              body.customerCountry ? String(body.customerCountry).trim() : null,
+              body.customerCountry ? String(body.customerCountry).trim().slice(0, 80) : null,
               'lead'
             )
             .run()
         } else {
-          await env.DB.prepare("UPDATE customers SET name = ?, updated_at = datetime('now') WHERE id = ?")
-            .bind(customerName, customerId)
+          await env.DB.prepare(
+            "UPDATE customers SET name = ?, email = COALESCE(email, ?), updated_at = datetime('now') WHERE id = ?"
+          )
+            .bind(customerName, customerEmail, customerId)
             .run()
         }
 
@@ -329,85 +548,283 @@ export default {
         const bookingCode = generateBookingCode()
         const priceMode = body.priceMode === 'fixed' ? 'fixed' : 'contact'
         const estimatedTotal =
-          priceMode === 'fixed' && typeof body.estimatedTotalUsd === 'number' ? body.estimatedTotalUsd : null
+          priceMode === 'fixed' && typeof body.estimatedTotalUsd === 'number' && Number.isFinite(body.estimatedTotalUsd)
+            ? Math.max(0, body.estimatedTotalUsd)
+            : null
+        const attributionJson =
+          body.attribution && typeof body.attribution === 'object'
+            ? JSON.stringify(body.attribution).slice(0, 2000)
+            : null
+        const attrInfo = extractAttributionSource(attributionJson)
+
+        const insertWithAttr = env.DB.prepare(
+          `INSERT INTO bookings (
+            id, booking_code, customer_id, service_type, tour_id, tour_name, travel_date,
+            adults, children, vehicle_type, pickup_location, dropoff_location,
+            flight_number, arrival_time, luggage_count, optional_services_json,
+            customer_name, customer_email, customer_phone, customer_country,
+            budget, notes, currency, price_mode, estimated_total_usd, status, lang,
+            attribution_json, idempotency_key
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new_inquiry', ?, ?, ?)`
+        ).bind(
+          bookingId,
+          bookingCode,
+          customerId,
+          serviceType,
+          body.tourId ? String(body.tourId).slice(0, 80) : null,
+          tourName,
+          body.travelDate ? String(body.travelDate).slice(0, 20) : null,
+          Math.max(1, Math.min(100, Number(body.adults) || 1)),
+          Math.max(0, Math.min(100, Number(body.children) || 0)),
+          String(body.vehicleType || '4 seats').slice(0, 40),
+          body.pickupLocation ? String(body.pickupLocation).trim().slice(0, 240) : null,
+          body.dropoffLocation ? String(body.dropoffLocation).trim().slice(0, 240) : null,
+          body.flightNumber ? String(body.flightNumber).trim().slice(0, 40) : null,
+          body.arrivalTime ? String(body.arrivalTime).trim().slice(0, 40) : null,
+          body.luggageCount !== undefined && body.luggageCount !== null ? Math.max(0, Number(body.luggageCount) || 0) : null,
+          JSON.stringify(Array.isArray(body.optionalServices) ? body.optionalServices.slice(0, 20) : []),
+          customerName,
+          customerEmail,
+          customerPhone,
+          body.customerCountry ? String(body.customerCountry).trim().slice(0, 80) : null,
+          body.budget ? String(body.budget).trim().slice(0, 80) : null,
+          body.notes ? String(body.notes).trim().slice(0, 1500) : null,
+          body.currency === 'VND' ? 'VND' : 'USD',
+          priceMode,
+          estimatedTotal,
+          body.lang === 'vi' ? 'vi' : 'en',
+          attributionJson,
+          idempotencyKey
+        )
+
+        const historyNote =
+          attrInfo.source !== 'direct / organic'
+            ? `Submitted via website (${attrInfo.source}${attrInfo.campaign ? ` / ${attrInfo.campaign}` : ''})`
+            : 'Submitted via website booking engine'
 
         await env.DB.batch([
+          insertWithAttr,
           env.DB.prepare(
-            `INSERT INTO bookings (
-              id, booking_code, customer_id, service_type, tour_id, tour_name, travel_date,
-              adults, children, vehicle_type, pickup_location, dropoff_location,
-              flight_number, arrival_time, luggage_count, optional_services_json,
-              customer_name, customer_email, customer_phone, customer_country,
-              budget, notes, currency, price_mode, estimated_total_usd, status, lang
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new_inquiry', ?)`
-          ).bind(
-            bookingId,
-            bookingCode,
-            customerId,
-            serviceType,
-            body.tourId ? String(body.tourId) : null,
-            tourName,
-            body.travelDate ? String(body.travelDate) : null,
-            Math.max(1, Number(body.adults) || 1),
-            Math.max(0, Number(body.children) || 0),
-            String(body.vehicleType || '4 seats'),
-            body.pickupLocation ? String(body.pickupLocation).trim() : null,
-            body.dropoffLocation ? String(body.dropoffLocation).trim() : null,
-            body.flightNumber ? String(body.flightNumber).trim() : null,
-            body.arrivalTime ? String(body.arrivalTime).trim() : null,
-            body.luggageCount !== undefined ? Number(body.luggageCount) : null,
-            JSON.stringify(Array.isArray(body.optionalServices) ? body.optionalServices : []),
-            customerName,
-            customerEmail,
-            customerPhone,
-            body.customerCountry ? String(body.customerCountry).trim() : null,
-            body.budget ? String(body.budget).trim() : null,
-            body.notes ? String(body.notes).trim() : null,
-            body.currency === 'VND' ? 'VND' : 'USD',
-            priceMode,
-            estimatedTotal,
-            body.lang === 'vi' ? 'vi' : 'en'
-          ),
-          env.DB.prepare(
-            'INSERT INTO booking_status_history (booking_id, old_status, new_status, note) VALUES (?, NULL, ?, ?)'
-          ).bind(bookingId, 'new_inquiry', 'Submitted via website booking engine'),
+            'INSERT INTO booking_status_history (booking_id, old_status, new_status, changed_by, note) VALUES (?, NULL, ?, ?, ?)'
+          ).bind(bookingId, 'new_inquiry', 'website', historyNote),
         ])
+
+        await sendOptionalWebhook(env, {
+          event: 'new_booking',
+          bookingCode,
+          tourName,
+          customerName,
+          serviceType,
+          source: attrInfo.source,
+        })
 
         return jsonResponse({ id: bookingId, bookingCode, status: 'new_inquiry' }, 201, cors)
       }
 
-      // --- NEWSLETTER ---
+      // ------------------------------------------------------------------
+      // PUBLIC: SECURE CUSTOMER BOOKING LOOKUP (bookingCode + email OR phone)
+      // ------------------------------------------------------------------
+      if (path === '/api/bookings/lookup' && request.method === 'POST') {
+        const ok = await checkRateLimit(env.DB, `lookup:${clientIp}`, 15, 600)
+        if (!ok) return jsonResponse({ error: 'Too many lookup attempts. Please wait 10 minutes.' }, 429, cors)
+
+        const body = await readJsonLimited<{ bookingCode?: string; contact?: string }>(request, 10_000)
+        const bookingCode = String(body?.bookingCode || '').trim().toUpperCase()
+        const contact = String(body?.contact || '').trim()
+        if (!bookingCode || !contact) {
+          return jsonResponse({ error: 'Booking code and matching email or phone are required.' }, 400, cors)
+        }
+
+        const row = await env.DB.prepare('SELECT * FROM bookings WHERE UPPER(booking_code) = ? AND archived_at IS NULL LIMIT 1')
+          .bind(bookingCode)
+          .first<Record<string, unknown>>()
+        if (!row) return jsonResponse({ error: 'No booking found matching those details.' }, 404, cors)
+
+        const emailMatch =
+          row.customer_email && contact.toLowerCase() === String(row.customer_email).toLowerCase()
+        const inputDigits = normalizePhoneDigits(contact)
+        const storedDigits = normalizePhoneDigits(String(row.customer_phone || ''))
+        const phoneMatch =
+          inputDigits.length >= 6 &&
+          storedDigits.length >= 6 &&
+          (inputDigits === storedDigits || storedDigits.endsWith(inputDigits.slice(-8)))
+
+        if (!emailMatch && !phoneMatch) {
+          return jsonResponse({ error: 'No booking found matching those details.' }, 404, cors)
+        }
+
+        const [historyRows, quoteRows] = await Promise.all([
+          env.DB.prepare(
+            'SELECT old_status AS oldStatus, new_status AS newStatus, note, created_at AS createdAt FROM booking_status_history WHERE booking_id = ? ORDER BY id DESC LIMIT 30'
+          )
+            .bind(String(row.id))
+            .all(),
+          queryOptional(
+            () =>
+              env.DB.prepare('SELECT * FROM quotations WHERE booking_id = ? ORDER BY version DESC, created_at DESC LIMIT 10')
+                .bind(String(row.id))
+                .all<Record<string, unknown>>(),
+            { results: [] as Record<string, unknown>[] }
+          ),
+        ])
+
+        // Only expose customer-safe subset (NEVER internalNotes or assignedTo email)
+        return jsonResponse(
+          {
+            booking: {
+              bookingCode: row.booking_code,
+              status: row.status,
+              serviceType: row.service_type,
+              tourName: row.tour_name,
+              travelDate: row.travel_date,
+              adults: row.adults,
+              children: row.children,
+              vehicleType: row.vehicle_type,
+              pickupLocation: row.pickup_location,
+              dropoffLocation: row.dropoff_location,
+              optionalServices: safeJsonParse(row.optional_services_json, []),
+              customerName: row.customer_name,
+              currency: row.currency,
+              priceMode: row.price_mode,
+              estimatedTotalUsd: row.estimated_total_usd,
+              quotedTotalUsd: row.quoted_total_usd,
+              notes: row.notes,
+              createdAt: row.created_at,
+              updatedAt: row.updated_at,
+            },
+            statusHistory: historyRows.results ?? [],
+            quotations: (quoteRows.results ?? [])
+              .map(mapQuotationRow)
+              .filter(q => q.status !== 'draft'),
+          },
+          200,
+          cors
+        )
+      }
+
+      // Customer action on looked-up booking (accept/reject quote, request edit/cancel)
+      if (path === '/api/bookings/lookup/action' && request.method === 'POST') {
+        const ok = await checkRateLimit(env.DB, `lookup-act:${clientIp}`, 10, 600)
+        if (!ok) return jsonResponse({ error: 'Too many requests. Please try again later.' }, 429, cors)
+
+        const body = await readJsonLimited<{
+          bookingCode?: string
+          contact?: string
+          action?: 'accept_quote' | 'reject_quote' | 'request_change' | 'request_cancel'
+          message?: string
+        }>(request, 20_000)
+
+        const bookingCode = String(body?.bookingCode || '').trim().toUpperCase()
+        const contact = String(body?.contact || '').trim()
+        const action = body?.action
+        const message = String(body?.message || '').trim().slice(0, 600)
+        if (!bookingCode || !contact || !action) {
+          return jsonResponse({ error: 'Missing required fields.' }, 400, cors)
+        }
+
+        const row = await env.DB.prepare('SELECT id, status, customer_email, customer_phone FROM bookings WHERE UPPER(booking_code) = ? AND archived_at IS NULL LIMIT 1')
+          .bind(bookingCode)
+          .first<{ id: string; status: string; customer_email: string | null; customer_phone: string }>()
+        if (!row) return jsonResponse({ error: 'Verification failed.' }, 404, cors)
+
+        const emailMatch = row.customer_email && contact.toLowerCase() === row.customer_email.toLowerCase()
+        const inputDigits = normalizePhoneDigits(contact)
+        const storedDigits = normalizePhoneDigits(row.customer_phone)
+        const phoneMatch =
+          inputDigits.length >= 6 &&
+          storedDigits.length >= 6 &&
+          (inputDigits === storedDigits || storedDigits.endsWith(inputDigits.slice(-8)))
+        if (!emailMatch && !phoneMatch) return jsonResponse({ error: 'Verification failed.' }, 404, cors)
+
+        if (['completed', 'cancelled'].includes(row.status)) {
+          return jsonResponse({ error: 'This booking can no longer be modified online.' }, 400, cors)
+        }
+
+        let nextStatus = row.status
+        let note = ''
+        if (action === 'accept_quote') {
+          nextStatus = 'confirmed'
+          note = message ? `Customer accepted quotation: ${message}` : 'Customer accepted quotation online.'
+          await queryOptional(
+            () =>
+              env.DB.prepare("UPDATE quotations SET status = 'accepted', responded_at = datetime('now') WHERE booking_id = ? AND status = 'sent'")
+                .bind(row.id)
+                .run(),
+            null
+          )
+        } else if (action === 'reject_quote') {
+          nextStatus = 'awaiting_confirmation'
+          note = message ? `Customer requested quotation revision: ${message}` : 'Customer declined quotation online.'
+          await queryOptional(
+            () =>
+              env.DB.prepare("UPDATE quotations SET status = 'rejected', responded_at = datetime('now') WHERE booking_id = ? AND status = 'sent'")
+                .bind(row.id)
+                .run(),
+            null
+          )
+        } else if (action === 'request_change') {
+          nextStatus = 'pending'
+          note = message ? `Customer requested change: ${message}` : 'Customer requested itinerary change.'
+        } else if (action === 'request_cancel') {
+          nextStatus = 'pending'
+          note = message ? `Customer requested cancellation: ${message}` : 'Customer requested cancellation online.'
+        } else {
+          return jsonResponse({ error: 'Invalid action.' }, 400, cors)
+        }
+
+        await env.DB.batch([
+          env.DB.prepare("UPDATE bookings SET status = ?, updated_at = datetime('now') WHERE id = ?").bind(nextStatus, row.id),
+          env.DB.prepare('INSERT INTO booking_status_history (booking_id, old_status, new_status, changed_by, note) VALUES (?, ?, ?, ?, ?)').bind(
+            row.id,
+            row.status,
+            nextStatus,
+            'customer',
+            note
+          ),
+        ])
+        await logAudit(env.DB, null, `CUSTOMER_${action.toUpperCase()}`, 'booking', bookingCode, { note })
+        return jsonResponse({ ok: true, status: nextStatus, note }, 200, cors)
+      }
+
+      // ------------------------------------------------------------------
+      // PUBLIC: NEWSLETTER
+      // ------------------------------------------------------------------
       if (path === '/api/newsletter' && request.method === 'POST') {
-        const body = (await request.json()) as { email?: string; lang?: string }
-        const email = String(body.email || '').trim().toLowerCase()
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        const ok = await checkRateLimit(env.DB, `newsletter:${clientIp}`, 10, 600)
+        if (!ok) return jsonResponse({ error: 'Too many requests.' }, 429, cors)
+        const body = await readJsonLimited<{ email?: string; lang?: string; source?: string }>(request, 10_000)
+        const email = normalizeEmail(body?.email)
+        if (!email || !isValidEmail(email)) {
           return jsonResponse({ error: 'Valid email is required' }, 400, cors)
         }
         await env.DB.prepare(
-          'INSERT INTO newsletter_subscribers (id, email, lang) VALUES (?, ?, ?) ON CONFLICT(email) DO NOTHING'
+          "INSERT INTO newsletter_subscribers (id, email, lang, status, source) VALUES (?, ?, ?, 'active', ?) ON CONFLICT(email) DO UPDATE SET status = 'active', lang = excluded.lang"
         )
-          .bind(crypto.randomUUID(), email, body.lang === 'vi' ? 'vi' : 'en')
+          .bind(crypto.randomUUID(), email, body?.lang === 'vi' ? 'vi' : 'en', String(body?.source || 'footer').slice(0, 40))
           .run()
         return jsonResponse({ subscribed: true }, 201, cors)
       }
 
-      // --- AUTH ---
+      // ------------------------------------------------------------------
+      // AUTH
+      // ------------------------------------------------------------------
       if (path === '/api/auth/login' && request.method === 'POST') {
         const ok = await checkRateLimit(env.DB, `login:${clientIp}`, 10, 600)
         if (!ok) return jsonResponse({ error: 'Too many login attempts. Wait 10 minutes.' }, 429, cors)
 
-        const body = (await request.json()) as { email?: string; password?: string }
-        const email = String(body.email || '').trim().toLowerCase()
-        const password = String(body.password || '')
+        const body = await readJsonLimited<{ email?: string; password?: string }>(request, 10_000)
+        const email = normalizeEmail(body?.email)
+        const password = String(body?.password || '')
         if (!email || !password) return jsonResponse({ error: 'Email and password required' }, 400, cors)
 
         const user = await env.DB.prepare(
-          'SELECT id, email, name, role, active, password_hash FROM users WHERE email = ?'
+          'SELECT id, email, name, role, active, password_hash FROM users WHERE lower(email) = ?'
         )
           .bind(email)
           .first<SessionUser & { password_hash: string }>()
 
         if (!user || !user.active || !(await verifyPassword(password, user.password_hash))) {
+          await logAudit(env.DB, null, 'LOGIN_FAILED', 'session', email)
           return jsonResponse({ error: 'Invalid credentials' }, 401, cors)
         }
 
@@ -421,11 +838,10 @@ export default {
 
         await logAudit(env.DB, user, 'LOGIN', 'session', user.id)
 
-        const cookie = `${SESSION_COOKIE}=${encodeURIComponent(rawToken)}; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=${SESSION_TTL_SECONDS}`
         return jsonResponse(
           { user: { id: user.id, email: user.email, name: user.name, role: user.role, active: user.active } },
           200,
-          { ...cors, 'Set-Cookie': cookie }
+          { ...cors, 'Set-Cookie': buildCookieString(rawToken, SESSION_TTL_SECONDS, request.url) }
         )
       }
 
@@ -438,7 +854,7 @@ export default {
         return jsonResponse(
           { ok: true },
           200,
-          { ...cors, 'Set-Cookie': `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=0` }
+          { ...cors, 'Set-Cookie': buildCookieString('', 0, request.url) }
         )
       }
 
@@ -448,40 +864,90 @@ export default {
         return jsonResponse({ user }, 200, cors)
       }
 
-      // --- PROTECTED ADMIN ROUTES ---
+      // ------------------------------------------------------------------
+      // PROTECTED ADMIN ROUTES (ALL REQUIRE AUTH + RBAC PERMISSION CHECK)
+      // ------------------------------------------------------------------
       if (path.startsWith('/api/admin/')) {
         const user = await getSessionUser(request, env.DB)
         if (!user) return jsonResponse({ error: 'Unauthorized' }, 401, cors)
 
+        // Delegate extended CMS/CRM/Ops/Finance/Users/Quotations/Reports endpoints
+        const delegated = await handleExtendedAdminRoutes({
+          request,
+          url,
+          path,
+          method: request.method,
+          db: env.DB,
+          media: env.MEDIA,
+          user,
+          cors,
+          json: (data, status = 200, extra) => jsonResponse(data, status, { ...cors, ...(extra ?? {}) }),
+          readJson: maxBytes => readJsonLimited(request, maxBytes),
+          audit: (action, entityType, entityId, details) => logAudit(env.DB, user, action, entityType, entityId, details),
+        })
+        if (delegated) return delegated
+
+        // --- DASHBOARD ---
         if (path === '/api/admin/dashboard' && request.method === 'GET') {
-          const [totals, popular, activities] = await Promise.all([
+          if (!hasPermission(user.role, 'dashboard:read')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
+          const [totals, popular, activities, custCnt, subCnt, attrRows, alertRows] = await Promise.all([
             env.DB.prepare(`
               SELECT
                 COUNT(*) AS totalBookings,
                 SUM(CASE WHEN status = 'new_inquiry' THEN 1 ELSE 0 END) AS newInquiries,
-                SUM(CASE WHEN status = 'confirmed' THEN 1 ELSE 0 END) AS confirmedBookings,
+                SUM(CASE WHEN status IN ('pending','quotation_sent','awaiting_confirmation') THEN 1 ELSE 0 END) AS pendingBookings,
+                SUM(CASE WHEN status IN ('confirmed','in_progress') THEN 1 ELSE 0 END) AS confirmedBookings,
                 SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completedTours,
-                SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelledBookings,
-                COALESCE(SUM(CASE WHEN status IN ('confirmed','in_progress','completed') THEN COALESCE(quoted_total_usd, estimated_total_usd, 0) ELSE 0 END), 0) AS revenueUsd
-              FROM bookings
+                SUM(CASE WHEN status IN ('cancelled','rejected') THEN 1 ELSE 0 END) AS cancelledBookings,
+                COALESCE(SUM(CASE WHEN status IN ('confirmed','in_progress','completed') THEN COALESCE(quoted_total_usd, estimated_total_usd, 0) ELSE 0 END), 0) AS revenueUsd,
+                COALESCE(SUM(CASE WHEN status IN ('new_inquiry','pending','quotation_sent','awaiting_confirmation') THEN COALESCE(quoted_total_usd, estimated_total_usd, 0) ELSE 0 END), 0) AS pipelineUsd
+              FROM bookings WHERE archived_at IS NULL
             `).first<Record<string, number>>(),
             env.DB.prepare(
-              'SELECT tour_name AS tourName, COUNT(*) AS count FROM bookings GROUP BY tour_name ORDER BY count DESC LIMIT 5'
+              'SELECT tour_name AS tourName, COUNT(*) AS count FROM bookings WHERE archived_at IS NULL GROUP BY tour_name ORDER BY count DESC LIMIT 6'
             ).all(),
             env.DB.prepare(
-              'SELECT id, user_id AS userId, user_email AS userEmail, action, entity_type AS entityType, entity_id AS entityId, details, created_at AS createdAt FROM audit_logs ORDER BY id DESC LIMIT 15'
+              'SELECT id, user_id AS userId, user_email AS userEmail, action, entity_type AS entityType, entity_id AS entityId, details, created_at AS createdAt FROM audit_logs ORDER BY id DESC LIMIT 20'
+            ).all(),
+            env.DB.prepare('SELECT COUNT(*) AS cnt FROM customers').first<{ cnt: number }>(),
+            env.DB.prepare("SELECT COUNT(*) AS cnt FROM newsletter_subscribers WHERE status = 'active'").first<{ cnt: number }>(),
+            queryOptional(
+              () => env.DB.prepare('SELECT attribution_json FROM bookings WHERE archived_at IS NULL').all<{ attribution_json: string | null }>(),
+              { results: [] as { attribution_json: string | null }[] }
+            ),
+            env.DB.prepare(
+              "SELECT booking_code AS bookingCode, tour_name AS tourName, status, travel_date AS travelDate, created_at AS createdAt FROM bookings WHERE archived_at IS NULL AND status IN ('new_inquiry','pending','awaiting_confirmation') ORDER BY created_at ASC LIMIT 8"
             ).all(),
           ])
 
+          const sourceMap = new Map<string, number>()
+          for (const r of attrRows.results ?? []) {
+            const { source } = extractAttributionSource(r.attribution_json)
+            sourceMap.set(source, (sourceMap.get(source) ?? 0) + 1)
+          }
+
+          const totalBookings = Number(totals?.totalBookings ?? 0)
+          const confirmedBookings = Number(totals?.confirmedBookings ?? 0)
+          const completedTours = Number(totals?.completedTours ?? 0)
+
           return jsonResponse(
             {
-              totalBookings: Number(totals?.totalBookings ?? 0),
+              totalBookings,
               newInquiries: Number(totals?.newInquiries ?? 0),
-              confirmedBookings: Number(totals?.confirmedBookings ?? 0),
-              completedTours: Number(totals?.completedTours ?? 0),
+              pendingBookings: Number(totals?.pendingBookings ?? 0),
+              confirmedBookings,
+              completedTours,
               cancelledBookings: Number(totals?.cancelledBookings ?? 0),
               revenueUsd: Number(totals?.revenueUsd ?? 0),
+              pipelineUsd: Number(totals?.pipelineUsd ?? 0),
+              customerCount: Number(custCnt?.cnt ?? 0),
+              subscriberCount: Number(subCnt?.cnt ?? 0),
+              conversionRate: totalBookings > 0 ? Math.round(((confirmedBookings + completedTours) / totalBookings) * 100) : 0,
               popularTours: popular.results ?? [],
+              sourceBreakdown: Array.from(sourceMap.entries())
+                .map(([source, count]) => ({ source, count }))
+                .sort((a, b) => b.count - a.count),
+              alerts: alertRows.results ?? [],
               recentActivities: activities.results ?? [],
             },
             200,
@@ -489,33 +955,25 @@ export default {
           )
         }
 
+        // --- EXPORT BOOKINGS CSV ---
         if (path === '/api/admin/bookings/export.csv' && request.method === 'GET') {
+          if (!hasPermission(user.role, 'bookings:export')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
           const rows = await env.DB.prepare(
-            'SELECT booking_code, status, service_type, tour_name, travel_date, adults, children, vehicle_type, customer_name, customer_phone, customer_email, price_mode, estimated_total_usd, quoted_total_usd, created_at FROM bookings ORDER BY created_at DESC'
+            'SELECT booking_code, status, service_type, tour_name, travel_date, adults, children, vehicle_type, customer_name, customer_phone, customer_email, assigned_to, price_mode, estimated_total_usd, quoted_total_usd, attribution_json, created_at FROM bookings WHERE archived_at IS NULL ORDER BY created_at DESC'
           ).all<Record<string, unknown>>()
           const headers = [
-            'booking_code',
-            'status',
-            'service_type',
-            'tour_name',
-            'travel_date',
-            'adults',
-            'children',
-            'vehicle_type',
-            'customer_name',
-            'customer_phone',
-            'customer_email',
-            'price_mode',
-            'estimated_total_usd',
-            'quoted_total_usd',
-            'created_at',
+            'booking_code', 'status', 'service_type', 'tour_name', 'travel_date',
+            'adults', 'children', 'vehicle_type', 'customer_name', 'customer_phone',
+            'customer_email', 'assigned_to', 'price_mode', 'estimated_total_usd', 'quoted_total_usd',
+            'source', 'created_at',
           ]
           const lines = [headers.join(',')]
           for (const r of rows.results ?? []) {
-            lines.push(headers.map(h => csvCell(r[h])).join(','))
+            const { source } = extractAttributionSource(r.attribution_json ? String(r.attribution_json) : null)
+            lines.push(headers.map(h => csvCell(h === 'source' ? source : r[h])).join(','))
           }
           await logAudit(env.DB, user, 'EXPORT_BOOKINGS_CSV', 'booking', null, { rows: rows.results?.length ?? 0 })
-          return new Response(lines.join('\n'), {
+          return new Response(`\uFEFF${lines.join('\n')}`, {
             status: 200,
             headers: {
               ...cors,
@@ -526,113 +984,306 @@ export default {
           })
         }
 
-        if (path === '/api/admin/bookings' && request.method === 'GET') {
-          const statusFilter = url.searchParams.get('status')
-          const stmt =
-            statusFilter && VALID_STATUSES.has(statusFilter)
-              ? env.DB.prepare('SELECT * FROM bookings WHERE status = ? ORDER BY created_at DESC LIMIT 200').bind(statusFilter)
-              : env.DB.prepare('SELECT * FROM bookings ORDER BY created_at DESC LIMIT 200')
-          const rows = await stmt.all<Record<string, unknown>>()
-          const bookings = (rows.results ?? []).map(r => ({
-            id: r.id,
-            bookingCode: r.booking_code,
-            serviceType: r.service_type,
-            tourId: r.tour_id,
-            tourName: r.tour_name,
-            travelDate: r.travel_date,
-            adults: r.adults,
-            children: r.children,
-            vehicleType: r.vehicle_type,
-            pickupLocation: r.pickup_location,
-            dropoffLocation: r.dropoff_location,
-            flightNumber: r.flight_number,
-            arrivalTime: r.arrival_time,
-            luggageCount: r.luggage_count,
-            optionalServices: JSON.parse(String(r.optional_services_json || '[]')),
-            customerName: r.customer_name,
-            customerEmail: r.customer_email,
-            customerPhone: r.customer_phone,
-            customerCountry: r.customer_country,
-            budget: r.budget,
-            notes: r.notes,
-            currency: r.currency,
-            priceMode: r.price_mode,
-            estimatedTotalUsd: r.estimated_total_usd,
-            quotedTotalUsd: r.quoted_total_usd,
-            status: r.status,
-            assignedTo: r.assigned_to,
-            internalNotes: r.internal_notes,
-            lang: r.lang,
-            createdAt: r.created_at,
-            updatedAt: r.updated_at,
-          }))
-          return jsonResponse({ bookings }, 200, cors)
+        // --- EXPORT CUSTOMERS CSV ---
+        if (path === '/api/admin/customers/export.csv' && request.method === 'GET') {
+          if (!hasPermission(user.role, 'customers:export')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
+          const rows = await env.DB.prepare(`
+            SELECT c.name, c.email, c.phone, c.country, c.segment, COUNT(b.id) AS booking_count,
+                   COALESCE(SUM(CASE WHEN b.status IN ('confirmed','in_progress','completed') THEN COALESCE(b.quoted_total_usd, b.estimated_total_usd, 0) ELSE 0 END), 0) AS total_spent_usd,
+                   c.created_at
+            FROM customers c LEFT JOIN bookings b ON b.customer_id = c.id
+            GROUP BY c.id ORDER BY c.created_at DESC
+          `).all<Record<string, unknown>>()
+          const headers = ['name', 'email', 'phone', 'country', 'segment', 'booking_count', 'total_spent_usd', 'created_at']
+          const lines = [headers.join(',')]
+          for (const r of rows.results ?? []) lines.push(headers.map(h => csvCell(r[h])).join(','))
+          await logAudit(env.DB, user, 'EXPORT_CUSTOMERS_CSV', 'customer', null, { rows: rows.results?.length ?? 0 })
+          return new Response(`\uFEFF${lines.join('\n')}`, {
+            status: 200,
+            headers: {
+              ...cors,
+              'Content-Type': 'text/csv; charset=utf-8',
+              'Content-Disposition': 'attachment; filename="dad-explore-customers.csv"',
+              'Cache-Control': 'no-store',
+            },
+          })
         }
 
-        if (path.startsWith('/api/admin/bookings/') && request.method === 'PATCH') {
-          const id = decodeURIComponent(path.slice('/api/admin/bookings/'.length))
-          const existing = await env.DB.prepare('SELECT status FROM bookings WHERE id = ?').bind(id).first<{ status: string }>()
-          if (!existing) return jsonResponse({ error: 'Booking not found' }, 404, cors)
-
-          const body = (await request.json()) as {
-            status?: string
-            assignedTo?: string
-            internalNotes?: string
-            quotedTotalUsd?: number | null
+        // --- LIST BOOKINGS (server-side filters, pagination, hydrated history + latest quotation) ---
+        if (path === '/api/admin/bookings' && request.method === 'GET') {
+          if (!hasPermission(user.role, 'bookings:read')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
+          const where: string[] = []
+          const binds: unknown[] = []
+          if (url.searchParams.get('includeArchived') !== '1') {
+            where.push('archived_at IS NULL')
           }
-          const nextStatus = body.status && VALID_STATUSES.has(body.status) ? body.status : existing.status
-          await env.DB.prepare(
-            `UPDATE bookings
-             SET status = ?, assigned_to = COALESCE(?, assigned_to), internal_notes = COALESCE(?, internal_notes),
-                 quoted_total_usd = COALESCE(?, quoted_total_usd), updated_at = datetime('now')
-             WHERE id = ?`
-          )
-            .bind(
-              nextStatus,
-              body.assignedTo ?? null,
-              body.internalNotes ?? null,
-              body.quotedTotalUsd === undefined ? null : body.quotedTotalUsd,
-              id
-            )
-            .run()
+          const statusFilter = url.searchParams.get('status')
+          if (statusFilter && VALID_STATUSES.has(statusFilter)) {
+            where.push('status = ?')
+            binds.push(statusFilter)
+          }
+          const serviceFilter = url.searchParams.get('serviceType')
+          if (serviceFilter && ['tour', 'private_car', 'airport_transfer', 'custom'].includes(serviceFilter)) {
+            where.push('service_type = ?')
+            binds.push(serviceFilter)
+          }
+          const assignedFilter = url.searchParams.get('assignedTo')
+          if (assignedFilter) {
+            where.push('assigned_to = ?')
+            binds.push(assignedFilter)
+          }
+          const dateFrom = url.searchParams.get('dateFrom')
+          if (dateFrom) {
+            where.push('COALESCE(travel_date, substr(created_at, 1, 10)) >= ?')
+            binds.push(dateFrom)
+          }
+          const dateTo = url.searchParams.get('dateTo')
+          if (dateTo) {
+            where.push('COALESCE(travel_date, substr(created_at, 1, 10)) <= ?')
+            binds.push(dateTo)
+          }
+          const q = (url.searchParams.get('q') || '').trim().toLowerCase()
+          if (q) {
+            where.push('(LOWER(booking_code) LIKE ? OR LOWER(customer_name) LIKE ? OR LOWER(customer_phone) LIKE ? OR LOWER(tour_name) LIKE ? OR LOWER(COALESCE(customer_email, \'\')) LIKE ?)')
+            const pattern = `%${q}%`
+            binds.push(pattern, pattern, pattern, pattern, pattern)
+          }
 
-          if (nextStatus !== existing.status) {
-            await env.DB.prepare(
-              'INSERT INTO booking_status_history (booking_id, old_status, new_status, changed_by) VALUES (?, ?, ?, ?)'
-            )
-              .bind(id, existing.status, nextStatus, user.email)
+          // Staff scope: optional strict limit or full view of assigned + unassigned new
+          const page = Math.max(1, Number(url.searchParams.get('page')) || 1)
+          const pageSize = Math.min(200, Math.max(10, Number(url.searchParams.get('pageSize')) || 50))
+          const offset = (page - 1) * pageSize
+          const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''
+
+          const countRow = await env.DB.prepare(`SELECT COUNT(*) AS cnt FROM bookings ${whereSql}`).bind(...binds).first<{ cnt: number }>()
+          const rows = await env.DB.prepare(`SELECT * FROM bookings ${whereSql} ORDER BY created_at DESC LIMIT ? OFFSET ?`)
+            .bind(...binds, pageSize, offset)
+            .all<Record<string, unknown>>()
+
+          const list = (rows.results ?? []).map(mapBookingRow)
+          const ids = list.map(b => b.id)
+
+          const historyMap = new Map<string, unknown[]>()
+          const quoteMap = new Map<string, unknown>()
+          if (ids.length > 0 && ids.length <= 100) {
+            const placeholders = ids.map(() => '?').join(',')
+            const [histRows, qtRows] = await Promise.all([
+              env.DB.prepare(
+                `SELECT booking_id AS bookingId, old_status AS oldStatus, new_status AS newStatus, changed_by AS changedBy, note, created_at AS createdAt
+                 FROM booking_status_history WHERE booking_id IN (${placeholders}) ORDER BY id DESC`
+              ).bind(...ids).all<Record<string, unknown>>(),
+              queryOptional(
+                () =>
+                  env.DB.prepare(
+                    `SELECT * FROM quotations WHERE booking_id IN (${placeholders}) ORDER BY version DESC, created_at DESC`
+                  ).bind(...ids).all<Record<string, unknown>>(),
+                { results: [] as Record<string, unknown>[] }
+              ),
+            ])
+            for (const h of histRows.results ?? []) {
+              const k = String(h.bookingId)
+              const arr = historyMap.get(k) ?? []
+              arr.push({ oldStatus: h.oldStatus, newStatus: h.newStatus, changedBy: h.changedBy || 'system', note: h.note || undefined, createdAt: h.createdAt })
+              historyMap.set(k, arr)
+            }
+            for (const qr of qtRows.results ?? []) {
+              const k = String(qr.booking_id)
+              if (!quoteMap.has(k)) quoteMap.set(k, mapQuotationRow(qr))
+            }
+          }
+
+          return jsonResponse(
+            {
+              bookings: list.map(b => ({
+                ...b,
+                statusHistory: historyMap.get(b.id) ?? [],
+                quotation: quoteMap.get(b.id) ?? null,
+              })),
+              total: Number(countRow?.cnt ?? list.length),
+              page,
+              pageSize,
+            },
+            200,
+            cors
+          )
+        }
+
+        // --- CREATE MANUAL BOOKING ---
+        if (path === '/api/admin/bookings' && request.method === 'POST') {
+          if (!hasPermission(user.role, 'bookings:create')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
+          const body = await readJsonLimited<Record<string, unknown>>(request, 64_000)
+          if (!body) return jsonResponse({ error: 'Invalid JSON' }, 400, cors)
+          const customerName = String(body.customerName || '').trim()
+          const customerPhone = normalizePhone(String(body.customerPhone || '').trim())
+          const tourName = String(body.tourName || '').trim()
+          if (!customerName || !customerPhone || !tourName) {
+            return jsonResponse({ error: 'customerName, customerPhone, and tourName are required' }, 400, cors)
+          }
+          const customerEmail = normalizeEmail(body.customerEmail)
+          const existingCust = await findMatchingCustomer(env.DB, customerPhone, customerEmail)
+          const customerId = existingCust?.id ?? `cust-${crypto.randomUUID().slice(0, 12)}`
+          if (!existingCust) {
+            await env.DB.prepare('INSERT INTO customers (id, name, email, phone, country, segment) VALUES (?, ?, ?, ?, ?, ?)')
+              .bind(customerId, customerName, customerEmail, customerPhone, body.customerCountry ? String(body.customerCountry) : null, 'lead')
               .run()
           }
-          await logAudit(env.DB, user, 'UPDATE_BOOKING', 'booking', id, { status: nextStatus })
-          return jsonResponse({ ok: true, status: nextStatus }, 200, cors)
+          const id = crypto.randomUUID()
+          const bookingCode = generateBookingCode()
+          const status = body.status && VALID_STATUSES.has(String(body.status)) ? String(body.status) : 'new_inquiry'
+          await env.DB.batch([
+            env.DB.prepare(
+              `INSERT INTO bookings (
+                id, booking_code, customer_id, service_type, tour_id, tour_name, travel_date,
+                adults, children, vehicle_type, pickup_location, dropoff_location,
+                customer_name, customer_email, customer_phone, customer_country,
+                notes, currency, price_mode, estimated_total_usd, quoted_total_usd, status, assigned_to, lang
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            ).bind(
+              id,
+              bookingCode,
+              customerId,
+              ['tour', 'private_car', 'airport_transfer', 'custom'].includes(String(body.serviceType)) ? String(body.serviceType) : 'tour',
+              body.tourId ? String(body.tourId) : null,
+              tourName,
+              body.travelDate ? String(body.travelDate) : null,
+              Math.max(1, Number(body.adults) || 1),
+              Math.max(0, Number(body.children) || 0),
+              String(body.vehicleType || '4 seats'),
+              body.pickupLocation ? String(body.pickupLocation) : null,
+              body.dropoffLocation ? String(body.dropoffLocation) : null,
+              customerName,
+              customerEmail,
+              customerPhone,
+              body.customerCountry ? String(body.customerCountry) : null,
+              body.notes ? String(body.notes) : null,
+              body.currency === 'VND' ? 'VND' : 'USD',
+              body.priceMode === 'fixed' ? 'fixed' : 'contact',
+              typeof body.estimatedTotalUsd === 'number' ? body.estimatedTotalUsd : null,
+              typeof body.quotedTotalUsd === 'number' ? body.quotedTotalUsd : null,
+              status,
+              body.assignedTo ? String(body.assignedTo) : user.email,
+              body.lang === 'vi' ? 'vi' : 'en'
+            ),
+            env.DB.prepare('INSERT INTO booking_status_history (booking_id, old_status, new_status, changed_by, note) VALUES (?, NULL, ?, ?, ?)').bind(
+              id,
+              status,
+              user.email,
+              'Manual booking created in Admin'
+            ),
+          ])
+          await logAudit(env.DB, user, 'CREATE_BOOKING_MANUAL', 'booking', bookingCode, { tourName })
+          const saved = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?').bind(id).first<Record<string, unknown>>()
+          return jsonResponse({ ok: true, booking: saved ? mapBookingRow(saved) : null }, 201, cors)
         }
 
+        // --- UPDATE BOOKING (explicit field clearing + statusNote) ---
+        if (path.startsWith('/api/admin/bookings/') && request.method === 'PATCH') {
+          if (!hasPermission(user.role, 'bookings:write')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
+          const id = decodeURIComponent(path.slice('/api/admin/bookings/'.length))
+          const existing = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?').bind(id).first<Record<string, unknown>>()
+          if (!existing) return jsonResponse({ error: 'Booking not found' }, 404, cors)
+
+          const body = await readJsonLimited<Record<string, unknown>>(request, 40_000)
+          if (!body) return jsonResponse({ error: 'Invalid JSON' }, 400, cors)
+
+          const has = (k: string) => Object.prototype.hasOwnProperty.call(body, k)
+          const nextStatus =
+            typeof body.status === 'string' && VALID_STATUSES.has(body.status) ? body.status : String(existing.status)
+          const nextAssigned = has('assignedTo') ? (body.assignedTo ? String(body.assignedTo).trim() : null) : existing.assigned_to
+          const nextInternal = has('internalNotes') ? (body.internalNotes !== null ? String(body.internalNotes) : null) : existing.internal_notes
+          const nextQuoted = has('quotedTotalUsd')
+            ? body.quotedTotalUsd === null || body.quotedTotalUsd === ''
+              ? null
+              : Number(body.quotedTotalUsd)
+            : existing.quoted_total_usd
+          const nextTravelDate = has('travelDate') ? (body.travelDate ? String(body.travelDate) : null) : existing.travel_date
+          const nextVehicle = has('vehicleType') && body.vehicleType ? String(body.vehicleType) : existing.vehicle_type
+          const nextAdults = has('adults') ? Math.max(1, Number(body.adults) || 1) : existing.adults
+          const nextChildren = has('children') ? Math.max(0, Number(body.children) || 0) : existing.children
+          const nextPickup = has('pickupLocation') ? (body.pickupLocation ? String(body.pickupLocation) : null) : existing.pickup_location
+          const nextDropoff = has('dropoffLocation') ? (body.dropoffLocation ? String(body.dropoffLocation) : null) : existing.dropoff_location
+          const statusNote = body.statusNote ? String(body.statusNote).trim().slice(0, 500) : null
+
+          await env.DB.prepare(
+            `UPDATE bookings
+             SET status = ?, assigned_to = ?, internal_notes = ?, quoted_total_usd = ?,
+                 travel_date = ?, vehicle_type = ?, adults = ?, children = ?,
+                 pickup_location = ?, dropoff_location = ?, updated_at = datetime('now')
+             WHERE id = ?`
+          )
+            .bind(nextStatus, nextAssigned, nextInternal, nextQuoted, nextTravelDate, nextVehicle, nextAdults, nextChildren, nextPickup, nextDropoff, id)
+            .run()
+
+          if (nextStatus !== existing.status || statusNote) {
+            await env.DB.prepare(
+              'INSERT INTO booking_status_history (booking_id, old_status, new_status, changed_by, note) VALUES (?, ?, ?, ?, ?)'
+            )
+              .bind(id, String(existing.status), nextStatus, user.email, statusNote)
+              .run()
+          }
+          await logAudit(env.DB, user, 'UPDATE_BOOKING', 'booking', String(existing.booking_code), {
+            status: nextStatus,
+            quotedTotalUsd: nextQuoted,
+          })
+          const updated = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?').bind(id).first<Record<string, unknown>>()
+          const history = await env.DB.prepare(
+            'SELECT old_status AS oldStatus, new_status AS newStatus, changed_by AS changedBy, note, created_at AS createdAt FROM booking_status_history WHERE booking_id = ? ORDER BY id DESC LIMIT 30'
+          ).bind(id).all()
+          return jsonResponse(
+            { ok: true, status: nextStatus, booking: updated ? { ...mapBookingRow(updated), statusHistory: history.results ?? [] } : null },
+            200,
+            cors
+          )
+        }
+
+        // --- ARCHIVE / DELETE BOOKING ---
+        if (path.startsWith('/api/admin/bookings/') && request.method === 'DELETE') {
+          if (!hasPermission(user.role, 'bookings:delete')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
+          const id = decodeURIComponent(path.slice('/api/admin/bookings/'.length))
+          const permanent = url.searchParams.get('permanent') === '1'
+          if (permanent && user.role === 'super_admin') {
+            await env.DB.prepare('DELETE FROM bookings WHERE id = ?').bind(id).run()
+            await logAudit(env.DB, user, 'DELETE_BOOKING_PERMANENT', 'booking', id)
+            return jsonResponse({ ok: true, deleted: true }, 200, cors)
+          }
+          await env.DB.prepare("UPDATE bookings SET archived_at = datetime('now'), updated_at = datetime('now') WHERE id = ?").bind(id).run()
+          await logAudit(env.DB, user, 'ARCHIVE_BOOKING', 'booking', id)
+          return jsonResponse({ ok: true, archived: true }, 200, cors)
+        }
+
+        // --- CUSTOMERS LIST (with accurate totalSpentUsd) ---
         if (path === '/api/admin/customers' && request.method === 'GET') {
+          if (!hasPermission(user.role, 'customers:read')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
           const rows = await env.DB.prepare(`
             SELECT c.id, c.name, c.email, c.phone, c.country, c.segment, c.notes, c.created_at AS createdAt,
-                   COUNT(b.id) AS bookingCount
+                   COUNT(b.id) AS bookingCount,
+                   COALESCE(SUM(CASE WHEN b.status IN ('confirmed','in_progress','completed') THEN COALESCE(b.quoted_total_usd, b.estimated_total_usd, 0) ELSE 0 END), 0) AS totalSpentUsd
             FROM customers c
-            LEFT JOIN bookings b ON b.customer_id = c.id
+            LEFT JOIN bookings b ON b.customer_id = c.id AND b.archived_at IS NULL
             GROUP BY c.id
             ORDER BY c.created_at DESC
-            LIMIT 200
+            LIMIT 500
           `).all()
           return jsonResponse({ customers: rows.results ?? [] }, 200, cors)
         }
 
         if (path.startsWith('/api/admin/customers/') && request.method === 'PATCH') {
+          if (!hasPermission(user.role, 'customers:write')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
           const id = decodeURIComponent(path.slice('/api/admin/customers/'.length))
-          const body = (await request.json()) as { segment?: string; notes?: string }
+          const body = await readJsonLimited<{ segment?: string; notes?: string; name?: string; email?: string; country?: string }>(request, 20_000)
+          if (!body) return jsonResponse({ error: 'Invalid JSON' }, 400, cors)
           await env.DB.prepare(
-            "UPDATE customers SET segment = COALESCE(?, segment), notes = COALESCE(?, notes), updated_at = datetime('now') WHERE id = ?"
+            "UPDATE customers SET segment = COALESCE(?, segment), notes = COALESCE(?, notes), name = COALESCE(?, name), country = COALESCE(?, country), updated_at = datetime('now') WHERE id = ?"
           )
-            .bind(body.segment ?? null, body.notes ?? null, id)
+            .bind(body.segment ?? null, body.notes ?? null, body.name ?? null, body.country ?? null, id)
             .run()
-          await logAudit(env.DB, user, 'UPDATE_CUSTOMER', 'customer', id, body)
+          await logAudit(env.DB, user, 'UPDATE_CUSTOMER', 'customer', id, { segment: body.segment })
           return jsonResponse({ ok: true }, 200, cors)
         }
 
+        // --- PRICING ---
         if (path === '/api/admin/pricing' && request.method === 'GET') {
+          if (!hasPermission(user.role, 'pricing:read')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
           const rows = await env.DB.prepare('SELECT * FROM pricing_rules ORDER BY entity_type, entity_id').all<Record<string, unknown>>()
           const items = (rows.results ?? []).map(r => ({
             entityType: r.entity_type,
@@ -656,26 +1307,17 @@ export default {
         }
 
         if (path === '/api/admin/pricing' && request.method === 'PUT') {
-          if (!['super_admin', 'manager'].includes(user.role)) {
-            return jsonResponse({ error: 'Forbidden: manager or super_admin role required' }, 403, cors)
-          }
-          const body = (await request.json()) as {
+          if (!hasPermission(user.role, 'pricing:write')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
+          const body = await readJsonLimited<{
             entityType: 'tour' | 'vehicle'
             entityId: string
-            pricing: {
-              mode: 'fixed' | 'contact'
-              unit: 'per_person' | 'per_vehicle' | 'package'
-              amountUsd?: number
-              originalAmountUsd?: number
-              childMultiplier?: number
-              weekendSurchargePct?: number
-              holidaySurchargePct?: number
-              needsConfirmation?: boolean
-              noteEn?: string
-              noteVi?: string
-            }
+            pricing: Record<string, unknown>
+          }>(request, 20_000)
+          if (!body || !body.entityId || !['tour', 'vehicle'].includes(body.entityType)) {
+            return jsonResponse({ error: 'Valid entityType and entityId required' }, 400, cors)
           }
-          const mode = body.pricing?.mode === 'fixed' ? 'fixed' : 'contact'
+          const p = body.pricing ?? {}
+          const mode = p.mode === 'fixed' ? 'fixed' : 'contact'
           const id = `${body.entityType}-${body.entityId}`
           await env.DB.prepare(
             `INSERT INTO pricing_rules (
@@ -683,16 +1325,10 @@ export default {
                child_multiplier, weekend_surcharge_pct, holiday_surcharge_pct, needs_confirmation, note_en, note_vi, updated_at
              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
              ON CONFLICT(entity_type, entity_id) DO UPDATE SET
-               pricing_mode = excluded.pricing_mode,
-               unit = excluded.unit,
-               amount_usd = excluded.amount_usd,
-               original_amount_usd = excluded.original_amount_usd,
-               child_multiplier = excluded.child_multiplier,
-               weekend_surcharge_pct = excluded.weekend_surcharge_pct,
-               holiday_surcharge_pct = excluded.holiday_surcharge_pct,
-               needs_confirmation = excluded.needs_confirmation,
-               note_en = excluded.note_en,
-               note_vi = excluded.note_vi,
+               pricing_mode = excluded.pricing_mode, unit = excluded.unit, amount_usd = excluded.amount_usd,
+               original_amount_usd = excluded.original_amount_usd, child_multiplier = excluded.child_multiplier,
+               weekend_surcharge_pct = excluded.weekend_surcharge_pct, holiday_surcharge_pct = excluded.holiday_surcharge_pct,
+               needs_confirmation = excluded.needs_confirmation, note_en = excluded.note_en, note_vi = excluded.note_vi,
                updated_at = datetime('now')`
           )
             .bind(
@@ -700,23 +1336,25 @@ export default {
               body.entityType,
               body.entityId,
               mode,
-              body.pricing?.unit ?? 'per_person',
-              mode === 'fixed' && typeof body.pricing?.amountUsd === 'number' ? body.pricing.amountUsd : null,
-              mode === 'fixed' && typeof body.pricing?.originalAmountUsd === 'number' ? body.pricing.originalAmountUsd : null,
-              body.pricing?.childMultiplier ?? 1,
-              body.pricing?.weekendSurchargePct ?? 0,
-              body.pricing?.holidaySurchargePct ?? 0,
-              body.pricing?.needsConfirmation ? 1 : 0,
-              body.pricing?.noteEn ?? null,
-              body.pricing?.noteVi ?? null
+              ['per_person', 'per_vehicle', 'package'].includes(String(p.unit)) ? String(p.unit) : 'per_person',
+              mode === 'fixed' && typeof p.amountUsd === 'number' ? p.amountUsd : null,
+              mode === 'fixed' && typeof p.originalAmountUsd === 'number' ? p.originalAmountUsd : null,
+              typeof p.childMultiplier === 'number' ? p.childMultiplier : 1,
+              typeof p.weekendSurchargePct === 'number' ? p.weekendSurchargePct : 0,
+              typeof p.holidaySurchargePct === 'number' ? p.holidaySurchargePct : 0,
+              p.needsConfirmation === false ? 0 : 1,
+              p.noteEn ? String(p.noteEn) : null,
+              p.noteVi ? String(p.noteVi) : null
             )
             .run()
 
-          await logAudit(env.DB, user, 'UPDATE_PRICING', body.entityType, body.entityId, { mode, amountUsd: body.pricing?.amountUsd })
+          await logAudit(env.DB, user, 'UPDATE_PRICING', body.entityType, body.entityId, { mode, amountUsd: p.amountUsd })
           return jsonResponse({ ok: true }, 200, cors)
         }
 
+        // --- SETTINGS ---
         if (path === '/api/admin/settings' && request.method === 'GET') {
+          if (!hasPermission(user.role, 'settings:read')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
           const rows = await env.DB.prepare('SELECT key, value FROM site_settings').all<{ key: string; value: string }>()
           const settings: Record<string, string> = {}
           for (const r of rows.results ?? []) settings[r.key] = r.value
@@ -724,47 +1362,58 @@ export default {
         }
 
         if (path === '/api/admin/settings' && request.method === 'PUT') {
-          if (!['super_admin', 'manager'].includes(user.role)) {
-            return jsonResponse({ error: 'Forbidden' }, 403, cors)
+          if (!hasPermission(user.role, 'settings:write')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
+          const body = await readJsonLimited<{ settings: Record<string, string> }>(request, 64_000)
+          if (!body?.settings || typeof body.settings !== 'object') {
+            return jsonResponse({ error: 'settings object required' }, 400, cors)
           }
-          const body = (await request.json()) as { settings: Record<string, string> }
-          const stmts = Object.entries(body.settings ?? {}).map(([k, v]) =>
-            env.DB.prepare(
-              "INSERT INTO site_settings (key, value, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')"
-            ).bind(k, String(v))
-          )
+          const stmts = Object.entries(body.settings)
+            .filter(([k]) => /^[a-z0-9_]{1,64}$/.test(k))
+            .map(([k, v]) =>
+              env.DB.prepare(
+                "INSERT INTO site_settings (key, value, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')"
+              ).bind(k, String(v ?? '').slice(0, 2000))
+            )
           if (stmts.length > 0) await env.DB.batch(stmts)
-          await logAudit(env.DB, user, 'UPDATE_SETTINGS', 'site_settings', null, Object.keys(body.settings ?? {}))
+          await logAudit(env.DB, user, 'UPDATE_SETTINGS', 'site_settings', null, Object.keys(body.settings))
           return jsonResponse({ ok: true }, 200, cors)
         }
 
+        // --- MEDIA UPLOAD (magic bytes verification!) ---
         if (path === '/api/admin/media' && request.method === 'POST') {
+          if (!hasPermission(user.role, 'media:upload')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
           if (!env.MEDIA) return jsonResponse({ error: 'R2 bucket MEDIA not configured' }, 503, cors)
           const form = await request.formData()
           const file = form.get('file')
           if (!(file instanceof File)) return jsonResponse({ error: 'No file provided' }, 400, cors)
-          const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
-          if (!allowedTypes.has(file.type)) {
-            return jsonResponse({ error: 'Unsupported media type (allow jpg/png/webp/avif)' }, 400, cors)
+          if (file.size === 0 || file.size > 5 * 1024 * 1024) {
+            return jsonResponse({ error: 'File must be between 1 byte and 5MB' }, 400, cors)
           }
-          if (file.size > 5 * 1024 * 1024) {
-            return jsonResponse({ error: 'File exceeds 5MB limit' }, 400, cors)
+          const buffer = await file.arrayBuffer()
+          const detected = detectImageMimeFromBytes(new Uint8Array(buffer))
+          if (!detected) {
+            return jsonResponse({ error: 'Invalid image file signature (allow verified jpg/png/webp/avif)' }, 400, cors)
           }
-          const ext = file.type.split('/')[1]
-          const key = `uploads/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`
-          await env.MEDIA.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } })
+          const key = `uploads/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${detected.ext}`
+          const altEn = String(form.get('altEn') || '').trim().slice(0, 240) || null
+          const altVi = String(form.get('altVi') || '').trim().slice(0, 240) || null
+          const category = String(form.get('category') || 'general').trim().slice(0, 40)
+          const id = crypto.randomUUID()
+          await env.MEDIA.put(key, buffer, { httpMetadata: { contentType: detected.mime } })
           await env.DB.prepare(
-            'INSERT INTO media_assets (id, r2_key, content_type, size_bytes, uploaded_by) VALUES (?, ?, ?, ?, ?)'
+            'INSERT INTO media_assets (id, r2_key, content_type, size_bytes, alt_en, alt_vi, category, uploaded_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
           )
-            .bind(crypto.randomUUID(), key, file.type, file.size, user.email)
+            .bind(id, key, detected.mime, file.size, altEn, altVi, category, user.email)
             .run()
-          await logAudit(env.DB, user, 'UPLOAD_MEDIA', 'media', key, { size: file.size })
-          return jsonResponse({ url: `/api/media/${key}`, key }, 201, cors)
+          await logAudit(env.DB, user, 'UPLOAD_MEDIA', 'media', key, { size: file.size, mime: detected.mime })
+          return jsonResponse({ id, url: `/api/media/${key}`, key, contentType: detected.mime, sizeBytes: file.size }, 201, cors)
         }
 
+        // --- AUDIT LOGS ---
         if (path === '/api/admin/audit-logs' && request.method === 'GET') {
+          if (!hasPermission(user.role, 'audit:read')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
           const rows = await env.DB.prepare(
-            'SELECT id, user_id AS userId, user_email AS userEmail, action, entity_type AS entityType, entity_id AS entityId, details, created_at AS createdAt FROM audit_logs ORDER BY id DESC LIMIT 100'
+            'SELECT id, user_id AS userId, user_email AS userEmail, action, entity_type AS entityType, entity_id AS entityId, details, created_at AS createdAt FROM audit_logs ORDER BY id DESC LIMIT 150'
           ).all()
           return jsonResponse({ logs: rows.results ?? [] }, 200, cors)
         }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SITE } from '../config'
-import { categoryLabelsVi, Tour } from '../data/tours'
+import { categoryLabelsVi, getLocalizedStops, Tour } from '../data/tours'
 import { useI18n } from '../lib/i18n'
 import { getPriceDisplay } from '../lib/pricing'
 import { shareUrl, wa } from '../lib/share'
@@ -11,9 +11,18 @@ interface TourModalProps {
   onClose: () => void
   onFullDetail: (slug: string) => void
   onCustomize: (tour: Tour) => void
+  usdToVnd?: number
+  whatsappNumber?: string
 }
 
-export default function TourModal({ tour, onClose, onFullDetail, onCustomize }: TourModalProps) {
+export default function TourModal({
+  tour,
+  onClose,
+  onFullDetail,
+  onCustomize,
+  usdToVnd,
+  whatsappNumber,
+}: TourModalProps) {
   const { t, lang, currency } = useI18n()
   const [copied, setCopied] = useState(false)
 
@@ -30,6 +39,7 @@ export default function TourModal({ tour, onClose, onFullDetail, onCustomize }: 
     }
   }, [onClose])
 
+  const activeRate = usdToVnd || SITE.usdToVnd
   const name = lang === 'vi' ? tour.nameVi : tour.name
   const duration = lang === 'vi' ? tour.durationVi : tour.duration
   const summary = lang === 'vi' ? tour.summaryVi : tour.summary
@@ -37,10 +47,14 @@ export default function TourModal({ tour, onClose, onFullDetail, onCustomize }: 
   const priceNote = lang === 'vi' ? tour.pricing.noteVi : tour.pricing.noteEn
   const included = lang === 'vi' ? tour.includedVi : tour.included
   const excluded = lang === 'vi' ? tour.excludedVi : tour.excluded
+  const stops = getLocalizedStops(tour, lang)
   const catLabel = lang === 'vi' ? categoryLabelsVi[tour.category] : tour.category
-  const priceDisplay = getPriceDisplay(tour.pricing, currency, lang, SITE.usdToVnd)
+  const priceDisplay = getPriceDisplay(tour.pricing, currency, lang, activeRate)
 
-  const msg = `Hi DAD Explore, I'd like to book: ${tour.name}${priceDisplay.isContact ? ' (please quote)' : ` (${priceDisplay.label})`}.`
+  const msg =
+    lang === 'vi'
+      ? `Xin chào DAD Explore, tôi muốn đặt tour: ${name}${priceDisplay.isContact ? ' (vui lòng báo giá)' : ` (${priceDisplay.label})`}.`
+      : `Hi DAD Explore, I'd like to book: ${name}${priceDisplay.isContact ? ' (please quote)' : ` (${priceDisplay.label})`}.`
 
   const handleCopyLink = async () => {
     const clean = shareUrl(`/tours/${tour.slug}`)
@@ -93,15 +107,15 @@ export default function TourModal({ tour, onClose, onFullDetail, onCustomize }: 
               <p className="text-xs font-medium uppercase tracking-wide text-ink/60">{t('duration')}</p>
               <p className="text-sm font-semibold text-ink">{duration}</p>
             </div>
-            <PriceDisplay price={tour.pricing} variant="inline" />
+            <PriceDisplay price={tour.pricing} variant="inline" usdToVnd={activeRate} />
           </div>
 
-          <p className="mt-4 text-sm leading-relaxed text-ink/90">{summary}</p>
+          <p className="mt-4 text-justify text-sm leading-relaxed text-ink/90">{summary}</p>
 
           <div className="mt-6">
             <h4 className="font-serif text-lg font-bold text-ink">{t('stops')}</h4>
             <ol className="mt-3 space-y-2 border-l-2 border-teal/40 pl-4">
-              {tour.stops.map((s, idx) => (
+              {stops.map((s, idx) => (
                 <li key={s} className="text-sm text-ink/90">
                   <span className="mr-2 font-semibold text-teal-dark">{idx + 1}.</span>
                   {s}
@@ -138,12 +152,12 @@ export default function TourModal({ tour, onClose, onFullDetail, onCustomize }: 
           <div className="mt-5 space-y-2 rounded-xl border border-sand bg-sand/50 p-4 text-xs leading-relaxed text-ink/85">
             <div>
               <p className="font-bold text-ink">{t('pickup')}</p>
-              <p className="mt-0.5">{pickup}</p>
+              <p className="mt-0.5 text-justify">{pickup}</p>
             </div>
             {priceNote && (
               <div>
                 <p className="font-bold text-ink">{t('priceNoteLabel')}</p>
-                <p className="mt-0.5">{priceNote}</p>
+                <p className="mt-0.5 text-justify">{priceNote}</p>
               </div>
             )}
           </div>
@@ -165,7 +179,7 @@ export default function TourModal({ tour, onClose, onFullDetail, onCustomize }: 
                 {t('customizeThisTour')}
               </button>
               <a
-                href={wa(msg)}
+                href={wa(msg, whatsappNumber)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="rounded-full border border-teal bg-white px-4 py-2.5 text-center text-xs font-semibold leading-snug text-teal transition hover:bg-teal hover:text-white"

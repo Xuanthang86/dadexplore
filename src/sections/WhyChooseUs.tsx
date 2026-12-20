@@ -31,7 +31,7 @@ export default function WhyChooseUs() {
   const { lang } = useI18n()
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-16">
+    <section className="mx-auto max-w-6xl px-4 py-8 md:py-10">
       <div className="text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
           {lang === 'vi' ? 'Cam kết phục vụ' : 'Our Promise'}
@@ -41,16 +41,16 @@ export default function WhyChooseUs() {
         </h2>
       </div>
 
-      <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
         {PILLARS.map((item, idx) => (
-          <div key={item.titleEn} className="rounded-2xl border border-sand bg-white p-6 shadow-sm">
+          <div key={item.titleEn} className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-amber-soft font-serif text-sm font-bold text-teal-dark">
               0{idx + 1}
             </span>
-            <h3 className="mt-4 font-serif text-lg font-bold text-ink">
+            <h3 className="mt-3 font-serif text-lg font-bold text-ink">
               {lang === 'vi' ? item.titleVi : item.titleEn}
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-ink/80">
+            <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80">
               {lang === 'vi' ? item.descVi : item.descEn}
             </p>
           </div>

@@ -6,13 +6,22 @@ import { wa } from '../lib/share'
 interface PrivateCarsProps {
   vehicles: Vehicle[]
   onBookCar: (vehicle: Vehicle, isAirport?: boolean) => void
+  usdToVnd?: number
+  whatsappNumber?: string
 }
 
-export default function PrivateCars({ vehicles, onBookCar }: PrivateCarsProps) {
+export default function PrivateCars({ vehicles, onBookCar, usdToVnd, whatsappNumber }: PrivateCarsProps) {
   const { lang, t } = useI18n()
+  const waCarHref = (v: Vehicle) => {
+    const msg =
+      lang === 'vi'
+        ? `Xin chào DAD Explore, tôi cần báo giá thuê ${v.nameVi}.`
+        : `Hi DAD Explore, I need a quote for a ${v.nameEn}.`
+    return whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}` : wa(msg)
+  }
 
   return (
-    <section id="cars" className="bg-sand/60 py-16 md:py-20">
+    <section id="cars" className="bg-sand/60 py-8 md:py-12">
       <div className="mx-auto max-w-6xl px-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
@@ -22,7 +31,7 @@ export default function PrivateCars({ vehicles, onBookCar }: PrivateCarsProps) {
             <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">
               {lang === 'vi' ? 'Xe riêng 4 – 7 – 9 – 16 chỗ' : 'Private Cars (4, 7, 9 & 16 Seats)'}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink/80">
+            <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80">
               {lang === 'vi'
                 ? 'Xe máy lạnh đời mới, tài xế địa phương tận tâm. Nhận đưa đón sân bay quốc tế Đà Nẵng (DAD), chuyển khách sạn Đà Nẵng – Hội An – Huế và thuê xe theo ngày.'
                 : 'Clean air-conditioned vehicles with local drivers for Da Nang Airport (DAD) transfers, hotel-to-hotel rides between Da Nang, Hoi An, and Hue, or full-day charters.'}
@@ -37,13 +46,13 @@ export default function PrivateCars({ vehicles, onBookCar }: PrivateCarsProps) {
           </button>
         </div>
 
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
           {vehicles.map(v => (
             <article key={v.id} className="flex flex-col overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
               <div className="relative aspect-[4/3] overflow-hidden bg-sand">
                 <img
                   src={v.image}
-                  alt={v.imageAlt}
+                  alt={lang === 'vi' ? v.nameVi : v.imageAlt}
                   loading="lazy"
                   className="h-full w-full object-cover"
                 />
@@ -57,7 +66,7 @@ export default function PrivateCars({ vehicles, onBookCar }: PrivateCarsProps) {
                   {lang === 'vi' ? v.nameVi : v.nameEn}
                 </h3>
                 <div className="mt-2">
-                  <PriceDisplay price={v.pricing} variant="inline" />
+                  <PriceDisplay price={v.pricing} variant="inline" usdToVnd={usdToVnd} />
                 </div>
 
                 <dl className="mt-3 space-y-1 text-xs text-ink/80">
@@ -93,7 +102,7 @@ export default function PrivateCars({ vehicles, onBookCar }: PrivateCarsProps) {
                     {t('bookNow')}
                   </button>
                   <a
-                    href={wa(`Hi DAD Explore, I need a quote for a ${v.nameEn}.`)}
+                    href={waCarHref(v)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="rounded-full border border-teal px-3 py-2 text-center text-xs font-semibold leading-snug text-teal transition hover:bg-teal hover:text-white"

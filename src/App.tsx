@@ -1,19 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import ConsentBanner from './components/ConsentBanner'
 import Header from './components/Header'
 import { ContactPage, PolicyKind, PolicyPage } from './components/LegalPages'
 import { SITE } from './config'
-import { FaqItem } from './data/faqs'
-import { Review } from './data/reviews'
-import { Category, Tour } from './data/tours'
-import { Vehicle } from './data/vehicles'
+import { DestinationRegion, destinations as defaultDestinations } from './data/destinations'
+import { faqs as defaultFaqs, FaqItem } from './data/faqs'
+import { Review, reviews as defaultReviews } from './data/reviews'
+import { Category, getLocalizedStops, Tour, tours as defaultTours } from './data/tours'
+import { Vehicle, vehicles as defaultVehicles } from './data/vehicles'
 import { trackEvent, updateVerificationMeta } from './lib/analytics'
 import { getPublicContent, getPublicPricingOverrides } from './lib/api'
 import { useI18n } from './lib/i18n'
-import { readLocalStore } from './lib/localStore'
+import { getDefaultSettings } from './lib/localStore'
 import { ServicePrice } from './lib/pricing'
 import { canonicalUrl, cleanUrl, wa } from './lib/share'
-import AdminPage from './pages/AdminPage'
+import type { BlogPost, PressMediaItem } from './lib/types'
 import TourDetailPage from './pages/TourDetailPage'
 import About from './sections/About'
 import Builder, { BookingSelection } from './sections/Builder'
@@ -29,6 +30,10 @@ import Reviews from './sections/Reviews'
 import Tours from './sections/Tours'
 import WhyChooseUs from './sections/WhyChooseUs'
 
+const AdminPage = lazy(() => import('./pages/AdminPage'))
+const TrackBookingPage = lazy(() => import('./pages/TrackBookingPage'))
+const BlogPage = lazy(() => import('./pages/BlogPage'))
+
 const POLICY_ROUTES: Record<string, PolicyKind> = {
   '/privacy': 'privacy',
   '/terms': 'terms',
@@ -43,93 +48,111 @@ function normalizePath(pathname: string): string {
   return clean || '/'
 }
 
+function RouteFallback() {
+  const { lang } = useI18n()
+  return (
+    <div className="mx-auto flex min-h-[40vh] max-w-4xl items-center justify-center px-4 py-16 text-sm text-ink/70">
+      {lang === 'vi' ? 'Đang tải trang...' : 'Loading page...'}
+    </div>
+  )
+}
+
 export default function App() {
   const { t, lang } = useI18n()
   const [path, setPath] = useState<string>(() => normalizePath(window.location.pathname))
   const [filter, setFilter] = useState<'All' | Category>('All')
   const [bookingSelection, setBookingSelection] = useState<BookingSelection | null>(null)
   const [pricingOverrides, setPricingOverrides] = useState<Record<string, ServicePrice>>({})
-  const [localSnapshot, setLocalSnapshot] = useState(() => readLocalStore())
+  const [remoteTours, setRemoteTours] = useState<Tour[] | null>(null)
+  const [remoteVehicles, setRemoteVehicles] = useState<Vehicle[] | null>(null)
+  const [remoteDestinations, setRemoteDestinations] = useState<DestinationRegion[] | null>(null)
+  const [remoteBlogs, setRemoteBlogs] = useState<BlogPost[]>([])
+  const [remotePressMedia, setRemotePressMedia] = useState<PressMediaItem[]>([])
   const [remoteFaqs, setRemoteFaqs] = useState<FaqItem[] | null>(null)
   const [remoteReviews, setRemoteReviews] = useState<Review[] | null>(null)
   const [remoteSettings, setRemoteSettings] = useState<Record<string, string> | null>(null)
 
-  const syncLocalStore = useCallback(() => {
-    setLocalSnapshot(readLocalStore())
+  const refreshBootstrap = useCallback(async () => {
+    const [contentRes, pricingRes] = await Promise.all([
+      getPublicContent(),
+      getPublicPricingOverrides(),
+    ])
+    if (pricingRes.ok && pricingRes.data?.overrides) {
+      setPricingOverrides(pricingRes.data.overrides)
+    }
+    if (!contentRes.ok || !contentRes.data) return
+    const d = contentRes.data
+    if (d.pricingOverrides) {
+      setPricingOverrides(prev => ({ ...prev, ...d.pricingOverrides }))
+    }
+    if (Array.isArray(d.tours) && d.tours.length > 0) setRemoteTours(d.tours)
+    if (Array.isArray(d.vehicles) && d.vehicles.length > 0) setRemoteVehicles(d.vehicles)
+    if (Array.isArray(d.destinations) && d.destinations.length > 0) {
+      setRemoteDestinations(d.destinations.filter(item => item.published !== false))
+    }
+    if (Array.isArray(d.blogs)) setRemoteBlogs(d.blogs)
+    if (Array.isArray(d.pressMedia)) setRemotePressMedia(d.pressMedia)
+    if (Array.isArray(d.faqs) && d.faqs.length > 0) setRemoteFaqs(d.faqs)
+    if (Array.isArray(d.reviews) && d.reviews.length > 0) {
+      setRemoteReviews(
+        d.reviews.map(r => ({
+          ...r,
+          category: r.category as Category,
+        }))
+      )
+    }
+    if (d.settings && Object.keys(d.settings).length > 0) {
+      setRemoteSettings(d.settings)
+    }
   }, [])
 
-  const refreshPricing = useCallback(async () => {
-    syncLocalStore()
-    const res = await getPublicPricingOverrides()
-    if (res.ok && res.data?.overrides) {
-      setPricingOverrides(res.data.overrides)
-    }
-  }, [syncLocalStore])
-
   useEffect(() => {
-    refreshPricing()
-    getPublicContent().then(res => {
-      if (!res.ok || !res.data) return
-      if (res.data.faqs.length > 0) setRemoteFaqs(res.data.faqs)
-      if (res.data.reviews.length > 0) {
-        setRemoteReviews(
-          res.data.reviews.map(r => ({
-            ...r,
-            category: r.category as Category,
-          }))
-        )
-      }
-      if (res.data.settings && Object.keys(res.data.settings).length > 0) {
-        setRemoteSettings(res.data.settings)
-      }
-    })
-    const onStore = () => syncLocalStore()
-    window.addEventListener('dad-store-updated', onStore)
-    window.addEventListener('storage', onStore)
-    return () => {
-      window.removeEventListener('dad-store-updated', onStore)
-      window.removeEventListener('storage', onStore)
-    }
-  }, [refreshPricing, syncLocalStore])
+    refreshBootstrap()
+  }, [refreshBootstrap])
 
   const liveSettings = useMemo(
-    () => ({ ...localSnapshot.settings, ...(remoteSettings ?? {}) }),
-    [localSnapshot.settings, remoteSettings]
+    () => ({ ...getDefaultSettings(), ...(remoteSettings ?? {}) }),
+    [remoteSettings]
   )
 
-  const mergedOverrides = useMemo(
-    () => ({ ...localSnapshot.pricingOverrides, ...pricingOverrides }),
-    [localSnapshot.pricingOverrides, pricingOverrides]
-  )
+  const usdToVnd = useMemo(() => {
+    const parsed = Number(liveSettings.usd_to_vnd)
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : SITE.usdToVnd
+  }, [liveSettings.usd_to_vnd])
 
-  const tours: Tour[] = useMemo(
-    () =>
-      localSnapshot.tours
-        .filter(tour => tour.active !== false)
-        .map(tour => {
-          const override = mergedOverrides[`tour:${tour.id}`]
-          return override ? { ...tour, pricing: override } : tour
-        }),
-    [localSnapshot.tours, mergedOverrides]
-  )
+  const whatsappNumber = liveSettings.whatsapp_number || SITE.whatsapp
 
-  const vehicles: Vehicle[] = useMemo(
-    () =>
-      localSnapshot.vehicles.map(v => {
-        const override = mergedOverrides[`vehicle:${v.id}`]
-        return override ? { ...v, pricing: override } : v
-      }),
-    [localSnapshot.vehicles, mergedOverrides]
+  const tours: Tour[] = useMemo(() => {
+    const base = remoteTours ?? defaultTours
+    return base
+      .filter(tour => tour.active !== false)
+      .map(tour => {
+        const override = pricingOverrides[`tour:${tour.id}`]
+        return override ? { ...tour, pricing: override } : tour
+      })
+  }, [remoteTours, pricingOverrides])
+
+  const vehicles: Vehicle[] = useMemo(() => {
+    const base = remoteVehicles ?? defaultVehicles
+    return base.map(v => {
+      const override = pricingOverrides[`vehicle:${v.id}`]
+      return override ? { ...v, pricing: override } : v
+    })
+  }, [remoteVehicles, pricingOverrides])
+
+  const liveDestinations: DestinationRegion[] = useMemo(
+    () => remoteDestinations ?? defaultDestinations,
+    [remoteDestinations]
   )
 
   const liveReviews: Review[] = useMemo(
-    () => remoteReviews ?? localSnapshot.reviews.filter(r => r.published !== false),
-    [remoteReviews, localSnapshot.reviews]
+    () => remoteReviews ?? defaultReviews,
+    [remoteReviews]
   )
 
   const liveFaqs: FaqItem[] = useMemo(
-    () => remoteFaqs ?? localSnapshot.faqs.filter(f => f.published !== false),
-    [remoteFaqs, localSnapshot.faqs]
+    () => remoteFaqs ?? defaultFaqs,
+    [remoteFaqs]
   )
 
   const activeTour = useMemo(() => {
@@ -137,6 +160,12 @@ export default function App() {
     const slug = path.slice('/tours/'.length)
     return tours.find(x => x.slug === slug) ?? null
   }, [path, tours])
+
+  const activeBlogSlug = useMemo(() => {
+    if (path === '/blog') return ''
+    if (path.startsWith('/blog/')) return path.slice('/blog/'.length)
+    return null
+  }, [path])
 
   const navigate = useCallback((nextPath: string, hash?: string) => {
     const normalized = normalizePath(nextPath)
@@ -171,8 +200,13 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    document.documentElement.lang = lang
-  }, [lang])
+    if (path === '/destinations') {
+      window.setTimeout(() => {
+        const el = document.getElementById('regions')
+        if (el) el.scrollIntoView({ behavior: 'smooth' })
+      }, 60)
+    }
+  }, [path])
 
   useEffect(() => {
     updateVerificationMeta(liveSettings.gsc_verification)
@@ -180,22 +214,46 @@ export default function App() {
 
   // Dynamic canonical, title, description, OG & Twitter tags (always clean without tracking params)
   useEffect(() => {
-    let title = liveSettings.default_seo_title || 'DAD Explore - Private Tours in Da Nang, Hoi An & Hue'
+    let title =
+      lang === 'vi'
+        ? liveSettings.default_seo_title_vi || 'DAD Explore - Tour riêng tại Đà Nẵng, Hội An & Huế'
+        : liveSettings.default_seo_title || 'DAD Explore - Private Tours in Da Nang, Hoi An & Hue'
     let description =
-      liveSettings.default_seo_description ||
-      'Book private tours and cars (4-16 seats) with English-speaking local guides across Da Nang, Ba Na Hills, Hoi An, and Hue.'
+      lang === 'vi'
+        ? liveSettings.default_seo_description_vi ||
+          'Đặt tour và xe riêng 4-16 chỗ cùng hướng dẫn viên tiếng Anh tại Đà Nẵng, Bà Nà Hills, Hội An và Huế. Giá rõ ràng, báo giá nhanh qua WhatsApp.'
+        : liveSettings.default_seo_description ||
+          'Book private tours and cars (4-16 seats) with English-speaking local guides across Da Nang, Ba Na Hills, Hoi An, and Hue.'
 
     if (activeTour) {
-      title = activeTour.seo.title
-      description = activeTour.seo.description
+      title =
+        lang === 'vi'
+          ? `${activeTour.nameVi} | DAD Explore`
+          : activeTour.seo?.title || `${activeTour.name} | DAD Explore`
+      description = lang === 'vi' ? activeTour.summaryVi : activeTour.seo?.description || activeTour.summary
       trackEvent('view_tour', { tour_id: activeTour.id, tour_name: activeTour.name })
     } else if (path === '/contact') {
-      title = 'Contact | DAD Explore Travel and Tours'
-      description = 'Reach Hoang Ngo family-run team in Da Nang on WhatsApp or email for private tours and cars (4-7-9-16 seats).'
+      title = lang === 'vi' ? 'Liên hệ | DAD Explore' : 'Contact | DAD Explore Travel and Tours'
+      description =
+        lang === 'vi'
+          ? 'Liên hệ đội ngũ gia đình DAD Explore tại Đà Nẵng qua WhatsApp hoặc email để đặt tour và xe riêng 4-16 chỗ.'
+          : 'Reach Hoang Ngo family-run team in Da Nang on WhatsApp or email for private tours and cars (4-7-9-16 seats).'
+    } else if (path === '/track-booking') {
+      title = lang === 'vi' ? 'Tra cứu đặt chỗ | DAD Explore' : 'Track Booking | DAD Explore'
+    } else if (activeBlogSlug !== null) {
+      const post = activeBlogSlug ? remoteBlogs.find(b => b.slug === activeBlogSlug) : null
+      title = post
+        ? `${lang === 'vi' ? post.titleVi || post.titleEn : post.titleEn} | DAD Explore`
+        : lang === 'vi'
+          ? 'Cẩm nang du lịch | DAD Explore'
+          : 'Travel Guide | DAD Explore'
     } else if (path === '/admin') {
-      title = 'Admin CMS & CRM | DAD Explore'
+      title = lang === 'vi' ? 'Quản trị CMS & CRM | DAD Explore' : 'Admin CMS & CRM | DAD Explore'
     } else if (POLICY_ROUTES[path]) {
-      title = `${POLICY_ROUTES[path].toUpperCase()} Policy | DAD Explore Travel and Tours`
+      title =
+        lang === 'vi'
+          ? `Chính sách | DAD Explore`
+          : `${POLICY_ROUTES[path].toUpperCase()} Policy | DAD Explore Travel and Tours`
     }
 
     document.title = title
@@ -211,7 +269,17 @@ export default function App() {
     setMeta('meta[property="og:url"]', 'content', cleanCanonical)
     setMeta('meta[name="twitter:title"]', 'content', title)
     setMeta('meta[name="twitter:description"]', 'content', description)
-  }, [path, activeTour, liveSettings.default_seo_title, liveSettings.default_seo_description])
+  }, [
+    path,
+    lang,
+    activeTour,
+    activeBlogSlug,
+    remoteBlogs,
+    liveSettings.default_seo_title,
+    liveSettings.default_seo_title_vi,
+    liveSettings.default_seo_description,
+    liveSettings.default_seo_description_vi,
+  ])
 
   // Rich Schema.org JSON-LD: TouristTrip, BreadcrumbList, FAQPage
   useEffect(() => {
@@ -223,14 +291,14 @@ export default function App() {
     const tourSchemas = tours.map(tour => ({
       '@context': 'https://schema.org',
       '@type': 'TouristTrip',
-      name: tour.name,
-      description: tour.summary,
+      name: lang === 'vi' ? tour.nameVi : tour.name,
+      description: lang === 'vi' ? tour.summaryVi : tour.summary,
       url: `${baseUrl}/tours/${tour.slug}`,
       image: `${baseUrl}${tour.image}`,
       touristType: 'Private tour',
       itinerary: {
         '@type': 'ItemList',
-        itemListElement: tour.stops.map((stop, idx) => ({
+        itemListElement: getLocalizedStops(tour, lang).map((stop, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
           name: stop,
@@ -240,8 +308,11 @@ export default function App() {
         ? {
             offers: {
               '@type': 'Offer',
-              price: String(tour.pricing.amountUsd),
-              priceCurrency: 'USD',
+              price:
+                lang === 'vi'
+                  ? String(Math.round((tour.pricing.amountUsd * usdToVnd) / 1000) * 1000)
+                  : String(tour.pricing.amountUsd),
+              priceCurrency: lang === 'vi' ? 'VND' : 'USD',
               availability: 'https://schema.org/InStock',
               url: `${baseUrl}/tours/${tour.slug}`,
             },
@@ -259,10 +330,10 @@ export default function App() {
       '@type': 'FAQPage',
       mainEntity: liveFaqs.map(item => ({
         '@type': 'Question',
-        name: item.qEn,
+        name: lang === 'vi' ? item.qVi : item.qEn,
         acceptedAnswer: {
           '@type': 'Answer',
-          text: item.aEn,
+          text: lang === 'vi' ? item.aVi : item.aEn,
         },
       })),
     }
@@ -272,9 +343,14 @@ export default function App() {
           '@context': 'https://schema.org',
           '@type': 'BreadcrumbList',
           itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/` },
-            { '@type': 'ListItem', position: 2, name: 'Tours', item: `${baseUrl}/#tours` },
-            { '@type': 'ListItem', position: 3, name: activeTour.name, item: `${baseUrl}/tours/${activeTour.slug}` },
+            { '@type': 'ListItem', position: 1, name: lang === 'vi' ? 'Trang chủ' : 'Home', item: `${baseUrl}/` },
+            { '@type': 'ListItem', position: 2, name: lang === 'vi' ? 'Tour' : 'Tours', item: `${baseUrl}/#tours` },
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: lang === 'vi' ? activeTour.nameVi : activeTour.name,
+              item: `${baseUrl}/tours/${activeTour.slug}`,
+            },
           ],
         }
       : null
@@ -287,7 +363,7 @@ export default function App() {
     return () => {
       script.remove()
     }
-  }, [tours, liveFaqs, activeTour, liveSettings.site_url, liveSettings.site_name])
+  }, [tours, liveFaqs, activeTour, lang, usdToVnd, liveSettings.site_url, liveSettings.site_name])
 
   const pickCategory = (c: 'All' | Category) => {
     setFilter(c)
@@ -318,10 +394,11 @@ export default function App() {
     !isAdminRoute &&
     liveSettings.promo_bar_enabled === 'true' &&
     Boolean(lang === 'vi' ? liveSettings.promo_bar_vi : liveSettings.promo_bar_en)
-  const activeWa = liveSettings.whatsapp_number || SITE.whatsapp
-  const waHref = activeWa
-    ? `https://wa.me/${activeWa}?text=${encodeURIComponent('Hi DAD Explore, I would like to plan a trip.')}`
-    : wa('Hi DAD Explore, I would like to plan a trip.')
+  const waMsg =
+    lang === 'vi'
+      ? 'Xin chào DAD Explore, tôi muốn lên kế hoạch cho chuyến đi miền Trung.'
+      : 'Hi DAD Explore, I would like to plan a trip.'
+  const waHref = wa(waMsg, whatsappNumber)
 
   return (
     <>
@@ -338,14 +415,35 @@ export default function App() {
         </div>
       )}
 
-      {!isAdminRoute && <Header route={path} onNavigate={navigate} onPick={pickCategory} />}
+      {!isAdminRoute && (
+        <Header
+          route={path}
+          onNavigate={navigate}
+          onPick={pickCategory}
+          whatsappNumber={whatsappNumber}
+        />
+      )}
 
       <main id="main-content" className="min-h-[60vh]">
         {isAdminRoute ? (
-          <AdminPage
-            onBack={() => navigate('/')}
-            onDataChanged={refreshPricing}
-          />
+          <Suspense fallback={<RouteFallback />}>
+            <AdminPage onBack={() => navigate('/')} onDataChanged={refreshBootstrap} />
+          </Suspense>
+        ) : path === '/track-booking' ? (
+          <Suspense fallback={<RouteFallback />}>
+            <TrackBookingPage onBack={() => navigate('/')} settings={liveSettings} />
+          </Suspense>
+        ) : activeBlogSlug !== null ? (
+          <Suspense fallback={<RouteFallback />}>
+            <BlogPage
+              posts={remoteBlogs}
+              activeSlug={activeBlogSlug || undefined}
+              onBack={() => navigate('/')}
+              onOpenPost={slug => navigate(`/blog/${slug}`)}
+              onBackToList={() => navigate('/blog')}
+              onPlanTrip={() => navigate('/', '#booking')}
+            />
+          </Suspense>
         ) : activeTour ? (
           <TourDetailPage
             tour={activeTour}
@@ -354,11 +452,13 @@ export default function App() {
             onBack={() => navigate('/')}
             onOpenTour={slug => navigate(`/tours/${slug}`)}
             onBookTour={handleCustomizeTour}
+            usdToVnd={usdToVnd}
+            whatsappNumber={whatsappNumber}
           />
         ) : policyKind ? (
           <PolicyPage kind={policyKind} onBack={() => navigate('/')} />
         ) : path === '/contact' ? (
-          <ContactPage onBack={() => navigate('/')} />
+          <ContactPage onBack={() => navigate('/')} settings={liveSettings} />
         ) : (
           <>
             <Hero />
@@ -369,16 +469,38 @@ export default function App() {
               setFilter={setFilter}
               onOpenDetail={slug => navigate(`/tours/${slug}`)}
               onCustomizeTour={handleCustomizeTour}
+              usdToVnd={usdToVnd}
+              whatsappNumber={whatsappNumber}
             />
-            <PrivateCars vehicles={vehicles} onBookCar={handleBookCar} />
-            <CentralRegions onOpenTourSlug={slug => navigate(`/tours/${slug}`)} />
+            <PrivateCars
+              vehicles={vehicles}
+              onBookCar={handleBookCar}
+              usdToVnd={usdToVnd}
+              whatsappNumber={whatsappNumber}
+            />
+            <CentralRegions
+              destinations={liveDestinations}
+              onOpenTourSlug={slug => navigate(`/tours/${slug}`)}
+            />
             <WhyChooseUs />
-            <Reviews reviews={liveReviews} />
+            <Reviews
+              reviews={liveReviews}
+              subscribersLabel={liveSettings.subscribers_label}
+            />
             <Gallery />
-            <PressMedia />
-            <Builder tours={tours} vehicles={vehicles} selection={bookingSelection} />
+            <PressMedia items={remotePressMedia} settings={liveSettings} />
+            <Builder
+              tours={tours}
+              vehicles={vehicles}
+              selection={bookingSelection}
+              settings={liveSettings}
+              onNavigate={navigate}
+            />
             <Faq items={liveFaqs} />
-            <FinalCta />
+            <FinalCta
+              whatsappNumber={whatsappNumber}
+              onBook={() => navigate('/', '#booking')}
+            />
           </>
         )}
       </main>
@@ -392,7 +514,7 @@ export default function App() {
         />
       )}
 
-      {/* High-converting sticky mobile bottom action bar for ad traffic */}
+      {/* High-converting sticky mobile bottom action bar */}
       {!isAdminRoute && (
         <div className="no-print fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-sand bg-ivory/95 px-3 py-2.5 shadow-lg backdrop-blur md:hidden">
           <a
@@ -426,7 +548,7 @@ export default function App() {
           href={waHref}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Chat on WhatsApp"
+          aria-label={t('chat')}
           onClick={() => trackEvent('contact_whatsapp', { source: 'floating_button' })}
           className="no-print fixed bottom-5 right-5 z-40 hidden items-center gap-2 rounded-full bg-teal px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-teal-dark md:flex"
         >

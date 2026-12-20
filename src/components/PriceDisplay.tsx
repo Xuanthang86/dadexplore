@@ -5,11 +5,12 @@ import { getPriceDisplay, ServicePrice } from '../lib/pricing'
 interface PriceDisplayProps {
   price: ServicePrice
   variant?: 'badge' | 'inline' | 'large'
+  usdToVnd?: number
 }
 
-export default function PriceDisplay({ price, variant = 'badge' }: PriceDisplayProps) {
+export default function PriceDisplay({ price, variant = 'badge', usdToVnd }: PriceDisplayProps) {
   const { lang, currency, t } = useI18n()
-  const display = getPriceDisplay(price, currency, lang, SITE.usdToVnd)
+  const display = getPriceDisplay(price, currency, lang, usdToVnd || SITE.usdToVnd)
 
   if (display.isContact) {
     if (variant === 'badge') {

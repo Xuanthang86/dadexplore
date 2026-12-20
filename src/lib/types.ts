@@ -56,11 +56,17 @@ export interface QuotationLineItem {
 export interface QuotationRecord {
   id: string
   bookingId: string
+  version?: number
   items: QuotationLineItem[]
   discountUsd: number
   totalUsd: number
+  currency?: string
+  status?: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired'
   validUntil?: string
   notes?: string
+  sentAt?: string | null
+  respondedAt?: string | null
+  createdBy?: string | null
   createdAt: string
 }
 
@@ -89,17 +95,20 @@ export interface BookingPayload {
   priceMode: 'fixed' | 'contact'
   lang: 'en' | 'vi'
   attribution?: AdAttribution | null
+  idempotencyKey?: string
 }
 
 export interface BookingRecord extends BookingPayload {
   id: string
   bookingCode: string
+  customerId?: string
   status: BookingStatus
   assignedTo?: string | null
   internalNotes?: string | null
   quotedTotalUsd?: number | null
   statusHistory?: BookingStatusEvent[]
   quotation?: QuotationRecord | null
+  archivedAt?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -114,6 +123,14 @@ export interface CustomerRecord {
   bookingCount: number
   totalSpentUsd?: number
   notes: string | null
+  createdAt: string
+}
+
+export interface CustomerInteraction {
+  id: string
+  channel: 'whatsapp' | 'email' | 'phone' | 'note' | 'in_person'
+  summary: string
+  createdBy: string | null
   createdAt: string
 }
 
@@ -133,6 +150,7 @@ export interface AdminUser {
   role: 'super_admin' | 'manager' | 'staff' | 'editor'
   active: number
   createdAt?: string
+  updatedAt?: string
 }
 
 export interface AuditLogRecord {
@@ -154,6 +172,14 @@ export interface PricingRuleOverride {
   updatedAt: string
 }
 
+export interface DashboardAlert {
+  bookingCode: string
+  tourName: string
+  status: BookingStatus
+  travelDate: string | null
+  createdAt: string
+}
+
 export interface DashboardMetrics {
   totalBookings: number
   newInquiries: number
@@ -168,5 +194,182 @@ export interface DashboardMetrics {
   conversionRate?: number
   popularTours: { tourName: string; count: number }[]
   sourceBreakdown?: { source: string; count: number }[]
+  alerts?: DashboardAlert[]
   recentActivities: AuditLogRecord[]
+}
+
+export interface BlogPost {
+  id: string
+  slug: string
+  titleEn: string
+  titleVi: string
+  excerptEn: string
+  excerptVi: string
+  contentEn: string
+  contentVi: string
+  category: string
+  coverImage?: string
+  coverAlt?: string
+  author: string
+  seo?: { title?: string; description?: string }
+  published: boolean
+  publishedAt?: string | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface PressMediaItem {
+  id: string
+  outlet: string
+  titleEn: string
+  titleVi: string
+  summaryEn?: string
+  summaryVi?: string
+  url?: string
+  image?: string
+  publishedDate?: string
+  published: boolean
+  sortOrder?: number
+}
+
+export interface MediaAssetItem {
+  id: string
+  key: string
+  url: string
+  contentType: string
+  sizeBytes: number
+  altEn?: string | null
+  altVi?: string | null
+  category?: string
+  uploadedBy?: string | null
+  createdAt: string
+}
+
+export interface DriverRecord {
+  id: string
+  name: string
+  phone: string
+  licenseNo?: string | null
+  languages: string
+  status: 'active' | 'busy' | 'off' | 'inactive'
+  notes?: string | null
+}
+
+export interface GuideRecord {
+  id: string
+  name: string
+  phone: string
+  languages: string
+  specialty?: string | null
+  status: 'active' | 'busy' | 'off' | 'inactive'
+  notes?: string | null
+}
+
+export interface FleetUnitRecord {
+  id: string
+  plateNumber: string
+  model: string
+  seats: number
+  vehicleTypeId?: string | null
+  ownerType: 'company' | 'partner'
+  partnerName?: string | null
+  status: 'available' | 'in_use' | 'maintenance' | 'inactive'
+  notes?: string | null
+}
+
+export interface DispatchAssignmentRecord {
+  id: string
+  bookingId: string
+  bookingCode?: string
+  tourName?: string
+  customerName?: string
+  serviceDate: string
+  fleetUnitId?: string | null
+  plateNumber?: string | null
+  driverId?: string | null
+  driverName?: string | null
+  guideId?: string | null
+  guideName?: string | null
+  status: 'scheduled' | 'dispatched' | 'in_progress' | 'completed' | 'cancelled'
+  notes?: string | null
+  assignedBy?: string | null
+}
+
+export interface PaymentRecord {
+  id: string
+  bookingId: string
+  bookingCode?: string
+  customerName?: string
+  paymentType: 'deposit' | 'installment' | 'final' | 'refund'
+  amountUsd: number
+  currency: string
+  method: 'cash' | 'bank_transfer' | 'card' | 'wise' | 'paypal' | 'other'
+  reference?: string | null
+  status: 'pending' | 'paid' | 'failed' | 'refunded'
+  paidAt?: string | null
+  notes?: string | null
+  recordedBy?: string | null
+  createdAt?: string
+}
+
+export interface ExpenseRecord {
+  id: string
+  bookingId?: string | null
+  bookingCode?: string | null
+  category: 'fuel' | 'tickets' | 'driver_fee' | 'guide_fee' | 'partner_car' | 'toll_parking' | 'meal' | 'marketing' | 'other'
+  amountUsd: number
+  description: string
+  incurredDate: string
+  recordedBy?: string | null
+  createdAt?: string
+}
+
+export interface FinanceSummary {
+  recognizedRevenueUsd: number
+  collectedUsd: number
+  refundedUsd: number
+  outstandingUsd: number
+  totalExpensesUsd: number
+  netProfitUsd: number
+}
+
+export interface ReportsData {
+  totalBookings: number
+  revenueUsd: number
+  expensesUsd: number
+  profitUsd: number
+  conversionRate: number
+  cancelRate: number
+  returnCustomerRate: number
+  avgBookingValueUsd: number
+  sourceBreakdown: { source: string; count: number }[]
+  campaignBreakdown: { campaign: string; bookings: number; revenue: number }[]
+  staffPerformance: { staff: string; bookings: number; confirmed: number; revenue: number }[]
+  monthlySeries: { month: string; bookings: number; revenue: number }[]
+}
+
+export interface PublicLookupResult {
+  booking: {
+    bookingCode: string
+    status: BookingStatus
+    serviceType: ServiceType
+    tourName: string
+    travelDate?: string | null
+    adults: number
+    children: number
+    vehicleType: string
+    pickupLocation?: string | null
+    dropoffLocation?: string | null
+    optionalServices: string[]
+    customerName: string
+    currency: Currency
+    priceMode: 'fixed' | 'contact'
+    estimatedTotalUsd?: number | null
+    quotedTotalUsd?: number | null
+    notes?: string | null
+    createdAt: string
+    updatedAt: string
+  }
+  statusHistory: { oldStatus: BookingStatus | null; newStatus: BookingStatus; note?: string; createdAt: string }[]
+  quotations: QuotationRecord[]
 }

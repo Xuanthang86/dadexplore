@@ -1,11 +1,13 @@
 import { FormEvent, useState } from 'react'
 import { SITE } from '../config'
+import { getAdAttribution } from '../lib/analytics'
 import { createBooking } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { wa } from '../lib/share'
 
 interface LegalPageProps {
   onBack: () => void
+  settings?: Record<string, string>
 }
 
 export type PolicyKind = 'privacy' | 'terms' | 'cancellation' | 'payment' | 'refund' | 'booking'
@@ -43,7 +45,7 @@ const POLICY_CONTENT: Record<
     sectionsVi: [
       {
         heading: '1. Đơn vị vận hành',
-        body: `${SITE.name} (“DAD Explore”), sáng lập bởi ${SITE.founder} tại ${SITE.location}, cung cấp tour riêng, đón tiễn sân bay và xe du lịch tại ${SITE.areaServed.join(', ')}.`,
+        body: `${SITE.name} (“DAD Explore”), sáng lập bởi ${SITE.founder} tại Đà Nẵng, Việt Nam, cung cấp tour riêng, đón tiễn sân bay và xe du lịch tại Đà Nẵng, Hội An, Huế và miền Trung Việt Nam.`,
       },
       {
         heading: '2. Thông tin thu thập',
@@ -163,17 +165,17 @@ export function PolicyPage({ kind, onBack }: { kind: PolicyKind; onBack: () => v
   const sections = lang === 'vi' ? doc.sectionsVi : doc.sectionsEn
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-14">
-      <button type="button" onClick={onBack} className="mb-6 text-sm font-semibold text-teal hover:text-teal-dark">
+    <article className="mx-auto max-w-3xl px-4 py-8 md:py-10">
+      <button type="button" onClick={onBack} className="mb-4 text-sm font-semibold text-teal hover:text-teal-dark">
         ← {t('backHome')}
       </button>
       <h1 className="text-4xl font-bold text-teal-dark">{lang === 'vi' ? doc.titleVi : doc.titleEn}</h1>
       <p className="mt-2 text-xs text-ink/60">{t('legalUpdated')}: 2026-12-20</p>
-      <div className="mt-8 space-y-6 text-sm leading-relaxed text-ink/90">
+      <div className="mt-5 space-y-5 text-sm leading-relaxed text-ink/90">
         {sections.map(s => (
           <section key={s.heading}>
             <h2 className="text-xl font-bold text-ink">{s.heading}</h2>
-            <p className="mt-2">{s.body}</p>
+            <p className="mt-2 text-justify">{s.body}</p>
           </section>
         ))}
       </div>
@@ -181,7 +183,7 @@ export function PolicyPage({ kind, onBack }: { kind: PolicyKind; onBack: () => v
   )
 }
 
-export function ContactPage({ onBack }: LegalPageProps) {
+export function ContactPage({ onBack, settings }: LegalPageProps) {
   const { t, lang, currency } = useI18n()
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -190,25 +192,50 @@ export function ContactPage({ onBack }: LegalPageProps) {
   const [status, setStatus] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const composed = [
-    `Hi DAD Explore,`,
-    `Name: ${name || '-'}`,
-    phone ? `Phone / WhatsApp: ${phone}` : '',
-    email ? `Email: ${email}` : '',
-    message ? `Message: ${message}` : '',
-  ]
-    .filter(Boolean)
-    .join('\n')
+  const activeWa = settings?.whatsapp_number || SITE.whatsapp
+  const activeWaDisplay = settings?.whatsapp_display || SITE.whatsappDisplay
+  const activeEmail = settings?.contact_email || SITE.email
+  const activeHours = lang === 'vi' ? settings?.hours_vi || SITE.hours.vi : settings?.hours_en || SITE.hours.en
+  const activeSocial = {
+    Facebook: settings?.social_facebook || SITE.social.Facebook,
+    Instagram: settings?.social_instagram || SITE.social.Instagram,
+    TikTok: settings?.social_tiktok || SITE.social.TikTok,
+  }
+  const activeLocation = lang === 'vi' ? 'Đà Nẵng, Việt Nam' : SITE.location
+  const fleetLabel = lang === 'vi' ? '4 chỗ · 7 chỗ · 9 chỗ · 16 chỗ' : SITE.fleet.join(' · ')
+  const areaLabel = lang === 'vi' ? 'Đà Nẵng · Hội An · Huế · Miền Trung Việt Nam' : SITE.areaServed.join(' · ')
+
+  const composed =
+    lang === 'vi'
+      ? [
+          'Xin chào DAD Explore,',
+          `Họ tên: ${name || '-'}`,
+          phone ? `Điện thoại / WhatsApp: ${phone}` : '',
+          email ? `Email: ${email}` : '',
+          message ? `Nội dung: ${message}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n')
+      : [
+          'Hi DAD Explore,',
+          `Name: ${name || '-'}`,
+          phone ? `Phone / WhatsApp: ${phone}` : '',
+          email ? `Email: ${email}` : '',
+          message ? `Message: ${message}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n')
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setSubmitting(true)
+    const idempotencyKey = `cnt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
     const res = await createBooking({
       serviceType: 'custom',
-      tourName: 'General Contact Inquiry',
+      tourName: lang === 'vi' ? 'Liên hệ tư vấn chung' : 'General Contact Inquiry',
       adults: 1,
       children: 0,
-      vehicleType: SITE.fleet[0],
+      vehicleType: lang === 'vi' ? '4 chỗ' : SITE.fleet[0],
       optionalServices: [],
       customerName: name.trim(),
       customerEmail: email.trim() || undefined,
@@ -217,6 +244,8 @@ export function ContactPage({ onBack }: LegalPageProps) {
       currency,
       priceMode: 'contact',
       lang,
+      attribution: getAdAttribution(),
+      idempotencyKey,
     })
     setSubmitting(false)
     if (res.ok && res.data) {
@@ -233,68 +262,73 @@ export function ContactPage({ onBack }: LegalPageProps) {
     }
     setStatus(
       lang === 'vi'
-        ? 'API đặt tour chưa kết nối ở bản xem trước - hãy dùng nút WhatsApp hoặc Email bên cạnh để gửi trực tiếp.'
-        : 'API backend is not attached in this static preview - please use the WhatsApp or Email buttons below to reach us directly.'
+        ? 'Máy chủ đặt tour chưa kết nối ở bản xem trước — hãy dùng nút WhatsApp hoặc Email bên cạnh để gửi trực tiếp.'
+        : 'API backend is not attached in this static preview — please use the WhatsApp or Email buttons below to reach us directly.'
     )
   }
 
   const inputCls = 'mt-1 w-full rounded-lg border border-sand bg-white px-3 py-2 text-sm'
 
   return (
-    <section className="mx-auto max-w-5xl px-4 py-14">
-      <button type="button" onClick={onBack} className="mb-6 text-sm font-semibold text-teal hover:text-teal-dark">
+    <section className="mx-auto max-w-5xl px-4 py-8 md:py-10">
+      <button type="button" onClick={onBack} className="mb-4 text-sm font-semibold text-teal hover:text-teal-dark">
         ← {t('backHome')}
       </button>
 
       <h1 className="text-4xl font-bold text-teal-dark">{t('contact')}</h1>
-      <p className="mt-3 max-w-2xl text-ink/80">
+      <p className="mt-3 max-w-2xl text-justify text-ink/80">
         {lang === 'vi'
           ? 'Đội ngũ gia đình DAD Explore tại Đà Nẵng sẵn sàng tư vấn lịch trình và báo giá xe riêng (4-7-9-16 chỗ).'
           : 'Our family-run team in Da Nang replies quickly with honest starting prices and private itinerary advice.'}
       </p>
 
-      <div className="mt-10 grid gap-8 md:grid-cols-2">
+      <div className="mt-6 grid gap-6 md:grid-cols-2">
         <div className="space-y-6 rounded-2xl border border-sand bg-white p-6">
           <div>
             <h2 className="font-serif text-xl font-bold text-ink">{t('directChannels')}</h2>
             <ul className="mt-3 space-y-2 text-sm">
               <li>
                 <span className="font-semibold">WhatsApp: </span>
-                <a className="text-teal underline" href={wa('Hi DAD Explore, I have a question.')} target="_blank" rel="noopener noreferrer">
-                  {SITE.whatsappDisplay}
+                <a
+                  className="text-teal underline"
+                  href={wa(lang === 'vi' ? 'Xin chào DAD Explore, tôi có câu hỏi.' : 'Hi DAD Explore, I have a question.', activeWa)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {activeWaDisplay}
                 </a>
               </li>
               <li>
                 <span className="font-semibold">Email: </span>
-                <a className="text-teal underline" href={`mailto:${SITE.email}`}>
-                  {SITE.email}
+                <a className="text-teal underline" href={`mailto:${activeEmail}`}>
+                  {activeEmail}
                 </a>
               </li>
               <li>
-                <span className="font-semibold">Location: </span>
-                {SITE.location}
+                <span className="font-semibold">{t('locationLabel')}: </span>
+                {activeLocation}
               </li>
               <li>
                 <span className="font-semibold">{t('hoursLabel')}: </span>
-                {SITE.hours[lang]}
+                {activeHours}
               </li>
             </ul>
           </div>
 
           <div className="border-t border-sand pt-5">
             <h3 className="text-sm font-bold uppercase tracking-wide text-ink/70">{t('fleetLabel')}</h3>
-            <p className="mt-1 text-sm text-ink/85">{SITE.fleet.join(' · ')}</p>
+            <p className="mt-1 text-sm text-ink/85">{fleetLabel}</p>
           </div>
 
           <div className="border-t border-sand pt-5">
             <h3 className="text-sm font-bold uppercase tracking-wide text-ink/70">{t('serviceAreaLabel')}</h3>
-            <p className="mt-1 text-sm text-ink/85">{SITE.areaServed.join(' · ')}</p>
+            <p className="mt-1 text-sm text-ink/85">{areaLabel}</p>
           </div>
 
           <div className="border-t border-sand pt-5">
-            <h3 className="text-sm font-bold uppercase tracking-wide text-ink/70">Social</h3>
+            <h3 className="text-sm font-bold uppercase tracking-wide text-ink/70">{t('socialLabel')}</h3>
             <div className="mt-2 flex flex-wrap gap-3 text-sm font-medium">
-              {Object.entries(SITE.social).map(([platform, href]) => (
+              {Object.entries(activeSocial).map(([platform, href]) => (
                 <a
                   key={platform}
                   href={href}
@@ -317,7 +351,7 @@ export function ContactPage({ onBack }: LegalPageProps) {
               <input required className={inputCls} value={name} placeholder={t('namePlaceholder')} onChange={e => setName(e.target.value)} />
             </label>
             <label className="block text-sm font-medium">
-              Phone / WhatsApp
+              {t('phoneLabel')}
               <input className={inputCls} value={phone} placeholder="+84 ..." onChange={e => setPhone(e.target.value)} />
             </label>
             <label className="block text-sm font-medium">
@@ -338,7 +372,7 @@ export function ContactPage({ onBack }: LegalPageProps) {
               {submitting ? t('sending') : t('sendMessage')}
             </button>
             <a
-              href={wa(composed)}
+              href={wa(composed, activeWa)}
               target="_blank"
               rel="noopener noreferrer"
               className="rounded-full bg-amber px-5 py-2.5 text-sm font-bold text-ink hover:brightness-95"
@@ -346,7 +380,7 @@ export function ContactPage({ onBack }: LegalPageProps) {
               {t('send')}
             </a>
             <a
-              href={`mailto:${SITE.email}?subject=${encodeURIComponent('DAD Explore Inquiry')}&body=${encodeURIComponent(composed)}`}
+              href={`mailto:${activeEmail}?subject=${encodeURIComponent(lang === 'vi' ? 'Liên hệ từ DAD Explore' : 'DAD Explore Inquiry')}&body=${encodeURIComponent(composed)}`}
               className="rounded-full border border-teal bg-white px-5 py-2.5 text-sm font-semibold text-teal hover:bg-teal hover:text-white"
             >
               {t('email')}

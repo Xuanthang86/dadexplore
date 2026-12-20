@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest'
+import {
+  csvCell,
+  detectImageMimeFromBytes,
+  escapeXml,
+  extractAttributionSource,
+  hasPermission,
+  isSameOriginAllowed,
+  isSafeUrl,
+  isValidEmail,
+  normalizeEmail,
+  normalizePhone,
+  normalizePhoneDigits,
+  sanitizeMediaKey,
+  sanitizeSlug,
+} from './utils'
+
+describe('RBAC permissions matrix', () => {
+  it('grants super_admin full access including users and settings', () => {
+    expect(hasPermission('super_admin', 'users:write')).toBe(true)
+    expect(hasPermission('super_admin', 'bookings:delete')).toBe(true)
+    expect(hasPermission('super_admin', 'finance:write')).toBe(true)
+  })
+
+  it('prevents manager, staff, and editor from managing staff accounts', () => {
+    expect(hasPermission('manager', 'users:write')).toBe(false)
+    expect(hasPermission('staff', 'users:write')).toBe(false)
+    expect(hasPermission('editor', 'users:write')).toBe(false)
+  })
+
+  it('limits editor to CMS and media tasks without booking/finance mutations', () => {
+    expect(hasPermission('editor', 'cms:write')).toBe(true)
+    expect(hasPermission('editor', 'media:upload')).toBe(true)
+    expect(hasPermission('editor', 'bookings:write')).toBe(false)
+    expect(hasPermission('editor', 'finance:write')).toBe(false)
+  })
+
+  it('allows staff to handle bookings/quotations/ops without deleting bookings or changing pricing', () => {
+    expect(hasPermission('staff', 'bookings:write')).toBe(true)
+    expect(hasPermission('staff', 'quotations:write')).toBe(true)
+    expect(hasPermission('staff', 'ops:write')).toBe(true)
+    expect(hasPermission('staff', 'bookings:delete')).toBe(false)
+    expect(hasPermission('staff', 'pricing:write')).toBe(false)
+  })
+})
+
+describe('normalization and sanitization helpers', () => {
+  it('normalizes international phone numbers and digits consistently', () => {
+    expect(normalizePhone('0084 905-123 456')).toBe('+84905123456')
+    expect(normalizePhoneDigits('+84 (905) 123-456')).toBe('84905123456')
+  })
+
+  it('normalizes and validates email addresses', () => {
+    expect(normalizeEmail('  Guest@Example.COM ')).toBe('guest@example.com')
+    expect(normalizeEmail('')).toBeNull()
+    expect(isValidEmail('guest@dadexplore.com')).toBe(true)
+    expect(isValidEmail('not-an-email')).toBe(false)
+  })
+
+  it('sanitizes Vietnamese slugs and escapes XML safely', () => {
+    expect(sanitizeSlug('Đà Nẵng & Hội An!')).toBe('da-nang-hoi-an')
+    expect(sanitizeSlug('Tour Bà Nà Hills 2026')).toBe('tour-ba-na-hills-2026')
+    expect(escapeXml('<tag attr="1">&\'x\'</tag>')).toBe('&lt;tag attr=&quot;1&quot;&gt;&amp;&apos;x&apos;&lt;/tag&gt;')
+  })
+
+  it('neutralizes CSV spreadsheet formula injection characters', () => {
+    expect(csvCell('=SUM(A1:A2)')).toBe('"\'=SUM(A1:A2)"')
+    expect(csvCell('+84905123456')).toBe('"\'+84905123456"')
+    expect(csvCell('Hoang "DAD" Ngo')).toBe('"Hoang ""DAD"" Ngo"')
+  })
+})
+
+describe('media security checks', () => {
+  it('sanitizes R2 upload keys and blocks path traversal', () => {
+    expect(sanitizeMediaKey('uploads/abc-123.webp')).toBe('uploads/abc-123.webp')
+    expect(sanitizeMediaKey('uploads/../../etc/passwd')).toBeNull()
+    expect(sanitizeMediaKey('uploads/%2e%2e/secret.png')).toBeNull()
+    expect(sanitizeMediaKey('other-prefix/img.jpg')).toBeNull()
+  })
+
+  it('detects JPEG, PNG, WEBP, and rejects forged HTML payloads', () => {
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0])
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])
+    const webp = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50])
+    const html = new TextEncoder().encode('<script>alert(1)</script>')
+
+    expect(detectImageMimeFromBytes(jpeg)?.mime).toBe('image/jpeg')
+    expect(detectImageMimeFromBytes(png)?.mime).toBe('image/png')
+    expect(detectImageMimeFromBytes(webp)?.mime).toBe('image/webp')
+    expect(detectImageMimeFromBytes(html)).toBeNull()
+  })
+
+  it('validates safe URLs and same-origin headers', () => {
+    expect(isSafeUrl('https://dadexplore.com/tour')).toBe(true)
+    expect(isSafeUrl('/images/danang-city.webp')).toBe(true)
+    expect(isSafeUrl('javascript:alert(1)')).toBe(false)
+    expect(isSafeUrl('//evil.example/x.js')).toBe(false)
+    expect(isSameOriginAllowed('https://dadexplore.com', 'https://dadexplore.com/api/bookings')).toBe(true)
+    expect(isSameOriginAllowed('https://evil.example', 'https://dadexplore.com/api/bookings')).toBe(false)
+  })
+})
+
+describe('attribution and localization config', () => {
+  it('extracts ad attribution source and campaign cleanly', () => {
+    expect(extractAttributionSource(JSON.stringify({ utm_source: 'Meta', utm_campaign: 'bana-q4' }))).toEqual({
+      source: 'meta',
+      campaign: 'bana-q4',
+    })
+    expect(extractAttributionSource(JSON.stringify({ gclid: '123' }))).toEqual({
+      source: 'google',
+      campaign: null,
+    })
+    expect(extractAttributionSource(null)).toEqual({
+      source: 'direct / organic',
+      campaign: null,
+    })
+  })
+})

@@ -54,12 +54,12 @@ export function getDefaultSettings(): Record<string, string> {
     meta_pixel_id: SITE.metaPixelId,
     gtm_id: '',
     gsc_verification: SITE.gscVerification,
-    default_seo_title: 'DAD Explore - Private Tours in Da Nang, Hoi An & Hue',
+    default_seo_title: 'DAD Explore - Tour riêng tại Đà Nẵng, Hội An & Huế',
     default_seo_description:
-      'Travel as a local with private cars (4-16 seats), English-speaking guides, and upfront prices across Da Nang, Hoi An, and Hue.',
+      'Du lịch như người bản địa với xe riêng 4-16 chỗ, hướng dẫn viên tiếng Anh và giá minh bạch tại Đà Nẵng, Hội An và Huế.',
     promo_bar_enabled: 'true',
     promo_bar_en: 'Private cars (4-16 seats) - Transparent pricing - Fast WhatsApp replies',
-    promo_bar_vi: 'Xe rieng 4-16 cho - Gia minh bach - Phan hoi nhanh qua WhatsApp',
+    promo_bar_vi: 'Xe riêng 4-16 chỗ · Giá minh bạch · Phản hồi nhanh qua WhatsApp',
   }
 }
 

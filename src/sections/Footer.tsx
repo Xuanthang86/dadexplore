@@ -3,7 +3,6 @@ import { SITE } from '../config'
 import { trackEvent } from '../lib/analytics'
 import { subscribeNewsletter } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import { localSubscribeNewsletter } from '../lib/localStore'
 import { sendLead, wa } from '../lib/share'
 
 interface FooterProps {
@@ -15,6 +14,8 @@ export default function Footer({ onNavigate, settings }: FooterProps) {
   const { t, lang } = useI18n()
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState('')
+  const [isError, setIsError] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   const activeEmail = settings?.contact_email || SITE.email
   const activeWa = settings?.whatsapp_number || SITE.whatsapp
@@ -32,30 +33,40 @@ export default function Footer({ onNavigate, settings }: FooterProps) {
     e.preventDefault()
     const clean = email.trim()
     if (!clean) return
-    trackEvent('newsletter_signup', { lang })
-    const res = await subscribeNewsletter(clean, lang)
+    setSubmitting(true)
+    setStatus('')
+    setIsError(false)
+    const res = await subscribeNewsletter(clean, lang, 'footer')
+    setSubmitting(false)
     if (res.ok) {
+      trackEvent('newsletter_signup', { lang })
       setStatus(t('newsletterDone'))
       setEmail('')
       return
     }
     if (SITE.webhook && (await sendLead({ type: 'newsletter', email: clean }))) {
-      localSubscribeNewsletter(clean, lang, 'footer')
+      trackEvent('newsletter_signup', { lang })
       setStatus(t('newsletterDone'))
       setEmail('')
       return
     }
-    localSubscribeNewsletter(clean, lang, 'footer')
-    setStatus(t('newsletterDone'))
-    setEmail('')
+    setIsError(true)
+    setStatus(
+      res.backendUnavailable
+        ? lang === 'vi'
+          ? 'Máy chủ bản tin chưa kết nối ở môi trường xem trước. Vui lòng thử lại khi triển khai hoặc liên hệ email trực tiếp.'
+          : 'Newsletter API is not connected in this preview environment. Please contact us directly by email.'
+        : res.error || (lang === 'vi' ? 'Đăng ký thất bại. Vui lòng thử lại.' : 'Subscription failed. Please try again.')
+    )
   }
 
   const a = 'hover:text-amber transition-colors'
-  const waLink = activeWa ? `https://wa.me/${activeWa}?text=${encodeURIComponent('Hi DAD Explore!')}` : wa('Hi DAD Explore!')
+  const waMsg = lang === 'vi' ? 'Xin chào DAD Explore!' : 'Hi DAD Explore!'
+  const waLink = wa(waMsg, activeWa)
 
   return (
-    <footer id="contact" className="bg-ink pb-24 pt-14 text-ivory/90 md:pb-16">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 md:grid-cols-12">
+    <footer id="contact" className="bg-ink pb-20 pt-10 text-ivory/90 md:pb-10">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 md:grid-cols-12">
         <div className="md:col-span-4">
           <a
             href="/"
@@ -67,7 +78,7 @@ export default function Footer({ onNavigate, settings }: FooterProps) {
           >
             {activeShortName}
           </a>
-          <p className="mt-2.5 text-sm leading-relaxed text-ivory/80">{t('footerSummary')}</p>
+          <p className="mt-2.5 text-justify text-sm leading-relaxed text-ivory/80">{t('footerSummary')}</p>
           <p className="mt-3 text-xs text-ivory/65">{SITE.location} · {activeEmail}</p>
           <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
             {Object.entries(socialLinks).map(([n, u]) => (
@@ -105,14 +116,16 @@ export default function Footer({ onNavigate, settings }: FooterProps) {
           <a className={a} href="/contact" onClick={e => { e.preventDefault(); onNavigate('/contact') }}>{t('contact')}</a>
           <a className={a} href="/refund" onClick={e => { e.preventDefault(); onNavigate('/refund') }}>{t('refundPolicy')}</a>
           <a className={a} href="/booking-policy" onClick={e => { e.preventDefault(); onNavigate('/booking-policy') }}>{t('bookingPolicy')}</a>
-          <a className="text-ivory/65 hover:text-amber" href="/admin" onClick={e => { e.preventDefault(); onNavigate('/admin') }}>Admin CMS</a>
+          <a className={a} href="/track-booking" onClick={e => { e.preventDefault(); onNavigate('/track-booking') }}>{t('trackBooking')}</a>
+          <a className={a} href="/blog" onClick={e => { e.preventDefault(); onNavigate('/blog') }}>{t('guide')}</a>
+          <a className="text-ivory/65 hover:text-amber" href="/admin" onClick={e => { e.preventDefault(); onNavigate('/admin') }}>{t('adminPortal')}</a>
         </nav>
 
         <form onSubmit={sub} className="md:col-span-4">
           <label htmlFor="nl" className="text-sm font-semibold text-ivory">
             {t('newsletterTitle')}
           </label>
-          <p className="mt-1 text-xs text-ivory/70">
+          <p className="mt-1 text-justify text-xs text-ivory/70">
             {t('newsletterSub').replace('{count}', activeSubscribers)}
           </p>
           <div className="mt-3 flex gap-2">
@@ -127,21 +140,22 @@ export default function Footer({ onNavigate, settings }: FooterProps) {
             />
             <button
               type="submit"
-              className="shrink-0 rounded-lg bg-amber px-4 py-2 text-sm font-bold text-ink hover:brightness-95"
+              disabled={submitting}
+              className="shrink-0 rounded-lg bg-amber px-4 py-2 text-sm font-bold text-ink hover:brightness-95 disabled:opacity-60"
             >
-              {t('subscribe')}
+              {submitting ? '...' : t('subscribe')}
             </button>
           </div>
           {status && (
-            <p role="status" className="mt-2 text-xs text-amber-soft">
+            <p role="status" className={`mt-2 text-xs ${isError ? 'text-red-300' : 'text-amber-soft'}`}>
               {status}
             </p>
           )}
         </form>
       </div>
 
-      <div className="mx-auto mt-10 flex max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-ivory/15 px-4 pt-6 text-xs text-ivory/60">
-        <p>© {new Date().getFullYear()} {activeName}. {SITE.tagline}.</p>
+      <div className="mx-auto mt-8 flex max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-ivory/15 px-4 pt-5 text-xs text-ivory/60">
+        <p>© {new Date().getFullYear()} {activeName}. {t('heroTitle')}.</p>
         <p>{activeUrl}</p>
       </div>
     </footer>

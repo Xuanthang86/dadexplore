@@ -49,7 +49,7 @@ export default function ConsentBanner({ ga4Id, metaPixelId, gtmId }: ConsentBann
       aria-label="Analytics consent"
       className="no-print fixed bottom-4 left-4 right-20 z-40 max-w-md rounded-2xl border border-sand bg-white p-4 shadow-xl"
     >
-      <p className="text-xs leading-relaxed text-ink/85">
+      <p className="text-justify text-xs leading-relaxed text-ink/85">
         {lang === 'vi'
           ? 'Chúng tôi chỉ bật công cụ đo lường quảng cáo (GA4, Meta Pixel) khi bạn đồng ý.'
           : 'We only enable optional advertising analytics (GA4, Meta Pixel) if you accept.'}

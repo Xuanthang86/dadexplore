@@ -34,8 +34,10 @@ function isTrackingParam(key: string): boolean {
 }
 
 /** Build a WhatsApp chat link with pre-filled message. */
-export const wa = (msg: string) =>
-  `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(msg)}`
+export const wa = (msg: string, whatsappNumber?: string) => {
+  const digits = (whatsappNumber || SITE.whatsapp).replace(/\D+/g, '')
+  return `https://wa.me/${digits || SITE.whatsapp}?text=${encodeURIComponent(msg)}`
+}
 
 /** Remove fbclid, aem_*, and other tracking query parameters from a URL. */
 export function cleanUrl(href = window.location.href): string {
