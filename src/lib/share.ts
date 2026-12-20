@@ -1,13 +1,86 @@
 import { SITE } from '../config'
-/** Link WhatsApp có sẵn nội dung tin nhắn. */
-export const wa = (msg: string) => `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(msg)}`
-/** Xoá fbclid và các tham số theo dõi khỏi URL hiện tại. */
-export function cleanUrl(href = location.href): string {
-  const u = new URL(href)
-  ;['fbclid', 'gclid', 'igshid'].forEach(k => u.searchParams.delete(k))
-  return u.toString()
+
+const TRACKING_PARAM_EXACT = new Set([
+  'fbclid',
+  'gclid',
+  'dclid',
+  'gbraid',
+  'wbraid',
+  'msclkid',
+  'igshid',
+  'igsh',
+  'fb_action_ids',
+  'fb_action_types',
+  'fb_source',
+  'fb_ref',
+  'mibextid',
+  'mc_cid',
+  'mc_eid',
+  'srsltid',
+  'ttclid',
+  'twclid',
+  '_ga',
+  '_gl',
+  '_hsenc',
+  '_hsmi',
+])
+
+const TRACKING_PARAM_PREFIXES = ['aem_', 'utm_', 'hsa_', 'ga_']
+
+function isTrackingParam(key: string): boolean {
+  const lower = key.toLowerCase()
+  if (TRACKING_PARAM_EXACT.has(lower)) return true
+  return TRACKING_PARAM_PREFIXES.some(prefix => lower.startsWith(prefix))
 }
-export async function sendLead(payload: Record<string, unknown>) {
+
+/** Build a WhatsApp chat link with pre-filled message. */
+export const wa = (msg: string) =>
+  `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(msg)}`
+
+/** Remove fbclid, aem_*, and other tracking query parameters from a URL. */
+export function cleanUrl(href = window.location.href): string {
+  try {
+    const u = new URL(href)
+    const keysToDelete: string[] = []
+    u.searchParams.forEach((_, key) => {
+      if (isTrackingParam(key)) keysToDelete.push(key)
+    })
+    keysToDelete.forEach(k => u.searchParams.delete(k))
+    return u.toString()
+  } catch {
+    return href
+  }
+}
+
+/** Canonical URL for a given route path, always free of tracking params. */
+export function canonicalUrl(pathname = window.location.pathname): string {
+  const cleanPath = pathname.startsWith('/') ? pathname : `/${pathname}`
+  const normalized = cleanPath === '/' ? '/' : cleanPath.replace(/\/+$/, '')
+  return `${SITE.url}${normalized}`
+}
+
+/** Clean shareable link for a tour or section, always stripped of tracking params. */
+export function shareUrl(pathWithHash = '/'): string {
+  const normalized = pathWithHash.startsWith('/') ? pathWithHash : `/${pathWithHash}`
+  return cleanUrl(`${SITE.url}${normalized}`)
+}
+
+/** Send lead / newsletter payload to configured webhook endpoint if available. */
+export async function sendLead(payload: Record<string, unknown>): Promise<boolean> {
   if (!SITE.webhook) return false
-  try { const r = await fetch(SITE.webhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); return r.ok } catch { return false }
+  try {
+    const res = await fetch(SITE.webhook, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...payload,
+        source: SITE.name,
+        url: canonicalUrl(),
+        submittedAt: new Date().toISOString(),
+      }),
+    })
+    return res.ok
+  } catch {
+    return false
+  }
 }

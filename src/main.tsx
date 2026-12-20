@@ -4,7 +4,17 @@ import App from './App'
 import { I18nProvider } from './lib/i18n'
 import { cleanUrl } from './lib/share'
 import './index.css'
-// Loại bỏ fbclid khỏi thanh địa chỉ để link chia sẻ luôn sạch.
+
+// Remove fbclid, aem_*, and other tracking params on initial load so URLs and shares stay clean.
 const clean = cleanUrl()
-if (clean !== location.href) history.replaceState(null, '', clean)
-createRoot(document.getElementById('root')!).render(<StrictMode><I18nProvider><App /></I18nProvider></StrictMode>)
+if (clean !== window.location.href) {
+  window.history.replaceState(null, '', clean)
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <I18nProvider>
+      <App />
+    </I18nProvider>
+  </StrictMode>
+)
