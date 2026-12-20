@@ -20,8 +20,8 @@ export const SITE = {
   metaPixelId: ((import.meta.env.VITE_META_PIXEL_ID as string | undefined) || '').trim(),
   gscVerification: ((import.meta.env.VITE_GSC_VERIFICATION as string | undefined) || '').trim(),
   hours: {
-    en: 'Daily, 07:00 – 22:00 (GMT+7)',
-    vi: 'Hằng ngày, 07:00 – 22:00 (GMT+7)',
+    en: 'Daily, 07:00 - 22:00 (GMT+7)',
+    vi: 'Hằng ngày, 07:00 - 22:00 (GMT+7)',
   },
   social: {
     Facebook: 'https://facebook.com/',

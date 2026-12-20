@@ -19,8 +19,8 @@ export default function CentralRegions({ onOpenTourSlug }: CentralRegionsProps) 
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/75">
           {lang === 'vi'
-            ? 'Bốn vùng di sản, biển xanh và cung đường đèo đặc sắc — dễ dàng kết nối linh hoạt trong 1 đến 5 ngày.'
-            : 'Four heritage hubs, coastlines, and scenic mountain passes — effortlessly linked across one to five private travel days.'}
+            ? 'Bốn vùng di sản, biển xanh và cung đường đèo đặc sắc - dễ dàng kết nối linh hoạt trong 1 đến 5 ngày.'
+            : 'Four heritage hubs, coastlines, and scenic mountain passes - effortlessly linked across one to five private travel days.'}
         </p>
       </div>
 

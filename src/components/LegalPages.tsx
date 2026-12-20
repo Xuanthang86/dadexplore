@@ -112,7 +112,7 @@ const POLICY_CONTENT: Record<
     titleVi: 'Chính sách thanh toán',
     sectionsEn: [
       {
-        heading: 'Flexible confirmation — pending owner policy details',
+        heading: 'Flexible confirmation - pending owner policy details',
         body: 'We do not automatically charge cards through this website. Accepted payment methods (cash, bank transfer, etc.), USD/VND conversion rate, and any required deposit for prepaid tickets or peak-season vehicles are confirmed directly in your written quotation.',
       },
     ],
@@ -233,8 +233,8 @@ export function ContactPage({ onBack }: LegalPageProps) {
     }
     setStatus(
       lang === 'vi'
-        ? 'API đặt tour chưa kết nối ở bản xem trước — hãy dùng nút WhatsApp hoặc Email bên cạnh để gửi trực tiếp.'
-        : 'API backend is not attached in this static preview — please use the WhatsApp or Email buttons below to reach us directly.'
+        ? 'API đặt tour chưa kết nối ở bản xem trước - hãy dùng nút WhatsApp hoặc Email bên cạnh để gửi trực tiếp.'
+        : 'API backend is not attached in this static preview - please use the WhatsApp or Email buttons below to reach us directly.'
     )
   }
 
@@ -249,7 +249,7 @@ export function ContactPage({ onBack }: LegalPageProps) {
       <h1 className="text-4xl font-bold text-teal-dark">{t('contact')}</h1>
       <p className="mt-3 max-w-2xl text-ink/80">
         {lang === 'vi'
-          ? 'Đội ngũ gia đình DAD Explore tại Đà Nẵng sẵn sàng tư vấn lịch trình và báo giá xe riêng (4–7–9–16 chỗ).'
+          ? 'Đội ngũ gia đình DAD Explore tại Đà Nẵng sẵn sàng tư vấn lịch trình và báo giá xe riêng (4-7-9-16 chỗ).'
           : 'Our family-run team in Da Nang replies quickly with honest starting prices and private itinerary advice.'}
       </p>
 

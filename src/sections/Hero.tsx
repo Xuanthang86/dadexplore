@@ -33,13 +33,13 @@ export default function Hero() {
         <div className="mt-8 flex flex-wrap gap-3">
           <a
             href="#tours"
-            className="rounded-full bg-amber px-6 py-3 text-sm font-bold text-ink transition hover:brightness-95"
+            className="rounded-full bg-amber px-6 py-3 text-center text-sm font-bold leading-snug text-ink shadow-sm transition hover:brightness-95"
           >
             {t('viewTours')}
           </a>
           <a
             href="#booking"
-            className="rounded-full bg-teal px-6 py-3 text-sm font-semibold text-white transition hover:bg-teal-dark"
+            className="rounded-full bg-teal px-6 py-3 text-center text-sm font-semibold leading-snug text-white shadow-sm transition hover:bg-teal-dark"
           >
             {t('bookNow')}
           </a>
@@ -47,16 +47,16 @@ export default function Hero() {
             href={wa('Hi DAD Explore, I need a private car / tour advice.')}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-full border border-ivory/60 bg-ivory/10 px-6 py-3 text-sm font-semibold text-ivory backdrop-blur-sm transition hover:bg-ivory/20"
+            className="rounded-full border border-ivory/60 bg-ivory/10 px-6 py-3 text-center text-sm font-semibold leading-snug text-ivory backdrop-blur-sm transition hover:bg-ivory/20"
           >
             {t('chat')}
           </a>
         </div>
-        <ul className="mt-14 grid gap-4 border-t border-ivory/20 pt-6 text-sm font-medium text-ivory/95 sm:grid-cols-3">
+        <ul className="mt-12 grid gap-3 border-t border-ivory/20 pt-6 text-sm font-medium text-ivory/95 sm:grid-cols-3">
           {(['private', 'guides', 'prices'] as const).map(k => (
             <li key={k} className="flex items-center gap-2.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-amber" aria-hidden="true" />
-              {t(k)}
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber" aria-hidden="true" />
+              <span>{t(k)}</span>
             </li>
           ))}
         </ul>

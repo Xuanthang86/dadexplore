@@ -25,7 +25,7 @@ export const reviews: Review[] = [
     id: 'sample-b',
     name: 'Sample guest B',
     country: 'United Kingdom',
-    category: 'Da Nang – Hue',
+    category: 'Da Nang - Hue',
     text: 'Sample review: replace with a real guest review about the Hai Van Pass, Lap An Lagoon, and Hue Imperial City.',
     textVi: 'Đánh giá mẫu: thay bằng nhận xét thật của khách về cung đường đèo Hải Vân, đầm Lập An và Đại Nội Huế.',
     isSample: true,

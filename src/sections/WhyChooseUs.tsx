@@ -10,8 +10,8 @@ const PILLARS = [
   {
     titleEn: 'Transparent Pricing',
     titleVi: 'Giá cả minh bạch',
-    descEn: 'Upfront starting prices (including discounts when active) or clear custom written quotes — zero hidden shopping traps.',
-    descVi: 'Công khai giá khởi điểm (kèm ưu đãi nếu có) hoặc báo giá riêng bằng văn bản — không phụ phí ẩn hay ép mua sắm.',
+    descEn: 'Upfront starting prices (including discounts when active) or clear custom written quotes - zero hidden shopping traps.',
+    descVi: 'Công khai giá khởi điểm (kèm ưu đãi nếu có) hoặc báo giá riêng bằng văn bản - không phụ phí ẩn hay ép mua sắm.',
   },
   {
     titleEn: 'Local English-Speaking Guides',

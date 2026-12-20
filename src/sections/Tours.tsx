@@ -111,14 +111,14 @@ export default function Tours({ tours, filter, setFilter, onOpenDetail, onCustom
                       e.preventDefault()
                       onOpenDetail(x.slug)
                     }}
-                    className="rounded-full bg-teal py-2 text-center text-xs font-semibold text-white transition hover:bg-teal-dark"
+                    className="rounded-full bg-teal px-3 py-2 text-center text-xs font-semibold leading-snug text-white transition hover:bg-teal-dark"
                   >
                     {t('fullDetails')}
                   </a>
                   <button
                     type="button"
                     onClick={() => setActive(x)}
-                    className="rounded-full border border-teal py-2 text-xs font-semibold text-teal transition hover:bg-teal hover:text-white"
+                    className="rounded-full border border-teal px-3 py-2 text-center text-xs font-semibold leading-snug text-teal transition hover:bg-teal hover:text-white"
                   >
                     {t('viewItin')}
                   </button>

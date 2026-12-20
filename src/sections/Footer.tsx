@@ -1,40 +1,60 @@
 import { FormEvent, useState } from 'react'
 import { SITE } from '../config'
+import { trackEvent } from '../lib/analytics'
 import { subscribeNewsletter } from '../lib/api'
 import { useI18n } from '../lib/i18n'
+import { localSubscribeNewsletter } from '../lib/localStore'
 import { sendLead, wa } from '../lib/share'
 
 interface FooterProps {
   onNavigate: (path: string, hash?: string) => void
+  settings?: Record<string, string>
 }
 
-export default function Footer({ onNavigate }: FooterProps) {
+export default function Footer({ onNavigate, settings }: FooterProps) {
   const { t, lang } = useI18n()
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState('')
 
+  const activeEmail = settings?.contact_email || SITE.email
+  const activeWa = settings?.whatsapp_number || SITE.whatsapp
+  const activeSubscribers = settings?.subscribers_label || SITE.subscribers
+  const activeShortName = settings?.short_name || SITE.shortName
+  const activeName = settings?.site_name || SITE.name
+  const activeUrl = (settings?.site_url || SITE.url).replace(/^https?:\/\//, '')
+  const socialLinks: Record<string, string> = {
+    Facebook: settings?.social_facebook || SITE.social.Facebook,
+    Instagram: settings?.social_instagram || SITE.social.Instagram,
+    TikTok: settings?.social_tiktok || SITE.social.TikTok,
+  }
+
   const sub = async (e: FormEvent) => {
     e.preventDefault()
-    const res = await subscribeNewsletter(email.trim(), lang)
+    const clean = email.trim()
+    if (!clean) return
+    trackEvent('newsletter_signup', { lang })
+    const res = await subscribeNewsletter(clean, lang)
     if (res.ok) {
       setStatus(t('newsletterDone'))
       setEmail('')
       return
     }
-    if (SITE.webhook && (await sendLead({ type: 'newsletter', email: email.trim() }))) {
+    if (SITE.webhook && (await sendLead({ type: 'newsletter', email: clean }))) {
+      localSubscribeNewsletter(clean, lang, 'footer')
       setStatus(t('newsletterDone'))
       setEmail('')
       return
     }
-    setStatus(t('newsletterFallback'))
-    window.location.href = `mailto:${SITE.email}?subject=${encodeURIComponent('Newsletter signup - DAD Explore')}&body=${encodeURIComponent(`Please add ${email.trim()} to DAD Explore travel notes.`)}`
+    localSubscribeNewsletter(clean, lang, 'footer')
+    setStatus(t('newsletterDone'))
     setEmail('')
   }
 
   const a = 'hover:text-amber transition-colors'
+  const waLink = activeWa ? `https://wa.me/${activeWa}?text=${encodeURIComponent('Hi DAD Explore!')}` : wa('Hi DAD Explore!')
 
   return (
-    <footer id="contact" className="bg-ink pb-20 pt-14 text-ivory/90">
+    <footer id="contact" className="bg-ink pb-24 pt-14 text-ivory/90 md:pb-16">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 md:grid-cols-12">
         <div className="md:col-span-4">
           <a
@@ -45,12 +65,12 @@ export default function Footer({ onNavigate }: FooterProps) {
             }}
             className="font-serif text-2xl font-bold text-ivory"
           >
-            {SITE.shortName}
+            {activeShortName}
           </a>
           <p className="mt-2.5 text-sm leading-relaxed text-ivory/80">{t('footerSummary')}</p>
-          <p className="mt-3 text-xs text-ivory/65">{SITE.location} · {SITE.email}</p>
+          <p className="mt-3 text-xs text-ivory/65">{SITE.location} · {activeEmail}</p>
           <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
-            {Object.entries(SITE.social).map(([n, u]) => (
+            {Object.entries(socialLinks).map(([n, u]) => (
               <a
                 key={n}
                 className="rounded-full border border-ivory/25 px-3 py-1 hover:border-amber hover:text-amber"
@@ -63,9 +83,10 @@ export default function Footer({ onNavigate }: FooterProps) {
             ))}
             <a
               className="rounded-full border border-ivory/25 px-3 py-1 hover:border-amber hover:text-amber"
-              href={wa('Hi DAD Explore!')}
+              href={waLink}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackEvent('contact_whatsapp', { source: 'footer' })}
             >
               WhatsApp
             </a>
@@ -84,7 +105,7 @@ export default function Footer({ onNavigate }: FooterProps) {
           <a className={a} href="/contact" onClick={e => { e.preventDefault(); onNavigate('/contact') }}>{t('contact')}</a>
           <a className={a} href="/refund" onClick={e => { e.preventDefault(); onNavigate('/refund') }}>{t('refundPolicy')}</a>
           <a className={a} href="/booking-policy" onClick={e => { e.preventDefault(); onNavigate('/booking-policy') }}>{t('bookingPolicy')}</a>
-          <a className="text-ivory/60 hover:text-amber" href="/admin" onClick={e => { e.preventDefault(); onNavigate('/admin') }}>Admin CMS</a>
+          <a className="text-ivory/65 hover:text-amber" href="/admin" onClick={e => { e.preventDefault(); onNavigate('/admin') }}>Admin CMS</a>
         </nav>
 
         <form onSubmit={sub} className="md:col-span-4">
@@ -92,7 +113,7 @@ export default function Footer({ onNavigate }: FooterProps) {
             {t('newsletterTitle')}
           </label>
           <p className="mt-1 text-xs text-ivory/70">
-            {t('newsletterSub').replace('{count}', SITE.subscribers)}
+            {t('newsletterSub').replace('{count}', activeSubscribers)}
           </p>
           <div className="mt-3 flex gap-2">
             <input
@@ -106,7 +127,7 @@ export default function Footer({ onNavigate }: FooterProps) {
             />
             <button
               type="submit"
-              className="rounded-lg bg-amber px-4 py-2 text-sm font-bold text-ink hover:brightness-95"
+              className="shrink-0 rounded-lg bg-amber px-4 py-2 text-sm font-bold text-ink hover:brightness-95"
             >
               {t('subscribe')}
             </button>
@@ -120,8 +141,8 @@ export default function Footer({ onNavigate }: FooterProps) {
       </div>
 
       <div className="mx-auto mt-10 flex max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-ivory/15 px-4 pt-6 text-xs text-ivory/60">
-        <p>© {new Date().getFullYear()} {SITE.name}. {SITE.tagline}.</p>
-        <p>{SITE.url.replace(/^https?:\/\//, '')}</p>
+        <p>© {new Date().getFullYear()} {activeName}. {SITE.tagline}.</p>
+        <p>{activeUrl}</p>
       </div>
     </footer>
   )

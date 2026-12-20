@@ -13,9 +13,9 @@ export interface ServicePrice {
   originalAmountUsd?: number
   /** Optional child rate multiplier (e.g., 0.7 for 30% off child ticket). */
   childMultiplier?: number
-  /** Optional weekend surcharge percentage (0–100). */
+  /** Optional weekend surcharge percentage (0-100). */
   weekendSurchargePct?: number
-  /** Optional peak-season / holiday surcharge percentage (0–100). */
+  /** Optional peak-season / holiday surcharge percentage (0-100). */
   holidaySurchargePct?: number
   /** Optional explicit VND override when displaying exact VND pricing. */
   overrideVnd?: number

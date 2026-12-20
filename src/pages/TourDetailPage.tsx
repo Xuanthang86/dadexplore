@@ -139,22 +139,22 @@ export default function TourDetailPage({
               <button
                 type="button"
                 onClick={() => onBookTour(tour)}
-                className="w-full rounded-full bg-teal py-3 text-sm font-semibold text-white transition hover:bg-teal-dark"
+                className="w-full rounded-full bg-teal px-5 py-3 text-center text-sm font-semibold leading-snug text-white transition hover:bg-teal-dark"
               >
-                {t('bookNow')} — {name}
+                {t('bookNow')} - {name}
               </button>
               <a
                 href={wa(`Hi DAD Explore, I'd like to inquire about ${tour.name}${priceDisplay.isContact ? ' (please quote)' : ` (${priceDisplay.label})`}.`)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block rounded-full bg-amber py-3 text-center text-sm font-bold text-ink transition hover:brightness-95"
+                className="block rounded-full bg-amber px-5 py-3 text-center text-sm font-bold leading-snug text-ink transition hover:brightness-95"
               >
                 {t('bookWa')}
               </a>
               <button
                 type="button"
                 onClick={copyClean}
-                className="w-full rounded-full border border-sand py-2 text-xs font-semibold text-ink/80 hover:border-teal"
+                className="w-full rounded-full border border-sand px-4 py-2 text-xs font-semibold text-ink/80 hover:border-teal"
               >
                 {copied ? t('linkCopied') : t('copyLink')}
               </button>
@@ -202,7 +202,7 @@ export default function TourDetailPage({
                 <ul className="mt-3 space-y-2 text-sm text-ink/85">
                   {excluded.map(item => (
                     <li key={item} className="flex gap-2">
-                      <span className="font-bold text-ink/45">–</span>
+                      <span className="font-bold text-ink/45">-</span>
                       <span>{item}</span>
                     </li>
                   ))}

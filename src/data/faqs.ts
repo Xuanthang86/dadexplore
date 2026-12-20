@@ -69,15 +69,15 @@ export const faqs: FaqItem[] = [
     topic: 'Duration',
     qEn: 'How flexible is the tour duration and departure time?',
     qVi: 'Thời lượng và giờ khởi hành có linh hoạt không?',
-    aEn: 'Very flexible. Typical durations range from 4–5 hours (Da Nang City) and 5–6 hours (Hoi An) to full-day journeys (8–11 hours for Ba Na Hills or Hue). Because the car is private, we depart when it suits your group best.',
-    aVi: 'Rất linh hoạt. Thời lượng tham khảo từ 4–5 giờ (Đà Nẵng), 5–6 giờ (Hội An) đến cả ngày (8–11 giờ cho Bà Nà Hills hoặc Huế). Do đi xe riêng nên bạn có thể chọn giờ xuất phát thuận tiện nhất.',
+    aEn: 'Very flexible. Typical durations range from 4-5 hours (Da Nang City) and 5-6 hours (Hoi An) to full-day journeys (8-11 hours for Ba Na Hills or Hue). Because the car is private, we depart when it suits your group best.',
+    aVi: 'Rất linh hoạt. Thời lượng tham khảo từ 4-5 giờ (Đà Nẵng), 5-6 giờ (Hội An) đến cả ngày (8-11 giờ cho Bà Nà Hills hoặc Huế). Do đi xe riêng nên bạn có thể chọn giờ xuất phát thuận tiện nhất.',
   },
   {
     id: 'faq-private-car',
     topic: 'Private Car',
     qEn: 'Are tours shared with strangers?',
     qVi: 'Có ghép đoàn với khách lạ không?',
-    aEn: 'No. Every trip arranged by DAD Explore uses a private car reserved exclusively for your group — whether you are a solo traveler, couple, family, or group up to 16 passengers.',
+    aEn: 'No. Every trip arranged by DAD Explore uses a private car reserved exclusively for your group - whether you are a solo traveler, couple, family, or group up to 16 passengers.',
     aVi: 'Không. Mọi chuyến đi của DAD Explore đều là xe riêng phục vụ riêng cho nhóm của bạn, dù là 1 khách, cặp đôi, gia đình hay đoàn đến 16 người.',
   },
   {

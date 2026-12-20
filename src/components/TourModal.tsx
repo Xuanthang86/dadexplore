@@ -152,7 +152,7 @@ export default function TourModal({ tour, onClose, onFullDetail, onCustomize }: 
             <button
               type="button"
               onClick={() => onFullDetail(tour.slug)}
-              className="block w-full rounded-full bg-teal py-3 text-center text-sm font-semibold text-white transition hover:bg-teal-dark"
+              className="block w-full rounded-full bg-teal px-5 py-3 text-center text-sm font-semibold leading-snug text-white transition hover:bg-teal-dark"
             >
               {t('fullDetails')}
             </button>
@@ -160,7 +160,7 @@ export default function TourModal({ tour, onClose, onFullDetail, onCustomize }: 
               <button
                 type="button"
                 onClick={() => onCustomize(tour)}
-                className="rounded-full bg-amber py-2.5 text-xs font-bold text-ink transition hover:brightness-95"
+                className="rounded-full bg-amber px-4 py-2.5 text-center text-xs font-bold leading-snug text-ink transition hover:brightness-95"
               >
                 {t('customizeThisTour')}
               </button>
@@ -168,7 +168,7 @@ export default function TourModal({ tour, onClose, onFullDetail, onCustomize }: 
                 href={wa(msg)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full border border-teal bg-white py-2.5 text-center text-xs font-semibold text-teal transition hover:bg-teal hover:text-white"
+                className="rounded-full border border-teal bg-white px-4 py-2.5 text-center text-xs font-semibold leading-snug text-teal transition hover:bg-teal hover:text-white"
               >
                 {t('bookWa')}
               </a>
@@ -176,7 +176,7 @@ export default function TourModal({ tour, onClose, onFullDetail, onCustomize }: 
             <button
               type="button"
               onClick={handleCopyLink}
-              className="w-full py-1 text-center text-xs font-medium text-ink/70 hover:text-teal"
+              className="w-full px-4 py-1.5 text-center text-xs font-medium text-ink/70 hover:text-teal"
             >
               {copied ? t('linkCopied') : t('copyLink')}
             </button>

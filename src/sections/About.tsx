@@ -15,13 +15,13 @@ export default function About() {
             </h2>
             <p className="mt-4 leading-relaxed text-ink/90">
               {lang === 'vi'
-                ? '“DAD” mang hai ý nghĩa đặc biệt gắn liền với chúng tôi: đó là mã sân bay quốc tế của quê hương Đà Nẵng (DAD) — nơi người sáng lập Hoang Ngo sinh ra và lớn lên — và cũng chính là tiếng gọi thân thương “DAD” của hai người con dành cho anh mỗi ngày.'
+                ? '“DAD” mang hai ý nghĩa đặc biệt gắn liền với chúng tôi: đó là mã sân bay quốc tế của quê hương Đà Nẵng (DAD) - nơi người sáng lập Hoang Ngo sinh ra và lớn lên - và cũng chính là tiếng gọi thân thương “DAD” của hai người con dành cho anh mỗi ngày.'
                 : '“DAD” carries two personal meanings at the heart of our company: it is the airport code for Da Nang (DAD), where founder Hoang Ngo was born and raised, and it is what his two children call him every day.'}
             </p>
             <p className="mt-4 leading-relaxed text-ink/85">
               {lang === 'vi'
-                ? 'DAD Explore được xây dựng từ mong muốn giản dị: đón tiếp mỗi du khách như một người bạn đến thăm nhà. Không có lịch trình rập khuôn hay điểm dừng ép mua sắm — chỉ có xe riêng thoải mái (4–7–9–16 chỗ), người bản địa hiểu sâu từng ngõ ngách Đà Nẵng, Hội An, Huế và mức giá công khai rõ ràng trước khi khởi hành.'
-                : 'Founded as a family-run team in Da Nang, DAD Explore exists to welcome visitors like friends coming home. No scripted bus stops or rushed shopping traps — just comfortable private cars (4, 7, 9, or 16 seats), locals who genuinely know Da Nang, Hoi An, and Hue, flexible pacing, and transparent pricing confirmed before you travel.'}
+                ? 'DAD Explore được xây dựng từ mong muốn giản dị: đón tiếp mỗi du khách như một người bạn đến thăm nhà. Không có lịch trình rập khuôn hay điểm dừng ép mua sắm - chỉ có xe riêng thoải mái (4-7-9-16 chỗ), người bản địa hiểu sâu từng ngõ ngách Đà Nẵng, Hội An, Huế và mức giá công khai rõ ràng trước khi khởi hành.'
+                : 'Founded as a family-run team in Da Nang, DAD Explore exists to welcome visitors like friends coming home. No scripted bus stops or rushed shopping traps - just comfortable private cars (4, 7, 9, or 16 seats), locals who genuinely know Da Nang, Hoi An, and Hue, flexible pacing, and transparent pricing confirmed before you travel.'}
             </p>
 
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -29,8 +29,8 @@ export default function About() {
                 <p className="font-serif text-lg font-bold text-teal-dark">DAD</p>
                 <p className="mt-1 text-xs leading-relaxed text-ink/80">
                   {lang === 'vi'
-                    ? 'Mã sân bay quốc tế Đà Nẵng — cửa ngõ kết nối Đà Nẵng, Hội An và Huế.'
-                    : 'Da Nang International Airport code — gateway to Da Nang, Hoi An, and Hue.'}
+                    ? 'Mã sân bay quốc tế Đà Nẵng - cửa ngõ kết nối Đà Nẵng, Hội An và Huế.'
+                    : 'Da Nang International Airport code - gateway to Da Nang, Hoi An, and Hue.'}
                 </p>
               </div>
               <div className="rounded-xl border border-ink/10 bg-ivory/80 p-4">

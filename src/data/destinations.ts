@@ -23,9 +23,9 @@ export const destinations: DestinationRegion[] = [
     subtitleEn: 'Our hometown of beaches, bridges & marble peaks',
     subtitleVi: 'Quê hương biển xanh, những cây cầu và Ngũ Hành Sơn',
     descriptionEn:
-      'Known internationally by airport code DAD, Da Nang is where Hoang Ngo grew up — blending calm sandy mornings at My Khe Beach, limestone caves at Marble Mountains, Han Market life, and riverfront evenings.',
+      'Known internationally by airport code DAD, Da Nang is where Hoang Ngo grew up - blending calm sandy mornings at My Khe Beach, limestone caves at Marble Mountains, Han Market life, and riverfront evenings.',
     descriptionVi:
-      'Mang mã sân bay quốc tế DAD, Đà Nẵng là nơi Hoang Ngo lớn lên — nơi giao hòa giữa bãi biển Mỹ Khê, hang động Ngũ Hành Sơn, nét mộc mạc của Chợ Hàn và những buổi tối ven sông Hàn.',
+      'Mang mã sân bay quốc tế DAD, Đà Nẵng là nơi Hoang Ngo lớn lên - nơi giao hòa giữa bãi biển Mỹ Khê, hang động Ngũ Hành Sơn, nét mộc mạc của Chợ Hàn và những buổi tối ven sông Hàn.',
     highlights: ['Marble Mountains', 'Linh Ung Pagoda', 'My Khe Beach', 'Dragon Bridge', 'Han Market', 'Da Nang Cathedral'],
     image: '/images/danang-city.webp',
     imageAlt: 'Dragon Bridge and Han River in Da Nang at sunset',
@@ -107,5 +107,5 @@ export const galleryItems: GalleryItem[] = [
   { id: 'g9', src: '/images/hoian-town.webp', altEn: 'Hoi An Lantern River at dusk', altVi: 'Sông Hoài rực rỡ đèn lồng Hội An', captionEn: 'Hoi An Lantern River', captionVi: 'Phố đèn lồng sông Hoài, Hội An', region: 'Hoi An' },
   { id: 'g10', src: '/images/cam-thanh.webp', altEn: 'Cam Thanh Coconut Village basket boats', altVi: 'Thuyền thúng rừng dừa Cẩm Thanh', captionEn: 'Cam Thanh Coconut Village', captionVi: 'Rừng dừa Cẩm Thanh', region: 'Hoi An' },
   { id: 'g11', src: '/images/custom-sunrise.webp', altEn: 'Sunrise coastal road on Son Tra Peninsula', altVi: 'Đường biển đón bình minh bán đảo Sơn Trà', captionEn: 'Sunrise on Son Tra Peninsula', captionVi: 'Bình minh bán đảo Sơn Trà', region: 'Da Nang' },
-  { id: 'g12', src: '/images/fleet-cars.webp', altEn: 'Private white van and SUV by My Khe Beach', altVi: 'Xe du lịch riêng ven biển Mỹ Khê', captionEn: 'Private Fleet (4–7–9–16 seats)', captionVi: 'Đội xe riêng (4–7–9–16 chỗ)', region: 'Fleet' },
+  { id: 'g12', src: '/images/fleet-cars.webp', altEn: 'Private white van and SUV by My Khe Beach', altVi: 'Xe du lịch riêng ven biển Mỹ Khê', captionEn: 'Private Fleet (4-7-9-16 seats)', captionVi: 'Đội xe riêng (4-7-9-16 chỗ)', region: 'Fleet' },
 ]

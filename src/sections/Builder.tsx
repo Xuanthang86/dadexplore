@@ -3,8 +3,10 @@ import PriceDisplay from '../components/PriceDisplay'
 import { SITE } from '../config'
 import { Tour } from '../data/tours'
 import { Vehicle } from '../data/vehicles'
+import { getAdAttribution, trackEvent } from '../lib/analytics'
 import { createBooking } from '../lib/api'
 import { useI18n } from '../lib/i18n'
+import { localCreateBooking } from '../lib/localStore'
 import { estimateBookingPrice, isWeekendDate, ServicePrice } from '../lib/pricing'
 import { sendLead, wa } from '../lib/share'
 import type { ServiceType } from '../lib/types'
@@ -244,7 +246,8 @@ export default function Builder({ tours, vehicles, selection }: BuilderProps) {
     }
   }
 
-  const input = 'mt-1 w-full rounded-lg border border-sand bg-white px-3 py-2 text-sm text-ink'
+  const input =
+    'mt-1 block min-h-[2.625rem] w-full min-w-0 rounded-lg border border-ink/15 bg-white px-3 py-2 text-left text-sm text-ink leading-normal transition focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20'
   const tabs: { value: ServiceType; en: string; vi: string }[] = [
     { value: 'tour', en: 'Combo Tour', vi: 'Đặt Tour' },
     { value: 'private_car', en: 'Private Car', vi: 'Thuê xe riêng' },
@@ -314,11 +317,11 @@ export default function Builder({ tours, vehicles, selection }: BuilderProps) {
                 </label>
               )}
 
-              <label className="text-sm font-medium">
+              <label className="block min-w-0 text-sm font-medium">
                 {lang === 'vi' ? 'Ngày đi dự kiến' : 'Preferred date'}
                 <input
                   type="date"
-                  className={input}
+                  className={`${input} appearance-none text-left`}
                   value={travelDate}
                   onChange={e => setTravelDate(e.target.value)}
                 />
@@ -394,11 +397,11 @@ export default function Builder({ tours, vehicles, selection }: BuilderProps) {
                       onChange={e => setFlightNumber(e.target.value)}
                     />
                   </label>
-                  <label className="text-sm font-medium">
+                  <label className="block min-w-0 text-sm font-medium">
                     {lang === 'vi' ? 'Giờ hạ cánh / đón' : 'Arrival / pickup time'}
                     <input
                       type="time"
-                      className={input}
+                      className={`${input} appearance-none text-left`}
                       value={arrivalTime}
                       onChange={e => setArrivalTime(e.target.value)}
                     />
@@ -559,7 +562,7 @@ export default function Builder({ tours, vehicles, selection }: BuilderProps) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-full bg-teal py-3.5 text-sm font-bold text-white transition hover:bg-teal-dark disabled:opacity-60"
+              className="w-full rounded-full bg-teal px-6 py-3.5 text-center text-sm font-bold leading-snug text-white shadow-sm transition hover:bg-teal-dark disabled:opacity-60"
             >
               {submitting
                 ? t('sending')
@@ -668,7 +671,8 @@ export default function Builder({ tours, vehicles, selection }: BuilderProps) {
                   href={wa(previewMsg)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-3 block rounded-full bg-amber py-2.5 text-center text-xs font-bold text-ink hover:brightness-95"
+                  onClick={() => trackEvent('contact_whatsapp', { source: 'builder_preview', service: activeServiceName })}
+                  className="mt-3 block rounded-full bg-amber px-5 py-2.5 text-center text-xs font-bold leading-snug text-ink hover:brightness-95"
                 >
                   {t('send')}
                 </a>

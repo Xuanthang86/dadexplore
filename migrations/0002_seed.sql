@@ -8,7 +8,7 @@ VALUES
   ('tour-hue-haivan', 'tour', 'hue-haivan', 'fixed', 'per_person', 30, NULL, 1, 'Starting price for private scenic route via Hai Van Pass.', 'Giá khởi điểm cho xe riêng qua đèo Hải Vân.'),
   ('tour-hoian', 'tour', 'hoian', 'fixed', 'per_person', 20, NULL, 1, 'Starting price for private round-trip transport and flexible timing.', 'Giá khởi điểm cho xe riêng khứ hồi linh hoạt.'),
   ('tour-combo', 'tour', 'combo', 'contact', 'package', NULL, NULL, 1, 'Contact for tailored 3-5 day Central Vietnam quote.', 'Liên hệ báo giá combo miền Trung 3-5 ngày.'),
-  ('tour-custom', 'tour', 'custom', 'contact', 'package', NULL, NULL, 1, 'No preset price — custom quote prepared for your exact route.', 'Không áp giá cứng — báo giá theo lịch trình riêng.'),
+  ('tour-custom', 'tour', 'custom', 'contact', 'package', NULL, NULL, 1, 'No preset price - custom quote prepared for your exact route.', 'Không áp giá cứng - báo giá theo lịch trình riêng.'),
   ('veh-car-4', 'vehicle', 'car-4', 'contact', 'per_vehicle', NULL, NULL, 1, 'Contact for route-based quote.', 'Liên hệ báo giá theo tuyến đường.'),
   ('veh-car-7', 'vehicle', 'car-7', 'contact', 'per_vehicle', NULL, NULL, 1, 'Contact for route-based quote.', 'Liên hệ báo giá theo tuyến đường.'),
   ('veh-car-9', 'vehicle', 'car-9', 'contact', 'per_vehicle', NULL, NULL, 1, 'Contact for route-based quote.', 'Liên hệ báo giá theo tuyến đường.'),

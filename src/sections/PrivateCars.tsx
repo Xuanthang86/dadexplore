@@ -88,7 +88,7 @@ export default function PrivateCars({ vehicles, onBookCar }: PrivateCarsProps) {
                   <button
                     type="button"
                     onClick={() => onBookCar(v, false)}
-                    className="rounded-full bg-teal py-2 text-xs font-semibold text-white transition hover:bg-teal-dark"
+                    className="rounded-full bg-teal px-3 py-2 text-center text-xs font-semibold leading-snug text-white transition hover:bg-teal-dark"
                   >
                     {t('bookNow')}
                   </button>
@@ -96,7 +96,7 @@ export default function PrivateCars({ vehicles, onBookCar }: PrivateCarsProps) {
                     href={wa(`Hi DAD Explore, I need a quote for a ${v.nameEn}.`)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-full border border-teal py-2 text-center text-xs font-semibold text-teal transition hover:bg-teal hover:text-white"
+                    className="rounded-full border border-teal px-3 py-2 text-center text-xs font-semibold leading-snug text-teal transition hover:bg-teal hover:text-white"
                   >
                     WhatsApp
                   </a>
