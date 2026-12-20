@@ -85,15 +85,16 @@ export default function App() {
     if (d.pricingOverrides) {
       setPricingOverrides(prev => ({ ...prev, ...d.pricingOverrides }))
     }
-    if (Array.isArray(d.tours) && d.tours.length > 0) setRemoteTours(d.tours)
-    if (Array.isArray(d.vehicles) && d.vehicles.length > 0) setRemoteVehicles(d.vehicles)
-    if (Array.isArray(d.destinations) && d.destinations.length > 0) {
+    const init = d.initialized
+    if (Array.isArray(d.tours) && (init ? init.tours : d.tours.length > 0)) setRemoteTours(d.tours)
+    if (Array.isArray(d.vehicles) && (init ? init.vehicles : d.vehicles.length > 0)) setRemoteVehicles(d.vehicles)
+    if (Array.isArray(d.destinations) && (init ? init.destinations : d.destinations.length > 0)) {
       setRemoteDestinations(d.destinations.filter(item => item.published !== false))
     }
     if (Array.isArray(d.blogs)) setRemoteBlogs(d.blogs)
     if (Array.isArray(d.pressMedia)) setRemotePressMedia(d.pressMedia)
-    if (Array.isArray(d.faqs) && d.faqs.length > 0) setRemoteFaqs(d.faqs)
-    if (Array.isArray(d.reviews) && d.reviews.length > 0) {
+    if (Array.isArray(d.faqs) && (init ? init.faqs : d.faqs.length > 0)) setRemoteFaqs(d.faqs)
+    if (Array.isArray(d.reviews) && (init ? init.reviews : d.reviews.length > 0)) {
       setRemoteReviews(
         d.reviews.map(r => ({
           ...r,
@@ -446,6 +447,7 @@ export default function App() {
           </Suspense>
         ) : activeTour ? (
           <TourDetailPage
+            key={activeTour.id}
             tour={activeTour}
             allTours={tours}
             reviews={liveReviews}

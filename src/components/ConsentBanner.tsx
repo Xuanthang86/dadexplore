@@ -47,7 +47,7 @@ export default function ConsentBanner({ ga4Id, metaPixelId, gtmId }: ConsentBann
   return (
     <aside
       aria-label="Analytics consent"
-      className="no-print fixed bottom-4 left-4 right-20 z-40 max-w-md rounded-2xl border border-sand bg-white p-4 shadow-xl"
+      className="no-print fixed bottom-20 left-4 right-4 z-40 max-w-md rounded-2xl border border-sand bg-white p-4 shadow-xl md:bottom-4 md:left-4 md:right-20"
     >
       <p className="text-justify text-xs leading-relaxed text-ink/85">
         {lang === 'vi'

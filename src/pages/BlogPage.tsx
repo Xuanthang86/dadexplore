@@ -84,6 +84,38 @@ export default function BlogPage({
     )
   }
 
+  if (activeSlug && !activePost) {
+    return (
+      <section className="mx-auto max-w-3xl px-4 py-12 text-center">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">404</p>
+        <h1 className="mt-2 font-serif text-3xl font-bold text-ink">
+          {lang === 'vi' ? 'Không tìm thấy bài viết' : 'Article not found'}
+        </h1>
+        <p className="mt-2 text-sm text-ink/75">
+          {lang === 'vi'
+            ? 'Bài viết này có thể đã được gỡ xuống hoặc đổi đường dẫn.'
+            : 'This travel guide article may have been unpublished or moved.'}
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <button
+            type="button"
+            onClick={onBackToList}
+            className="rounded-full bg-teal px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-dark"
+          >
+            {lang === 'vi' ? 'Xem tất cả bài viết' : 'Browse all articles'}
+          </button>
+          <button
+            type="button"
+            onClick={onBack}
+            className="rounded-full border border-sand bg-white px-5 py-2.5 text-sm font-semibold text-ink hover:border-teal"
+          >
+            {lang === 'vi' ? 'Về trang chủ' : 'Back to Home'}
+          </button>
+        </div>
+      </section>
+    )
+  }
+
   return (
     <section className="mx-auto max-w-6xl px-4 py-8 md:py-12">
       <button

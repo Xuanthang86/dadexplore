@@ -37,13 +37,15 @@ export default function PrivateCars({ vehicles, onBookCar, usdToVnd, whatsappNum
                 : 'Clean air-conditioned vehicles with local drivers for Da Nang Airport (DAD) transfers, hotel-to-hotel rides between Da Nang, Hoi An, and Hue, or full-day charters.'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => onBookCar(vehicles[1] ?? vehicles[0], true)}
-            className="rounded-full bg-teal px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-dark"
-          >
-            {lang === 'vi' ? 'Đặt đón tiễn sân bay DAD' : 'Book Airport Transfer (DAD)'}
-          </button>
+          {vehicles.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onBookCar(vehicles[1] ?? vehicles[0], true)}
+              className="rounded-full bg-teal px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-dark"
+            >
+              {lang === 'vi' ? 'Đặt đón tiễn sân bay DAD' : 'Book Airport Transfer (DAD)'}
+            </button>
+          )}
         </div>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">

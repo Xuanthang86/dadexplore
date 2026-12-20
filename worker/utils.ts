@@ -290,3 +290,58 @@ export function extractAttributionSource(attributionJson: string | null | undefi
     campaign: attr.utm_campaign ? String(attr.utm_campaign).slice(0, 120) : null,
   }
 }
+
+const BOOKING_TRANSITIONS: Record<string, Set<string>> = {
+  new_inquiry: new Set(['new_inquiry', 'pending', 'quotation_sent', 'awaiting_confirmation', 'confirmed', 'cancelled', 'rejected']),
+  pending: new Set(['pending', 'new_inquiry', 'quotation_sent', 'awaiting_confirmation', 'confirmed', 'cancelled', 'rejected']),
+  quotation_sent: new Set(['quotation_sent', 'pending', 'awaiting_confirmation', 'confirmed', 'cancelled', 'rejected']),
+  awaiting_confirmation: new Set(['awaiting_confirmation', 'pending', 'quotation_sent', 'confirmed', 'cancelled', 'rejected']),
+  confirmed: new Set(['confirmed', 'pending', 'in_progress', 'completed', 'cancelled']),
+  in_progress: new Set(['in_progress', 'confirmed', 'completed', 'cancelled']),
+  completed: new Set(['completed']),
+  cancelled: new Set(['cancelled', 'pending']),
+  rejected: new Set(['rejected', 'pending', 'quotation_sent']),
+}
+
+export function isValidBookingTransition(from: string, to: string): boolean {
+  if (from === to) return true
+  const allowed = BOOKING_TRANSITIONS[from]
+  if (!allowed) return false
+  return allowed.has(to)
+}
+
+const VALID_CUSTOMER_SEGMENTS = new Set([
+  'lead',
+  'new',
+  'returning',
+  'vip',
+  'inactive',
+  'corporate',
+  'family',
+])
+
+export function isValidCustomerSegment(segment: string): boolean {
+  return VALID_CUSTOMER_SEGMENTS.has(segment.trim().toLowerCase())
+}
+
+export function isSafeOriginForMutation(
+  originHeader: string | null,
+  refererHeader: string | null,
+  requestUrl: string,
+  allowedOriginsEnv?: string,
+  siteUrlEnv?: string
+): boolean {
+  if (originHeader) {
+    return isSameOriginAllowed(originHeader, requestUrl, allowedOriginsEnv, siteUrlEnv)
+  }
+  if (refererHeader) {
+    try {
+      const refOrigin = new URL(refererHeader).origin
+      return isSameOriginAllowed(refOrigin, requestUrl, allowedOriginsEnv, siteUrlEnv)
+    } catch {
+      return false
+    }
+  }
+  return true
+}
+

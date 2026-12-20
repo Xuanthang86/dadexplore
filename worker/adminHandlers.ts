@@ -5,12 +5,18 @@ import {
   extractAttributionSource,
   hasPermission,
   isSafeUrl,
+  isValidCustomerSegment,
   isValidEmail,
   normalizeEmail,
   normalizePhone,
   safeJsonParse,
   sanitizeSlug,
 } from './utils'
+
+function isUniqueConstraintError(err: unknown): boolean {
+  const msg = String(err instanceof Error ? err.message : err ?? '').toLowerCase()
+  return msg.includes('unique constraint failed') || msg.includes('sqlite_constraint_unique')
+}
 
 export interface WorkerSessionUser {
   id: string
@@ -45,16 +51,29 @@ function requirePerm(ctx: HandlerCtx, perm: Permission): Response | null {
 }
 
 function mapTourRow(r: Record<string, unknown>) {
+  const seo = safeJsonParse<Record<string, string>>(r.seo_json, {})
+  const summary = String(r.summary)
+  const summaryVi = String(r.summary_vi)
+  const pickup = r.pickup_en ? String(r.pickup_en) : ''
+  const pickupVi = r.pickup_vi ? String(r.pickup_vi) : ''
   return {
     id: String(r.id),
     slug: String(r.slug),
     category: String(r.category),
     name: String(r.name),
     nameVi: String(r.name_vi),
-    summary: String(r.summary),
-    summaryVi: String(r.summary_vi),
+    summary,
+    summaryVi,
+    description: seo.descriptionEn || summary,
+    descriptionVi: seo.descriptionVi || summaryVi,
     duration: String(r.duration_en),
     durationVi: String(r.duration_vi),
+    departureTime: seo.departureTime || 'Flexible (07:30 - 09:00)',
+    departureTimeVi: seo.departureTimeVi || 'Linh hoạt (07:30 - 09:00)',
+    groupSize: seo.groupSize || 'Private (1-16 guests)',
+    groupSizeVi: seo.groupSizeVi || 'Riêng tư (1-16 khách)',
+    vehicle: seo.vehicle || 'Private A/C car (4-16 seats)',
+    vehicleVi: seo.vehicleVi || 'Xe riêng máy lạnh (4-16 chỗ)',
     stops: safeJsonParse<string[]>(r.stops_json, []),
     stopsVi: safeJsonParse<string[]>(r.stops_vi_json, []),
     itinerary: safeJsonParse<unknown[]>(r.itinerary_json, []),
@@ -65,13 +84,19 @@ function mapTourRow(r: Record<string, unknown>) {
     excludedVi: safeJsonParse<string[]>(r.excluded_vi_json, []),
     optionalServices: safeJsonParse<unknown[]>(r.optional_services_json, []),
     optionalServicesVi: safeJsonParse<unknown[]>(r.optional_services_vi_json, []),
-    pickupEn: r.pickup_en ? String(r.pickup_en) : '',
-    pickupVi: r.pickup_vi ? String(r.pickup_vi) : '',
+    pickup,
+    pickupEn: pickup,
+    pickupVi,
+    cancellationPolicyEn: seo.cancellationPolicyEn || 'Free cancellation up to 24 hours before departure.',
+    cancellationPolicyVi: seo.cancellationPolicyVi || 'Miễn phí hủy trước 24 giờ khởi hành.',
+    destinations: safeJsonParse<string[]>(seo.destinationsJson, []),
+    faqs: safeJsonParse<unknown[]>(seo.faqsJson, []),
     image: String(r.image),
     imageAlt: r.image_alt ? String(r.image_alt) : '',
+    imageAltVi: seo.imageAltVi || (r.image_alt ? String(r.image_alt) : ''),
     gallery: safeJsonParse<string[]>(r.gallery_json, []),
     pricing: safeJsonParse<Record<string, unknown>>(r.pricing_json, { mode: 'contact', unit: 'per_person' }),
-    seo: safeJsonParse<Record<string, string>>(r.seo_json, {}),
+    seo,
     featured: Boolean(r.featured),
     active: Boolean(r.active),
     sortOrder: Number(r.sort_order ?? 0),
@@ -218,60 +243,83 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
         .run()
     }
 
-    await db
-      .prepare(
-        `INSERT INTO tours (
-          id, slug, category, name, name_vi, summary, summary_vi, duration_en, duration_vi,
-          stops_json, stops_vi_json, itinerary_json, itinerary_vi_json,
-          included_json, included_vi_json, excluded_json, excluded_vi_json,
-          optional_services_json, optional_services_vi_json,
-          pickup_en, pickup_vi, image, image_alt, gallery_json, pricing_json, seo_json,
-          featured, active, sort_order, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
-        ON CONFLICT(id) DO UPDATE SET
-          slug = excluded.slug, category = excluded.category, name = excluded.name, name_vi = excluded.name_vi,
-          summary = excluded.summary, summary_vi = excluded.summary_vi, duration_en = excluded.duration_en, duration_vi = excluded.duration_vi,
-          stops_json = excluded.stops_json, stops_vi_json = excluded.stops_vi_json,
-          itinerary_json = excluded.itinerary_json, itinerary_vi_json = excluded.itinerary_vi_json,
-          included_json = excluded.included_json, included_vi_json = excluded.included_vi_json,
-          excluded_json = excluded.excluded_json, excluded_vi_json = excluded.excluded_vi_json,
-          optional_services_json = excluded.optional_services_json, optional_services_vi_json = excluded.optional_services_vi_json,
-          pickup_en = excluded.pickup_en, pickup_vi = excluded.pickup_vi, image = excluded.image, image_alt = excluded.image_alt,
-          gallery_json = excluded.gallery_json, pricing_json = excluded.pricing_json, seo_json = excluded.seo_json,
-          featured = excluded.featured, active = excluded.active, sort_order = excluded.sort_order, updated_at = datetime('now')`
-      )
-      .bind(
-        id,
-        slug,
-        String(body.category || 'City Tours'),
-        name,
-        nameVi,
-        String(body.summary || ''),
-        String(body.summaryVi || body.summary || ''),
-        String(body.duration || 'Full day'),
-        String(body.durationVi || body.duration || 'Cả ngày'),
-        JSON.stringify(Array.isArray(body.stops) ? body.stops : []),
-        JSON.stringify(Array.isArray(body.stopsVi) ? body.stopsVi : []),
-        JSON.stringify(Array.isArray(body.itinerary) ? body.itinerary : []),
-        JSON.stringify(Array.isArray(body.itineraryVi) ? body.itineraryVi : []),
-        JSON.stringify(Array.isArray(body.included) ? body.included : []),
-        JSON.stringify(Array.isArray(body.includedVi) ? body.includedVi : []),
-        JSON.stringify(Array.isArray(body.excluded) ? body.excluded : []),
-        JSON.stringify(Array.isArray(body.excludedVi) ? body.excludedVi : []),
-        JSON.stringify(Array.isArray(body.optionalServices) ? body.optionalServices : []),
-        JSON.stringify(Array.isArray(body.optionalServicesVi) ? body.optionalServicesVi : []),
-        body.pickupEn ? String(body.pickupEn) : null,
-        body.pickupVi ? String(body.pickupVi) : null,
-        image,
-        body.imageAlt ? String(body.imageAlt) : null,
-        JSON.stringify(Array.isArray(body.gallery) ? body.gallery : []),
-        JSON.stringify(body.pricing ?? { mode: 'contact', unit: 'per_person' }),
-        JSON.stringify(body.seo ?? { title: `${name} | DAD Explore`, description: String(body.summary || '') }),
-        body.featured ? 1 : 0,
-        body.active === false ? 0 : 1,
-        Number(body.sortOrder ?? 0)
-      )
-      .run()
+    const pickupEnVal = body.pickupEn ?? body.pickup
+    try {
+      await db
+        .prepare(
+          `INSERT INTO tours (
+            id, slug, category, name, name_vi, summary, summary_vi, duration_en, duration_vi,
+            stops_json, stops_vi_json, itinerary_json, itinerary_vi_json,
+            included_json, included_vi_json, excluded_json, excluded_vi_json,
+            optional_services_json, optional_services_vi_json,
+            pickup_en, pickup_vi, image, image_alt, gallery_json, pricing_json, seo_json,
+            featured, active, sort_order, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+          ON CONFLICT(id) DO UPDATE SET
+            slug = excluded.slug, category = excluded.category, name = excluded.name, name_vi = excluded.name_vi,
+            summary = excluded.summary, summary_vi = excluded.summary_vi, duration_en = excluded.duration_en, duration_vi = excluded.duration_vi,
+            stops_json = excluded.stops_json, stops_vi_json = excluded.stops_vi_json,
+            itinerary_json = excluded.itinerary_json, itinerary_vi_json = excluded.itinerary_vi_json,
+            included_json = excluded.included_json, included_vi_json = excluded.included_vi_json,
+            excluded_json = excluded.excluded_json, excluded_vi_json = excluded.excluded_vi_json,
+            optional_services_json = excluded.optional_services_json, optional_services_vi_json = excluded.optional_services_vi_json,
+            pickup_en = excluded.pickup_en, pickup_vi = excluded.pickup_vi, image = excluded.image, image_alt = excluded.image_alt,
+            gallery_json = excluded.gallery_json, pricing_json = excluded.pricing_json, seo_json = excluded.seo_json,
+            featured = excluded.featured, active = excluded.active, sort_order = excluded.sort_order, updated_at = datetime('now')`
+        )
+        .bind(
+          id,
+          slug,
+          String(body.category || 'City Tours'),
+          name,
+          nameVi,
+          String(body.summary || ''),
+          String(body.summaryVi || body.summary || ''),
+          String(body.duration || 'Full day'),
+          String(body.durationVi || body.duration || 'Cả ngày'),
+          JSON.stringify(Array.isArray(body.stops) ? body.stops : []),
+          JSON.stringify(Array.isArray(body.stopsVi) ? body.stopsVi : []),
+          JSON.stringify(Array.isArray(body.itinerary) ? body.itinerary : []),
+          JSON.stringify(Array.isArray(body.itineraryVi) ? body.itineraryVi : []),
+          JSON.stringify(Array.isArray(body.included) ? body.included : []),
+          JSON.stringify(Array.isArray(body.includedVi) ? body.includedVi : []),
+          JSON.stringify(Array.isArray(body.excluded) ? body.excluded : []),
+          JSON.stringify(Array.isArray(body.excludedVi) ? body.excludedVi : []),
+          JSON.stringify(Array.isArray(body.optionalServices) ? body.optionalServices : []),
+          JSON.stringify(Array.isArray(body.optionalServicesVi) ? body.optionalServicesVi : []),
+          pickupEnVal ? String(pickupEnVal) : null,
+          body.pickupVi ? String(body.pickupVi) : null,
+          image,
+          body.imageAlt ? String(body.imageAlt) : null,
+          JSON.stringify(Array.isArray(body.gallery) ? body.gallery : []),
+          JSON.stringify(body.pricing ?? { mode: 'contact', unit: 'per_person' }),
+          JSON.stringify({
+            ...(body.seo && typeof body.seo === 'object' ? (body.seo as Record<string, string>) : { title: `${name} | DAD Explore`, description: String(body.summary || '') }),
+            ...(body.description ? { descriptionEn: String(body.description) } : {}),
+            ...(body.descriptionVi ? { descriptionVi: String(body.descriptionVi) } : {}),
+            ...(body.departureTime ? { departureTime: String(body.departureTime) } : {}),
+            ...(body.departureTimeVi ? { departureTimeVi: String(body.departureTimeVi) } : {}),
+            ...(body.groupSize ? { groupSize: String(body.groupSize) } : {}),
+            ...(body.groupSizeVi ? { groupSizeVi: String(body.groupSizeVi) } : {}),
+            ...(body.vehicle ? { vehicle: String(body.vehicle) } : {}),
+            ...(body.vehicleVi ? { vehicleVi: String(body.vehicleVi) } : {}),
+            ...(body.cancellationPolicyEn ? { cancellationPolicyEn: String(body.cancellationPolicyEn) } : {}),
+            ...(body.cancellationPolicyVi ? { cancellationPolicyVi: String(body.cancellationPolicyVi) } : {}),
+            ...(body.imageAltVi ? { imageAltVi: String(body.imageAltVi) } : {}),
+            ...(Array.isArray(body.destinations) ? { destinationsJson: JSON.stringify(body.destinations) } : {}),
+            ...(Array.isArray(body.faqs) ? { faqsJson: JSON.stringify(body.faqs) } : {}),
+          }),
+          body.featured ? 1 : 0,
+          body.active === false ? 0 : 1,
+          Number(body.sortOrder ?? 0)
+        )
+        .run()
+    } catch (err) {
+      if (isUniqueConstraintError(err)) {
+        return ctx.json({ error: `Tour slug "${slug}" is already in use.` }, 409)
+      }
+      throw err
+    }
 
     // Keep pricing_rules synced if manager/super_admin edits tour pricing
     if (body.pricing && hasPermission(ctx.user.role, 'pricing:write')) {
@@ -430,39 +478,56 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     const image = String(body.image || '/images/danang-city.webp').trim()
     if (!isSafeUrl(image)) return ctx.json({ error: 'Invalid image URL' }, 400)
 
-    await db
-      .prepare(
-        `INSERT INTO destinations (
-          id, slug, name_en, name_vi, subtitle_en, subtitle_vi, description_en, description_vi,
-          highlights_json, image, image_alt, image_alt_vi, related_tour_slug, published, sort_order, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
-        ON CONFLICT(id) DO UPDATE SET
-          slug = excluded.slug, name_en = excluded.name_en, name_vi = excluded.name_vi,
-          subtitle_en = excluded.subtitle_en, subtitle_vi = excluded.subtitle_vi,
-          description_en = excluded.description_en, description_vi = excluded.description_vi,
-          highlights_json = excluded.highlights_json, image = excluded.image,
-          image_alt = excluded.image_alt, image_alt_vi = excluded.image_alt_vi,
-          related_tour_slug = excluded.related_tour_slug, published = excluded.published,
-          sort_order = excluded.sort_order, updated_at = datetime('now')`
-      )
-      .bind(
-        id,
-        slug,
-        nameEn,
-        String(body.nameVi || nameEn),
-        body.subtitleEn ? String(body.subtitleEn) : null,
-        body.subtitleVi ? String(body.subtitleVi) : null,
-        String(body.descriptionEn || ''),
-        String(body.descriptionVi || body.descriptionEn || ''),
-        JSON.stringify(Array.isArray(body.highlights) ? body.highlights : []),
-        image,
-        body.imageAlt ? String(body.imageAlt) : null,
-        body.imageAltVi ? String(body.imageAltVi) : null,
-        body.relatedTourSlug ? String(body.relatedTourSlug) : null,
-        body.published === false ? 0 : 1,
-        Number(body.sortOrder ?? 0)
-      )
-      .run()
+    const existingDest = await db.prepare('SELECT slug FROM destinations WHERE id = ?').bind(id).first<{ slug: string }>()
+    if (existingDest && existingDest.slug !== slug) {
+      await db
+        .prepare(
+          'INSERT INTO slug_redirects (id, entity_type, old_slug, new_slug) VALUES (?, ?, ?, ?) ON CONFLICT(entity_type, old_slug) DO UPDATE SET new_slug = excluded.new_slug'
+        )
+        .bind(crypto.randomUUID(), 'destination', existingDest.slug, slug)
+        .run()
+    }
+
+    try {
+      await db
+        .prepare(
+          `INSERT INTO destinations (
+            id, slug, name_en, name_vi, subtitle_en, subtitle_vi, description_en, description_vi,
+            highlights_json, image, image_alt, image_alt_vi, related_tour_slug, published, sort_order, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+          ON CONFLICT(id) DO UPDATE SET
+            slug = excluded.slug, name_en = excluded.name_en, name_vi = excluded.name_vi,
+            subtitle_en = excluded.subtitle_en, subtitle_vi = excluded.subtitle_vi,
+            description_en = excluded.description_en, description_vi = excluded.description_vi,
+            highlights_json = excluded.highlights_json, image = excluded.image,
+            image_alt = excluded.image_alt, image_alt_vi = excluded.image_alt_vi,
+            related_tour_slug = excluded.related_tour_slug, published = excluded.published,
+            sort_order = excluded.sort_order, updated_at = datetime('now')`
+        )
+        .bind(
+          id,
+          slug,
+          nameEn,
+          String(body.nameVi || nameEn),
+          body.subtitleEn ? String(body.subtitleEn) : null,
+          body.subtitleVi ? String(body.subtitleVi) : null,
+          String(body.descriptionEn || ''),
+          String(body.descriptionVi || body.descriptionEn || ''),
+          JSON.stringify(Array.isArray(body.highlights) ? body.highlights : []),
+          image,
+          body.imageAlt ? String(body.imageAlt) : null,
+          body.imageAltVi ? String(body.imageAltVi) : null,
+          body.relatedTourSlug ? String(body.relatedTourSlug) : null,
+          body.published === false ? 0 : 1,
+          Number(body.sortOrder ?? 0)
+        )
+        .run()
+    } catch (err) {
+      if (isUniqueConstraintError(err)) {
+        return ctx.json({ error: `Destination slug "${slug}" is already in use.` }, 409)
+      }
+      throw err
+    }
     await ctx.audit('SAVE_DESTINATION', 'destination', id, { nameEn })
     return ctx.json({ ok: true, id, slug })
   }
@@ -646,38 +711,55 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     const id = String(body.id || '').trim() || `blog-${crypto.randomUUID().slice(0, 8)}`
     const slug = sanitizeSlug(String(body.slug || body.titleEn || id))
     const published = body.published ? 1 : 0
-    await db
-      .prepare(
-        `INSERT INTO blogs (
-          id, slug, title_en, title_vi, excerpt_en, excerpt_vi, content_en, content_vi,
-          category, cover_image, cover_alt, author, seo_json, published, published_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
-        ON CONFLICT(id) DO UPDATE SET
-          slug = excluded.slug, title_en = excluded.title_en, title_vi = excluded.title_vi,
-          excerpt_en = excluded.excerpt_en, excerpt_vi = excluded.excerpt_vi,
-          content_en = excluded.content_en, content_vi = excluded.content_vi,
-          category = excluded.category, cover_image = excluded.cover_image, cover_alt = excluded.cover_alt,
-          author = excluded.author, seo_json = excluded.seo_json, published = excluded.published,
-          published_at = COALESCE(blogs.published_at, excluded.published_at), updated_at = datetime('now')`
-      )
-      .bind(
-        id,
-        slug,
-        String(body.titleEn).trim(),
-        String(body.titleVi || body.titleEn).trim(),
-        String(body.excerptEn || ''),
-        String(body.excerptVi || body.excerptEn || ''),
-        String(body.contentEn || ''),
-        String(body.contentVi || body.contentEn || ''),
-        String(body.category || 'Travel Guide'),
-        body.coverImage && isSafeUrl(String(body.coverImage)) ? String(body.coverImage) : null,
-        body.coverAlt ? String(body.coverAlt) : null,
-        String(body.author || 'DAD Explore Team'),
-        JSON.stringify(body.seo ?? {}),
-        published,
-        published ? new Date().toISOString().slice(0, 10) : null
-      )
-      .run()
+    const existingBlog = await db.prepare('SELECT slug FROM blogs WHERE id = ?').bind(id).first<{ slug: string }>()
+    if (existingBlog && existingBlog.slug !== slug) {
+      await db
+        .prepare(
+          'INSERT INTO slug_redirects (id, entity_type, old_slug, new_slug) VALUES (?, ?, ?, ?) ON CONFLICT(entity_type, old_slug) DO UPDATE SET new_slug = excluded.new_slug'
+        )
+        .bind(crypto.randomUUID(), 'blog', existingBlog.slug, slug)
+        .run()
+    }
+
+    try {
+      await db
+        .prepare(
+          `INSERT INTO blogs (
+            id, slug, title_en, title_vi, excerpt_en, excerpt_vi, content_en, content_vi,
+            category, cover_image, cover_alt, author, seo_json, published, published_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+          ON CONFLICT(id) DO UPDATE SET
+            slug = excluded.slug, title_en = excluded.title_en, title_vi = excluded.title_vi,
+            excerpt_en = excluded.excerpt_en, excerpt_vi = excluded.excerpt_vi,
+            content_en = excluded.content_en, content_vi = excluded.content_vi,
+            category = excluded.category, cover_image = excluded.cover_image, cover_alt = excluded.cover_alt,
+            author = excluded.author, seo_json = excluded.seo_json, published = excluded.published,
+            published_at = COALESCE(blogs.published_at, excluded.published_at), updated_at = datetime('now')`
+        )
+        .bind(
+          id,
+          slug,
+          String(body.titleEn).trim(),
+          String(body.titleVi || body.titleEn).trim(),
+          String(body.excerptEn || ''),
+          String(body.excerptVi || body.excerptEn || ''),
+          String(body.contentEn || ''),
+          String(body.contentVi || body.contentEn || ''),
+          String(body.category || 'Travel Guide'),
+          body.coverImage && isSafeUrl(String(body.coverImage)) ? String(body.coverImage) : null,
+          body.coverAlt ? String(body.coverAlt) : null,
+          String(body.author || 'DAD Explore Team'),
+          JSON.stringify(body.seo ?? {}),
+          published,
+          published ? new Date().toISOString().slice(0, 10) : null
+        )
+        .run()
+    } catch (err) {
+      if (isUniqueConstraintError(err)) {
+        return ctx.json({ error: `Blog slug "${slug}" is already in use.` }, 409)
+      }
+      throw err
+    }
     await ctx.audit('SAVE_BLOG', 'blog', id, { slug, published })
     return ctx.json({ ok: true, id, slug })
   }
@@ -780,14 +862,21 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     if (!asset) return ctx.json({ error: 'Media asset not found' }, 404)
     const assetUrl = `/api/media/${asset.r2_key}`
     const like = `%${assetUrl}%`
-    const [tourRef, vehRef, destRef, blogRef] = await Promise.all([
+    const [tourRef, vehRef, destRef, blogRef, pressRef, settingsRef] = await Promise.all([
       db.prepare('SELECT COUNT(*) AS cnt FROM tours WHERE image = ? OR gallery_json LIKE ?').bind(assetUrl, like).first<{ cnt: number }>(),
       db.prepare('SELECT COUNT(*) AS cnt FROM vehicles WHERE image = ?').bind(assetUrl).first<{ cnt: number }>(),
       db.prepare('SELECT COUNT(*) AS cnt FROM destinations WHERE image = ?').bind(assetUrl).first<{ cnt: number }>(),
       db.prepare('SELECT COUNT(*) AS cnt FROM blogs WHERE cover_image = ? OR content_en LIKE ? OR content_vi LIKE ?').bind(assetUrl, like, like).first<{ cnt: number }>(),
+      db.prepare('SELECT COUNT(*) AS cnt FROM press_media WHERE image = ?').bind(assetUrl).first<{ cnt: number }>(),
+      db.prepare('SELECT COUNT(*) AS cnt FROM site_settings WHERE value LIKE ?').bind(like).first<{ cnt: number }>(),
     ])
     const usages =
-      Number(tourRef?.cnt ?? 0) + Number(vehRef?.cnt ?? 0) + Number(destRef?.cnt ?? 0) + Number(blogRef?.cnt ?? 0)
+      Number(tourRef?.cnt ?? 0) +
+      Number(vehRef?.cnt ?? 0) +
+      Number(destRef?.cnt ?? 0) +
+      Number(blogRef?.cnt ?? 0) +
+      Number(pressRef?.cnt ?? 0) +
+      Number(settingsRef?.cnt ?? 0)
     const force = url.searchParams.get('force') === '1'
     if (usages > 0 && !force) {
       return ctx.json({ error: 'Media is currently in use by published content.', inUseCount: usages }, 409)
@@ -884,16 +973,24 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     }
 
     const cleanItems = body.items
-      .map(it => ({
-        label: String(it.label || '').trim().slice(0, 200),
-        qty: Math.max(0, Number(it.qty) || 0),
-        unitPriceUsd: Math.max(0, Number(it.unitPriceUsd) || 0),
-      }))
-      .filter(it => it.label && it.qty > 0)
+      .map(it => {
+        const qty = Number(it.qty)
+        const unitPriceUsd = Number(it.unitPriceUsd)
+        return {
+          label: String(it.label || '').trim().slice(0, 200),
+          qty: Number.isFinite(qty) && qty > 0 ? qty : 0,
+          unitPriceUsd: Number.isFinite(unitPriceUsd) && unitPriceUsd >= 0 ? unitPriceUsd : -1,
+        }
+      })
+      .filter(it => it.label && it.qty > 0 && it.unitPriceUsd >= 0)
     if (cleanItems.length === 0) return ctx.json({ error: 'Valid line items required' }, 400)
 
     const subtotal = cleanItems.reduce((sum, it) => sum + it.qty * it.unitPriceUsd, 0)
-    const discountUsd = Math.max(0, Number(body.discountUsd) || 0)
+    const rawDiscount = body.discountUsd !== undefined ? Number(body.discountUsd) : 0
+    if (!Number.isFinite(rawDiscount) || rawDiscount < 0) {
+      return ctx.json({ error: 'Discount must be a finite non-negative number' }, 400)
+    }
+    const discountUsd = rawDiscount
     const totalUsd = Math.max(0, Math.round((subtotal - discountUsd) * 100) / 100)
     const maxVerRow = await db
       .prepare('SELECT COALESCE(MAX(version), 0) AS maxVer FROM quotations WHERE booking_id = ?')
@@ -902,10 +999,15 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     const nextVersion = Number(maxVerRow?.maxVer ?? 0) + 1
     const qStatus = body.status && VALID_QUOTATION_STATUSES.has(body.status) ? body.status : 'sent'
     const id = `qt-${crypto.randomUUID().slice(0, 12)}`
+    const shouldSyncBookingPrice = qStatus === 'sent' || qStatus === 'accepted'
     const nextBookingStatus =
-      qStatus === 'sent' && ['new_inquiry', 'pending'].includes(booking.status) ? 'quotation_sent' : booking.status
+      qStatus === 'sent' && ['new_inquiry', 'pending'].includes(booking.status)
+        ? 'quotation_sent'
+        : qStatus === 'accepted' && !['completed', 'cancelled'].includes(booking.status)
+          ? 'confirmed'
+          : booking.status
 
-    await db.batch([
+    const stmts: D1PreparedStatement[] = [
       db
         .prepare(
           `INSERT INTO quotations (
@@ -924,12 +1026,9 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
           body.notes ? String(body.notes).trim() : null,
           body.validUntil ? String(body.validUntil).trim() : null,
           qStatus,
-          qStatus === 'sent' ? new Date().toISOString().replace('T', ' ').slice(0, 19) : null,
+          shouldSyncBookingPrice ? new Date().toISOString().replace('T', ' ').slice(0, 19) : null,
           ctx.user.email
         ),
-      db
-        .prepare("UPDATE bookings SET quoted_total_usd = ?, status = ?, updated_at = datetime('now') WHERE id = ?")
-        .bind(totalUsd, nextBookingStatus, bookingId),
       db
         .prepare(
           'INSERT INTO booking_status_history (booking_id, old_status, new_status, changed_by, note) VALUES (?, ?, ?, ?, ?)'
@@ -941,9 +1040,19 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
           ctx.user.email,
           `Quotation v${nextVersion} (${qStatus}): $${totalUsd.toFixed(2)}`
         ),
-    ])
+    ]
 
-    await ctx.audit('CREATE_QUOTATION', 'quotation', id, { bookingCode: booking.booking_code, version: nextVersion, totalUsd })
+    if (shouldSyncBookingPrice) {
+      stmts.push(
+        db
+          .prepare("UPDATE bookings SET quoted_total_usd = ?, status = ?, updated_at = datetime('now') WHERE id = ?")
+          .bind(totalUsd, nextBookingStatus, bookingId)
+      )
+    }
+
+    await db.batch(stmts)
+
+    await ctx.audit('CREATE_QUOTATION', 'quotation', id, { bookingCode: booking.booking_code, version: nextVersion, totalUsd, status: qStatus })
     const saved = await db.prepare('SELECT * FROM quotations WHERE id = ?').bind(id).first<Record<string, unknown>>()
     return ctx.json({ ok: true, quotation: saved ? mapQuotationRow(saved) : null, bookingStatus: nextBookingStatus }, 201)
   }
@@ -956,17 +1065,55 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     if (!body?.status || !VALID_QUOTATION_STATUSES.has(body.status)) {
       return ctx.json({ error: 'Valid quotation status required' }, 400)
     }
-    await db
-      .prepare(
-        `UPDATE quotations
-         SET status = ?, notes = COALESCE(?, notes),
-             sent_at = CASE WHEN ? = 'sent' AND sent_at IS NULL THEN datetime('now') ELSE sent_at END,
-             responded_at = CASE WHEN ? IN ('accepted','rejected') THEN datetime('now') ELSE responded_at END,
-             updated_at = datetime('now')
-         WHERE id = ?`
-      )
-      .bind(body.status, body.notes ?? null, body.status, body.status, id)
-      .run()
+    const existingQuote = await db
+      .prepare('SELECT id, booking_id, version, total_usd, status FROM quotations WHERE id = ?')
+      .bind(id)
+      .first<{ id: string; booking_id: string; version: number; total_usd: number; status: string }>()
+    if (!existingQuote) return ctx.json({ error: 'Quotation not found' }, 404)
+
+    const stmts: D1PreparedStatement[] = [
+      db
+        .prepare(
+          `UPDATE quotations
+           SET status = ?, notes = COALESCE(?, notes),
+               sent_at = CASE WHEN ? = 'sent' AND sent_at IS NULL THEN datetime('now') ELSE sent_at END,
+               responded_at = CASE WHEN ? IN ('accepted','rejected') THEN datetime('now') ELSE responded_at END,
+               updated_at = datetime('now')
+           WHERE id = ?`
+        )
+        .bind(body.status, body.notes ?? null, body.status, body.status, id),
+    ]
+
+    if (body.status === 'sent' || body.status === 'accepted') {
+      const booking = await db
+        .prepare('SELECT id, status FROM bookings WHERE id = ?')
+        .bind(existingQuote.booking_id)
+        .first<{ id: string; status: string }>()
+      if (booking) {
+        const nextBookingStatus =
+          body.status === 'sent' && ['new_inquiry', 'pending'].includes(booking.status)
+            ? 'quotation_sent'
+            : body.status === 'accepted' && !['completed', 'cancelled'].includes(booking.status)
+              ? 'confirmed'
+              : booking.status
+        stmts.push(
+          db
+            .prepare("UPDATE bookings SET quoted_total_usd = ?, status = ?, updated_at = datetime('now') WHERE id = ?")
+            .bind(existingQuote.total_usd, nextBookingStatus, booking.id),
+          db
+            .prepare('INSERT INTO booking_status_history (booking_id, old_status, new_status, changed_by, note) VALUES (?, ?, ?, ?, ?)')
+            .bind(
+              booking.id,
+              booking.status,
+              nextBookingStatus,
+              ctx.user.email,
+              `Quotation v${existingQuote.version} marked ${body.status}: $${Number(existingQuote.total_usd).toFixed(2)}`
+            )
+        )
+      }
+    }
+
+    await db.batch(stmts)
     await ctx.audit('UPDATE_QUOTATION_STATUS', 'quotation', id, { status: body.status })
     return ctx.json({ ok: true, status: body.status })
   }
@@ -981,6 +1128,11 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     if (!body?.primaryId || !body?.duplicateId || body.primaryId === body.duplicateId) {
       return ctx.json({ error: 'Distinct primaryId and duplicateId required' }, 400)
     }
+    const [primary, duplicate] = await Promise.all([
+      db.prepare('SELECT id FROM customers WHERE id = ?').bind(body.primaryId).first(),
+      db.prepare('SELECT id FROM customers WHERE id = ?').bind(body.duplicateId).first(),
+    ])
+    if (!primary || !duplicate) return ctx.json({ error: 'Primary or duplicate customer not found' }, 404)
     await db.batch([
       db.prepare('UPDATE bookings SET customer_id = ? WHERE customer_id = ?').bind(body.primaryId, body.duplicateId),
       db.prepare('UPDATE customer_interactions SET customer_id = ? WHERE customer_id = ?').bind(body.primaryId, body.duplicateId),
@@ -995,6 +1147,8 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     const deny = requirePerm(ctx, 'customers:write')
     if (deny) return deny
     const customerId = decodeURIComponent(custInteractMatch[1])
+    const custExists = await db.prepare('SELECT id FROM customers WHERE id = ?').bind(customerId).first()
+    if (!custExists) return ctx.json({ error: 'Customer not found' }, 404)
     const body = await ctx.readJson<{ channel?: string; summary?: string }>(20_000)
     const summary = String(body?.summary || '').trim()
     if (!summary) return ctx.json({ error: 'Interaction summary required' }, 400)
@@ -1018,7 +1172,19 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     const phone = normalizePhone(String(body?.phone || ''))
     if (!name || !phone) return ctx.json({ error: 'Name and phone required' }, 400)
     const email = normalizeEmail(body?.email)
-    const id = String(body?.id || '').trim() || `cust-${crypto.randomUUID().slice(0, 10)}`
+    if (email && !isValidEmail(email)) return ctx.json({ error: 'Invalid email format' }, 400)
+    const segment = body?.segment ? String(body.segment).trim().toLowerCase() : 'lead'
+    if (!isValidCustomerSegment(segment)) return ctx.json({ error: 'Invalid customer segment' }, 400)
+    const explicitId = String(body?.id || '').trim()
+    if (!explicitId) {
+      const dup = email
+        ? await db.prepare('SELECT id FROM customers WHERE phone = ? OR lower(email) = ? LIMIT 1').bind(phone, email).first<{ id: string }>()
+        : await db.prepare('SELECT id FROM customers WHERE phone = ? LIMIT 1').bind(phone).first<{ id: string }>()
+      if (dup) {
+        return ctx.json({ error: 'A customer with this phone or email already exists.', existingId: dup.id }, 409)
+      }
+    }
+    const id = explicitId || `cust-${crypto.randomUUID().slice(0, 10)}`
     await db
       .prepare(
         `INSERT INTO customers (id, name, email, phone, country, segment, notes, updated_at)
@@ -1033,12 +1199,12 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
         email,
         phone,
         body?.country ? String(body.country).trim() : null,
-        String(body?.segment || 'lead'),
+        segment,
         body?.notes ? String(body.notes).trim() : null
       )
       .run()
     await ctx.audit('SAVE_CUSTOMER', 'customer', id, { name })
-    return ctx.json({ ok: true, id }, 201)
+    return ctx.json({ ok: true, id }, explicitId ? 200 : 201)
   }
 
   if (path.startsWith('/api/admin/customers/') && method === 'GET') {
@@ -1062,6 +1228,8 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     const deny = requirePerm(ctx, 'customers:delete')
     if (deny) return deny
     const id = decodeURIComponent(path.slice('/api/admin/customers/'.length))
+    const exists = await db.prepare('SELECT id FROM customers WHERE id = ?').bind(id).first()
+    if (!exists) return ctx.json({ error: 'Customer not found' }, 404)
     const bk = await db.prepare('SELECT COUNT(*) AS cnt FROM bookings WHERE customer_id = ?').bind(id).first<{ cnt: number }>()
     if (Number(bk?.cnt ?? 0) > 0) {
       return ctx.json({ error: 'Cannot delete customer with existing bookings. Merge instead.' }, 409)
@@ -1130,6 +1298,10 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
 
     const nextRole = body.role && VALID_ROLES.has(body.role) ? body.role : target.role
     const nextActive = body.active !== undefined ? (body.active ? 1 : 0) : target.active
+
+    if (id === ctx.user.id && nextActive === 0) {
+      return ctx.json({ error: 'Cannot deactivate your own account' }, 400)
+    }
 
     // Prevent locking/demoting the last active super_admin
     if (target.role === 'super_admin' && target.active === 1 && (nextRole !== 'super_admin' || nextActive === 0)) {
@@ -1229,7 +1401,9 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
   if (path.startsWith('/api/admin/drivers/') && method === 'DELETE') {
     const deny = requirePerm(ctx, 'ops:write')
     if (deny) return deny
-    await db.prepare('DELETE FROM drivers WHERE id = ?').bind(decodeURIComponent(path.slice('/api/admin/drivers/'.length))).run()
+    const id = decodeURIComponent(path.slice('/api/admin/drivers/'.length))
+    await db.prepare('DELETE FROM drivers WHERE id = ?').bind(id).run()
+    await ctx.audit('DELETE_DRIVER', 'driver', id)
     return ctx.json({ ok: true })
   }
 
@@ -1255,7 +1429,9 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
   if (path.startsWith('/api/admin/guides/') && method === 'DELETE') {
     const deny = requirePerm(ctx, 'ops:write')
     if (deny) return deny
-    await db.prepare('DELETE FROM guides WHERE id = ?').bind(decodeURIComponent(path.slice('/api/admin/guides/'.length))).run()
+    const id = decodeURIComponent(path.slice('/api/admin/guides/'.length))
+    await db.prepare('DELETE FROM guides WHERE id = ?').bind(id).run()
+    await ctx.audit('DELETE_GUIDE', 'guide', id)
     return ctx.json({ ok: true })
   }
 
@@ -1282,7 +1458,9 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
   if (path.startsWith('/api/admin/fleet-units/') && method === 'DELETE') {
     const deny = requirePerm(ctx, 'ops:write')
     if (deny) return deny
-    await db.prepare('DELETE FROM fleet_units WHERE id = ?').bind(decodeURIComponent(path.slice('/api/admin/fleet-units/'.length))).run()
+    const id = decodeURIComponent(path.slice('/api/admin/fleet-units/'.length))
+    await db.prepare('DELETE FROM fleet_units WHERE id = ?').bind(id).run()
+    await ctx.audit('DELETE_FLEET_UNIT', 'fleet_unit', id)
     return ctx.json({ ok: true })
   }
 
@@ -1293,33 +1471,62 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     const bookingId = String(b?.bookingId || '').trim()
     const serviceDate = String(b?.serviceDate || '').trim()
     if (!bookingId || !serviceDate) return ctx.json({ error: 'bookingId and serviceDate required' }, 400)
+    const bookingExists = await db.prepare('SELECT id FROM bookings WHERE id = ?').bind(bookingId).first()
+    if (!bookingExists) return ctx.json({ error: 'Booking not found' }, 404)
+
     const id = String(b?.id || '').trim() || `dsp-${crypto.randomUUID().slice(0, 8)}`
     const fleetUnitId = b?.fleetUnitId ? String(b.fleetUnitId) : null
     const driverId = b?.driverId ? String(b.driverId) : null
     const guideId = b?.guideId ? String(b.guideId) : null
 
-    // Conflict warning check on same date
-    const warnings: string[] = []
+    // Validate resource availability status
+    if (fleetUnitId) {
+      const unit = await db.prepare('SELECT status, plate_number FROM fleet_units WHERE id = ?').bind(fleetUnitId).first<{ status: string; plate_number: string }>()
+      if (!unit) return ctx.json({ error: 'Fleet unit not found' }, 404)
+      if (['maintenance', 'inactive'].includes(unit.status)) {
+        return ctx.json({ error: `Vehicle ${unit.plate_number} is currently ${unit.status} and cannot be dispatched.` }, 409)
+      }
+    }
+    if (driverId) {
+      const drv = await db.prepare('SELECT status, name FROM drivers WHERE id = ?').bind(driverId).first<{ status: string; name: string }>()
+      if (!drv) return ctx.json({ error: 'Driver not found' }, 404)
+      if (drv.status === 'inactive') {
+        return ctx.json({ error: `Driver ${drv.name} is inactive and cannot be dispatched.` }, 409)
+      }
+    }
+    if (guideId) {
+      const gd = await db.prepare('SELECT status, name FROM guides WHERE id = ?').bind(guideId).first<{ status: string; name: string }>()
+      if (!gd) return ctx.json({ error: 'Guide not found' }, 404)
+      if (gd.status === 'inactive') {
+        return ctx.json({ error: `Guide ${gd.name} is inactive and cannot be dispatched.` }, 409)
+      }
+    }
+
+    // Double-booking conflict check on same date
+    const conflicts: string[] = []
     if (fleetUnitId) {
       const c = await db
         .prepare("SELECT id FROM dispatch_assignments WHERE service_date = ? AND fleet_unit_id = ? AND id != ? AND status != 'cancelled' LIMIT 1")
         .bind(serviceDate, fleetUnitId, id)
         .first()
-      if (c) warnings.push('Vehicle is already assigned to another trip on this date.')
+      if (c) conflicts.push('Vehicle is already assigned to another trip on this date.')
     }
     if (driverId) {
       const c = await db
         .prepare("SELECT id FROM dispatch_assignments WHERE service_date = ? AND driver_id = ? AND id != ? AND status != 'cancelled' LIMIT 1")
         .bind(serviceDate, driverId, id)
         .first()
-      if (c) warnings.push('Driver is already assigned to another trip on this date.')
+      if (c) conflicts.push('Driver is already assigned to another trip on this date.')
     }
     if (guideId) {
       const c = await db
         .prepare("SELECT id FROM dispatch_assignments WHERE service_date = ? AND guide_id = ? AND id != ? AND status != 'cancelled' LIMIT 1")
         .bind(serviceDate, guideId, id)
         .first()
-      if (c) warnings.push('Guide is already assigned to another trip on this date.')
+      if (c) conflicts.push('Guide is already assigned to another trip on this date.')
+    }
+    if (conflicts.length > 0 && b?.allowConflict !== true) {
+      return ctx.json({ error: conflicts.join(' '), conflicts }, 409)
     }
 
     await db
@@ -1332,14 +1539,16 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
       )
       .bind(id, bookingId, serviceDate, fleetUnitId, driverId, guideId, String(b?.status || 'scheduled'), b?.notes ? String(b.notes) : null, ctx.user.email)
       .run()
-    await ctx.audit('SAVE_DISPATCH', 'dispatch', id, { bookingId, serviceDate, warnings })
-    return ctx.json({ ok: true, id, warnings })
+    await ctx.audit('SAVE_DISPATCH', 'dispatch', id, { bookingId, serviceDate, warnings: conflicts })
+    return ctx.json({ ok: true, id, warnings: conflicts })
   }
 
   if (path.startsWith('/api/admin/dispatch/') && method === 'DELETE') {
     const deny = requirePerm(ctx, 'ops:write')
     if (deny) return deny
-    await db.prepare('DELETE FROM dispatch_assignments WHERE id = ?').bind(decodeURIComponent(path.slice('/api/admin/dispatch/'.length))).run()
+    const id = decodeURIComponent(path.slice('/api/admin/dispatch/'.length))
+    await db.prepare('DELETE FROM dispatch_assignments WHERE id = ?').bind(id).run()
+    await ctx.audit('DELETE_DISPATCH', 'dispatch', id)
     return ctx.json({ ok: true })
   }
 
@@ -1349,7 +1558,7 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
   if (path === '/api/admin/finance' && method === 'GET') {
     const deny = requirePerm(ctx, 'finance:read')
     if (deny) return deny
-    const [payments, expenses, revRow] = await Promise.all([
+    const [payments, expenses, payAgg, expAgg, revRow] = await Promise.all([
       db.prepare(`
         SELECT p.id, p.booking_id AS bookingId, b.booking_code AS bookingCode, b.customer_name AS customerName,
                p.payment_type AS paymentType, p.amount_usd AS amountUsd, p.currency, p.method,
@@ -1367,21 +1576,24 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
         ORDER BY e.incurred_date DESC, e.created_at DESC LIMIT 200
       `).all<Record<string, unknown>>(),
       db.prepare(`
+        SELECT
+          COALESCE(SUM(CASE WHEN payment_type != 'refund' AND status = 'paid' THEN amount_usd ELSE 0 END), 0) AS collectedUsd,
+          COALESCE(SUM(CASE WHEN payment_type = 'refund' AND status IN ('paid','refunded') THEN amount_usd ELSE 0 END), 0) AS refundedUsd
+        FROM payments
+      `).first<{ collectedUsd: number; refundedUsd: number }>(),
+      db.prepare('SELECT COALESCE(SUM(amount_usd), 0) AS totalExpensesUsd FROM expenses').first<{ totalExpensesUsd: number }>(),
+      db.prepare(`
         SELECT COALESCE(SUM(CASE WHEN status IN ('confirmed','in_progress','completed') THEN COALESCE(quoted_total_usd, estimated_total_usd, 0) ELSE 0 END), 0) AS recognizedRevenueUsd
         FROM bookings WHERE archived_at IS NULL
       `).first<{ recognizedRevenueUsd: number }>(),
     ])
     const pList = payments.results ?? []
     const eList = expenses.results ?? []
-    const collectedUsd = pList
-      .filter(p => p.status === 'paid' && p.paymentType !== 'refund')
-      .reduce((s, p) => s + Number(p.amountUsd || 0), 0)
-    const refundedUsd = pList
-      .filter(p => p.paymentType === 'refund' || p.status === 'refunded')
-      .reduce((s, p) => s + Number(p.amountUsd || 0), 0)
-    const totalExpensesUsd = eList.reduce((s, e) => s + Number(e.amountUsd || 0), 0)
-    const recognizedRevenueUsd = Number(revRow?.recognizedRevenueUsd ?? 0)
-    const outstandingUsd = Math.max(0, recognizedRevenueUsd - (collectedUsd - refundedUsd))
+    const collectedUsd = Math.round(Number(payAgg?.collectedUsd ?? 0) * 100) / 100
+    const refundedUsd = Math.round(Number(payAgg?.refundedUsd ?? 0) * 100) / 100
+    const totalExpensesUsd = Math.round(Number(expAgg?.totalExpensesUsd ?? 0) * 100) / 100
+    const recognizedRevenueUsd = Math.round(Number(revRow?.recognizedRevenueUsd ?? 0) * 100) / 100
+    const outstandingUsd = Math.max(0, Math.round((recognizedRevenueUsd - (collectedUsd - refundedUsd)) * 100) / 100)
     return ctx.json({
       summary: {
         recognizedRevenueUsd,
@@ -1405,6 +1617,8 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     if (!bookingId || !Number.isFinite(amountUsd) || amountUsd <= 0) {
       return ctx.json({ error: 'bookingId and positive amountUsd required' }, 400)
     }
+    const bookingExists = await db.prepare('SELECT id FROM bookings WHERE id = ?').bind(bookingId).first()
+    if (!bookingExists) return ctx.json({ error: 'Booking not found' }, 404)
     const id = `pay-${crypto.randomUUID().slice(0, 10)}`
     await db
       .prepare(
@@ -1432,7 +1646,9 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
   if (path.startsWith('/api/admin/payments/') && method === 'DELETE') {
     const deny = requirePerm(ctx, 'finance:write')
     if (deny) return deny
-    await db.prepare('DELETE FROM payments WHERE id = ?').bind(decodeURIComponent(path.slice('/api/admin/payments/'.length))).run()
+    const id = decodeURIComponent(path.slice('/api/admin/payments/'.length))
+    await db.prepare('DELETE FROM payments WHERE id = ?').bind(id).run()
+    await ctx.audit('DELETE_PAYMENT', 'payment', id)
     return ctx.json({ ok: true })
   }
 
@@ -1445,6 +1661,11 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     if (!description || !Number.isFinite(amountUsd) || amountUsd <= 0) {
       return ctx.json({ error: 'Description and positive amountUsd required' }, 400)
     }
+    const bookingId = b?.bookingId ? String(b.bookingId).trim() : null
+    if (bookingId) {
+      const bookingExists = await db.prepare('SELECT id FROM bookings WHERE id = ?').bind(bookingId).first()
+      if (!bookingExists) return ctx.json({ error: 'Booking not found' }, 404)
+    }
     const id = `exp-${crypto.randomUUID().slice(0, 10)}`
     await db
       .prepare(
@@ -1452,7 +1673,7 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
       )
       .bind(
         id,
-        b?.bookingId ? String(b.bookingId) : null,
+        bookingId,
         ['fuel', 'tickets', 'driver_fee', 'guide_fee', 'partner_car', 'toll_parking', 'meal', 'marketing', 'other'].includes(String(b?.category))
           ? String(b?.category)
           : 'other',
@@ -1469,7 +1690,9 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
   if (path.startsWith('/api/admin/expenses/') && method === 'DELETE') {
     const deny = requirePerm(ctx, 'finance:write')
     if (deny) return deny
-    await db.prepare('DELETE FROM expenses WHERE id = ?').bind(decodeURIComponent(path.slice('/api/admin/expenses/'.length))).run()
+    const id = decodeURIComponent(path.slice('/api/admin/expenses/'.length))
+    await db.prepare('DELETE FROM expenses WHERE id = ?').bind(id).run()
+    await ctx.audit('DELETE_EXPENSE', 'expense', id)
     return ctx.json({ ok: true })
   }
 
@@ -1479,17 +1702,19 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
   if (path === '/api/admin/reports' && method === 'GET') {
     const deny = requirePerm(ctx, 'reports:read')
     if (deny) return deny
-    const [allBookings, expTotal, custStats] = await Promise.all([
+    const [allBookings, expTotal, refundTotal, custStats] = await Promise.all([
       db.prepare('SELECT tour_name, status, quoted_total_usd, estimated_total_usd, assigned_to, attribution_json, created_at FROM bookings WHERE archived_at IS NULL').all<Record<string, unknown>>(),
       db.prepare('SELECT COALESCE(SUM(amount_usd), 0) AS total FROM expenses').first<{ total: number }>(),
+      db.prepare("SELECT COALESCE(SUM(amount_usd), 0) AS total FROM payments WHERE payment_type = 'refund' AND status IN ('paid','refunded')").first<{ total: number }>(),
       db.prepare('SELECT COUNT(*) AS total, SUM(CASE WHEN cnt > 1 THEN 1 ELSE 0 END) AS returning FROM (SELECT customer_id, COUNT(*) AS cnt FROM bookings WHERE archived_at IS NULL GROUP BY customer_id)').first<{ total: number; returning: number }>(),
     ])
     const rows = allBookings.results ?? []
     const total = rows.length
     const confirmedOrDone = rows.filter(r => ['confirmed', 'in_progress', 'completed'].includes(String(r.status)))
     const cancelled = rows.filter(r => ['cancelled', 'rejected'].includes(String(r.status)))
-    const revenueUsd = confirmedOrDone.reduce((s, r) => s + Number(r.quoted_total_usd ?? r.estimated_total_usd ?? 0), 0)
-    const expensesUsd = Number(expTotal?.total ?? 0)
+    const revenueUsd = Math.round(confirmedOrDone.reduce((s, r) => s + Number(r.quoted_total_usd ?? r.estimated_total_usd ?? 0), 0) * 100) / 100
+    const expensesUsd = Math.round(Number(expTotal?.total ?? 0) * 100) / 100
+    const refundedUsd = Math.round(Number(refundTotal?.total ?? 0) * 100) / 100
 
     const sourceMap = new Map<string, number>()
     const campaignMap = new Map<string, { bookings: number; revenue: number }>()
@@ -1527,8 +1752,9 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     return ctx.json({
       totalBookings: total,
       revenueUsd,
+      refundedUsd,
       expensesUsd,
-      profitUsd: Math.round((revenueUsd - expensesUsd) * 100) / 100,
+      profitUsd: Math.round((revenueUsd - refundedUsd - expensesUsd) * 100) / 100,
       conversionRate: total > 0 ? Math.round((confirmedOrDone.length / total) * 1000) / 10 : 0,
       cancelRate: total > 0 ? Math.round((cancelled.length / total) * 1000) / 10 : 0,
       returnCustomerRate: totalCustomers > 0 ? Math.round((returningCustomers / totalCustomers) * 1000) / 10 : 0,

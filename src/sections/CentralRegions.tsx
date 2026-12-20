@@ -8,7 +8,7 @@ interface CentralRegionsProps {
 
 export default function CentralRegions({ onOpenTourSlug, destinations }: CentralRegionsProps) {
   const { lang } = useI18n()
-  const list = destinations && destinations.length > 0 ? destinations : defaultDestinations
+  const list = destinations ?? defaultDestinations
 
   return (
     <section id="regions" className="mx-auto max-w-6xl px-4 py-8 md:py-12">

@@ -5,8 +5,11 @@ import {
   escapeXml,
   extractAttributionSource,
   hasPermission,
+  isSafeOriginForMutation,
   isSameOriginAllowed,
   isSafeUrl,
+  isValidBookingTransition,
+  isValidCustomerSegment,
   isValidEmail,
   normalizeEmail,
   normalizePhone,
@@ -116,3 +119,32 @@ describe('attribution and localization config', () => {
     })
   })
 })
+
+describe('workflow and CSRF guard helpers', () => {
+  it('enforces valid booking status transitions and blocks regressions from completed', () => {
+    expect(isValidBookingTransition('new_inquiry', 'quotation_sent')).toBe(true)
+    expect(isValidBookingTransition('quotation_sent', 'confirmed')).toBe(true)
+    expect(isValidBookingTransition('confirmed', 'in_progress')).toBe(true)
+    expect(isValidBookingTransition('in_progress', 'completed')).toBe(true)
+    expect(isValidBookingTransition('completed', 'new_inquiry')).toBe(false)
+    expect(isValidBookingTransition('completed', 'cancelled')).toBe(false)
+    expect(isValidBookingTransition('cancelled', 'completed')).toBe(false)
+  })
+
+  it('validates allowed customer CRM segments', () => {
+    expect(isValidCustomerSegment('lead')).toBe(true)
+    expect(isValidCustomerSegment('VIP')).toBe(true)
+    expect(isValidCustomerSegment('returning')).toBe(true)
+    expect(isValidCustomerSegment('unknown_tier')).toBe(false)
+  })
+
+  it('checks Origin with Referer fallback for mutation CSRF protection', () => {
+    expect(isSafeOriginForMutation('https://dadexplore.com', null, 'https://dadexplore.com/api/admin/bookings')).toBe(true)
+    expect(isSafeOriginForMutation('https://evil.example', null, 'https://dadexplore.com/api/admin/bookings')).toBe(false)
+    expect(isSafeOriginForMutation(null, 'https://dadexplore.com/admin', 'https://dadexplore.com/api/admin/bookings')).toBe(true)
+    expect(isSafeOriginForMutation(null, 'https://evil.example/phish', 'https://dadexplore.com/api/admin/bookings')).toBe(false)
+    expect(isSafeOriginForMutation(null, 'not-a-valid-url', 'https://dadexplore.com/api/admin/bookings')).toBe(false)
+    expect(isSafeOriginForMutation(null, null, 'https://dadexplore.com/api/admin/bookings')).toBe(true)
+  })
+})
+

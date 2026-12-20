@@ -15,7 +15,10 @@ import {
   escapeXml,
   extractAttributionSource,
   hasPermission,
+  isSafeOriginForMutation,
   isSameOriginAllowed,
+  isValidBookingTransition,
+  isValidCustomerSegment,
   isValidEmail,
   normalizeEmail,
   normalizePhone,
@@ -189,7 +192,7 @@ async function queryOptional<T, F = T>(fn: () => Promise<T>, fallback: F): Promi
 
 async function buildSitemapXml(siteUrl: string, db: D1Database): Promise<string> {
   const base = siteUrl.replace(/\/+$/, '')
-  const paths: { path: string; priority: string; freq: string }[] = [
+  const paths: { path: string; priority: string; freq: string; lastmod?: string }[] = [
     { path: '/', priority: '1.0', freq: 'weekly' },
     { path: '/destinations', priority: '0.8', freq: 'weekly' },
     { path: '/blog', priority: '0.8', freq: 'weekly' },
@@ -204,12 +207,16 @@ async function buildSitemapXml(siteUrl: string, db: D1Database): Promise<string>
   ]
 
   const tourRows = await queryOptional(
-    () => db.prepare('SELECT slug FROM tours WHERE active = 1 ORDER BY sort_order ASC').all<{ slug: string }>(),
-    { results: [] as { slug: string }[] }
+    () =>
+      db
+        .prepare('SELECT slug, updated_at FROM tours WHERE active = 1 ORDER BY sort_order ASC')
+        .all<{ slug: string; updated_at?: string }>(),
+    { results: [] as { slug: string; updated_at?: string }[] }
   )
   if ((tourRows.results ?? []).length > 0) {
     for (const t of tourRows.results ?? []) {
-      paths.push({ path: `/tours/${t.slug}`, priority: '0.9', freq: 'weekly' })
+      const lm = t.updated_at ? String(t.updated_at).slice(0, 10) : undefined
+      paths.push({ path: `/tours/${t.slug}`, priority: '0.9', freq: 'weekly', lastmod: lm })
     }
   } else {
     for (const slug of [
@@ -225,18 +232,22 @@ async function buildSitemapXml(siteUrl: string, db: D1Database): Promise<string>
   }
 
   const blogRows = await queryOptional(
-    () => db.prepare('SELECT slug FROM blogs WHERE published = 1 ORDER BY published_at DESC').all<{ slug: string }>(),
-    { results: [] as { slug: string }[] }
+    () =>
+      db
+        .prepare('SELECT slug, updated_at, published_at FROM blogs WHERE published = 1 ORDER BY published_at DESC')
+        .all<{ slug: string; updated_at?: string; published_at?: string }>(),
+    { results: [] as { slug: string; updated_at?: string; published_at?: string }[] }
   )
   for (const b of blogRows.results ?? []) {
-    paths.push({ path: `/blog/${b.slug}`, priority: '0.7', freq: 'monthly' })
+    const lm = b.updated_at ? String(b.updated_at).slice(0, 10) : b.published_at ? String(b.published_at).slice(0, 10) : undefined
+    paths.push({ path: `/blog/${b.slug}`, priority: '0.7', freq: 'monthly', lastmod: lm })
   }
 
   const urls = paths
-    .map(
-      p =>
-        `  <url>\n    <loc>${escapeXml(`${base}${p.path}`)}</loc>\n    <changefreq>${p.freq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>`
-    )
+    .map(p => {
+      const lmTag = p.lastmod ? `\n    <lastmod>${escapeXml(p.lastmod)}</lastmod>` : ''
+      return `  <url>\n    <loc>${escapeXml(`${base}${p.path}`)}</loc>${lmTag}\n    <changefreq>${p.freq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>`
+    })
     .join('\n')
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
 }
@@ -339,18 +350,30 @@ export default {
       })
     }
 
-    // 301 SEO redirects when tour or blog slug changes
-    if (path.startsWith('/tours/') && request.method === 'GET') {
-      const slug = path.slice('/tours/'.length).replace(/\/+$/, '')
-      const redirect = await queryOptional(
-        () =>
-          env.DB.prepare("SELECT new_slug FROM slug_redirects WHERE entity_type = 'tour' AND old_slug = ? LIMIT 1")
-            .bind(slug)
-            .first<{ new_slug: string }>(),
-        null
-      )
-      if (redirect?.new_slug && redirect.new_slug !== slug) {
-        return Response.redirect(`${siteUrl}/tours/${redirect.new_slug}`, 301)
+    // 301 SEO redirects when tour, blog, or destination slug changes
+    if (request.method === 'GET') {
+      const redirectMap: { prefix: string; entityType: string }[] = [
+        { prefix: '/tours/', entityType: 'tour' },
+        { prefix: '/blog/', entityType: 'blog' },
+        { prefix: '/destinations/', entityType: 'destination' },
+      ]
+      for (const rule of redirectMap) {
+        if (path.startsWith(rule.prefix)) {
+          const slug = path.slice(rule.prefix.length).replace(/\/+$/, '')
+          if (slug) {
+            const redirect = await queryOptional(
+              () =>
+                env.DB.prepare('SELECT new_slug FROM slug_redirects WHERE entity_type = ? AND old_slug = ? LIMIT 1')
+                  .bind(rule.entityType, slug)
+                  .first<{ new_slug: string }>(),
+              null
+            )
+            if (redirect?.new_slug && redirect.new_slug !== slug) {
+              return Response.redirect(`${siteUrl}${rule.prefix}${redirect.new_slug}`, 301)
+            }
+          }
+          break
+        }
       }
     }
 
@@ -379,11 +402,18 @@ export default {
 
     const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown'
 
-    // CSRF / Same-Origin protection for cookie-authenticated mutations
+    // CSRF / Same-Origin protection for cookie-authenticated and sensitive mutations
     const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)
-    if (isMutation && (path.startsWith('/api/admin/') || path === '/api/auth/logout')) {
+    if (
+      isMutation &&
+      (path.startsWith('/api/admin/') ||
+        path === '/api/auth/logout' ||
+        path === '/api/auth/login' ||
+        path === '/api/bookings/lookup/action')
+    ) {
       const origin = request.headers.get('Origin')
-      if (origin && !isSameOriginAllowed(origin, request.url, env.ALLOWED_ORIGINS, env.SITE_URL)) {
+      const referer = request.headers.get('Referer')
+      if (!isSafeOriginForMutation(origin, referer, request.url, env.ALLOWED_ORIGINS, env.SITE_URL)) {
         return jsonResponse({ error: 'Cross-origin request blocked' }, 403, cors)
       }
     }
@@ -417,18 +447,37 @@ export default {
       // PUBLIC: BOOTSTRAP (settings, pricing, tours, vehicles, destinations, blogs, press, faqs, reviews)
       // ------------------------------------------------------------------
       if (path === '/api/public/bootstrap' && request.method === 'GET') {
-        const [settingsRows, faqRows, reviewRows, tourRows, vehicleRows, destRows, blogRows, pressRows, priceRows] =
-          await Promise.all([
-            env.DB.prepare('SELECT key, value FROM site_settings').all<{ key: string; value: string }>(),
-            env.DB.prepare('SELECT id, topic, q_en, q_vi, a_en, a_vi FROM faqs WHERE published = 1 ORDER BY sort_order ASC').all<Record<string, unknown>>(),
-            env.DB.prepare('SELECT id, name, country, category, text_en, text_vi, is_sample FROM reviews WHERE published = 1 ORDER BY created_at DESC').all<Record<string, unknown>>(),
-            queryOptional(() => env.DB.prepare('SELECT * FROM tours WHERE active = 1 ORDER BY sort_order ASC, created_at ASC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
-            queryOptional(() => env.DB.prepare('SELECT * FROM vehicles WHERE active = 1 ORDER BY sort_order ASC, seats ASC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
-            queryOptional(() => env.DB.prepare('SELECT * FROM destinations WHERE published = 1 ORDER BY sort_order ASC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
-            queryOptional(() => env.DB.prepare('SELECT * FROM blogs WHERE published = 1 ORDER BY published_at DESC, created_at DESC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
-            queryOptional(() => env.DB.prepare('SELECT * FROM press_media WHERE published = 1 ORDER BY sort_order ASC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
-            queryOptional(() => env.DB.prepare('SELECT * FROM pricing_rules').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
-          ])
+        const [
+          settingsRows,
+          faqRows,
+          reviewRows,
+          tourRows,
+          vehicleRows,
+          destRows,
+          blogRows,
+          pressRows,
+          priceRows,
+          tourTotal,
+          vehTotal,
+          destTotal,
+          faqTotal,
+          revTotal,
+        ] = await Promise.all([
+          env.DB.prepare('SELECT key, value FROM site_settings').all<{ key: string; value: string }>(),
+          env.DB.prepare('SELECT id, topic, q_en, q_vi, a_en, a_vi FROM faqs WHERE published = 1 ORDER BY sort_order ASC').all<Record<string, unknown>>(),
+          env.DB.prepare('SELECT id, name, country, category, text_en, text_vi, is_sample FROM reviews WHERE published = 1 ORDER BY created_at DESC').all<Record<string, unknown>>(),
+          queryOptional(() => env.DB.prepare('SELECT * FROM tours WHERE active = 1 ORDER BY sort_order ASC, created_at ASC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
+          queryOptional(() => env.DB.prepare('SELECT * FROM vehicles WHERE active = 1 ORDER BY sort_order ASC, seats ASC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
+          queryOptional(() => env.DB.prepare('SELECT * FROM destinations WHERE published = 1 ORDER BY sort_order ASC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
+          queryOptional(() => env.DB.prepare('SELECT * FROM blogs WHERE published = 1 ORDER BY published_at DESC, created_at DESC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
+          queryOptional(() => env.DB.prepare('SELECT * FROM press_media WHERE published = 1 ORDER BY sort_order ASC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
+          queryOptional(() => env.DB.prepare('SELECT * FROM pricing_rules').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
+          queryOptional(() => env.DB.prepare('SELECT COUNT(*) AS cnt FROM tours').first<{ cnt: number }>(), { cnt: 0 }),
+          queryOptional(() => env.DB.prepare('SELECT COUNT(*) AS cnt FROM vehicles').first<{ cnt: number }>(), { cnt: 0 }),
+          queryOptional(() => env.DB.prepare('SELECT COUNT(*) AS cnt FROM destinations').first<{ cnt: number }>(), { cnt: 0 }),
+          queryOptional(() => env.DB.prepare('SELECT COUNT(*) AS cnt FROM faqs').first<{ cnt: number }>(), { cnt: 0 }),
+          queryOptional(() => env.DB.prepare('SELECT COUNT(*) AS cnt FROM reviews').first<{ cnt: number }>(), { cnt: 0 }),
+        ])
 
         const settings: Record<string, string> = {}
         for (const r of settingsRows.results ?? []) settings[r.key] = r.value
@@ -453,6 +502,13 @@ export default {
           {
             settings,
             pricingOverrides,
+            initialized: {
+              tours: Number(tourTotal?.cnt ?? 0) > 0,
+              vehicles: Number(vehTotal?.cnt ?? 0) > 0,
+              destinations: Number(destTotal?.cnt ?? 0) > 0,
+              faqs: Number(faqTotal?.cnt ?? 0) > 0,
+              reviews: Number(revTotal?.cnt ?? 0) > 0,
+            },
             tours: (tourRows.results ?? []).map(mapTourRow),
             vehicles: (vehicleRows.results ?? []).map(mapVehicleRow),
             destinations: (destRows.results ?? []).map(mapDestinationRow),
@@ -602,12 +658,25 @@ export default {
             ? `Submitted via website (${attrInfo.source}${attrInfo.campaign ? ` / ${attrInfo.campaign}` : ''})`
             : 'Submitted via website booking engine'
 
-        await env.DB.batch([
-          insertWithAttr,
-          env.DB.prepare(
-            'INSERT INTO booking_status_history (booking_id, old_status, new_status, changed_by, note) VALUES (?, NULL, ?, ?, ?)'
-          ).bind(bookingId, 'new_inquiry', 'website', historyNote),
-        ])
+        try {
+          await env.DB.batch([
+            insertWithAttr,
+            env.DB.prepare(
+              'INSERT INTO booking_status_history (booking_id, old_status, new_status, changed_by, note) VALUES (?, NULL, ?, ?, ?)'
+            ).bind(bookingId, 'new_inquiry', 'website', historyNote),
+          ])
+        } catch (err) {
+          const msg = String(err instanceof Error ? err.message : err ?? '').toLowerCase()
+          if (idempotencyKey && msg.includes('unique constraint failed')) {
+            const dup = await env.DB.prepare('SELECT id, booking_code AS bookingCode, status FROM bookings WHERE idempotency_key = ? LIMIT 1')
+              .bind(idempotencyKey)
+              .first<{ id: string; bookingCode: string; status: string }>()
+            if (dup) {
+              return jsonResponse({ id: dup.id, bookingCode: dup.bookingCode, status: dup.status, deduplicated: true }, 200, cors)
+            }
+          }
+          throw err
+        }
 
         await sendOptionalWebhook(env, {
           event: 'new_booking',
@@ -742,26 +811,48 @@ export default {
 
         let nextStatus = row.status
         let note = ''
-        if (action === 'accept_quote') {
-          nextStatus = 'confirmed'
-          note = message ? `Customer accepted quotation: ${message}` : 'Customer accepted quotation online.'
-          await queryOptional(
-            () =>
-              env.DB.prepare("UPDATE quotations SET status = 'accepted', responded_at = datetime('now') WHERE booking_id = ? AND status = 'sent'")
-                .bind(row.id)
-                .run(),
-            null
+        if (action === 'accept_quote' || action === 'reject_quote') {
+          const activeQuote = await env.DB.prepare(
+            "SELECT id, status, valid_until FROM quotations WHERE booking_id = ? AND status = 'sent' ORDER BY version DESC, created_at DESC LIMIT 1"
           )
-        } else if (action === 'reject_quote') {
-          nextStatus = 'awaiting_confirmation'
-          note = message ? `Customer requested quotation revision: ${message}` : 'Customer declined quotation online.'
-          await queryOptional(
-            () =>
-              env.DB.prepare("UPDATE quotations SET status = 'rejected', responded_at = datetime('now') WHERE booking_id = ? AND status = 'sent'")
-                .bind(row.id)
-                .run(),
-            null
-          )
+            .bind(row.id)
+            .first<{ id: string; status: string; valid_until: string | null }>()
+
+          if (!activeQuote) {
+            const alreadyAccepted = await env.DB.prepare(
+              "SELECT id FROM quotations WHERE booking_id = ? AND status = 'accepted' LIMIT 1"
+            )
+              .bind(row.id)
+              .first()
+            if (action === 'accept_quote' && alreadyAccepted) {
+              return jsonResponse({ error: 'This quotation has already been accepted.' }, 409, cors)
+            }
+            return jsonResponse({ error: 'No active sent quotation is available for this booking.' }, 400, cors)
+          }
+
+          if (action === 'accept_quote' && activeQuote.valid_until) {
+            const today = new Date().toISOString().slice(0, 10)
+            if (String(activeQuote.valid_until).slice(0, 10) < today) {
+              await env.DB.prepare("UPDATE quotations SET status = 'expired', updated_at = datetime('now') WHERE id = ?")
+                .bind(activeQuote.id)
+                .run()
+              return jsonResponse({ error: 'This quotation has expired. Please request a revised quote.' }, 400, cors)
+            }
+          }
+
+          if (action === 'accept_quote') {
+            nextStatus = 'confirmed'
+            note = message ? `Customer accepted quotation: ${message}` : 'Customer accepted quotation online.'
+            await env.DB.prepare("UPDATE quotations SET status = 'accepted', responded_at = datetime('now'), updated_at = datetime('now') WHERE id = ?")
+              .bind(activeQuote.id)
+              .run()
+          } else {
+            nextStatus = 'awaiting_confirmation'
+            note = message ? `Customer requested quotation revision: ${message}` : 'Customer declined quotation online.'
+            await env.DB.prepare("UPDATE quotations SET status = 'rejected', responded_at = datetime('now'), updated_at = datetime('now') WHERE id = ?")
+              .bind(activeQuote.id)
+              .run()
+          }
         } else if (action === 'request_change') {
           nextStatus = 'pending'
           note = message ? `Customer requested change: ${message}` : 'Customer requested itinerary change.'
@@ -1187,15 +1278,31 @@ export default {
           if (!body) return jsonResponse({ error: 'Invalid JSON' }, 400, cors)
 
           const has = (k: string) => Object.prototype.hasOwnProperty.call(body, k)
-          const nextStatus =
-            typeof body.status === 'string' && VALID_STATUSES.has(body.status) ? body.status : String(existing.status)
+          const currentStatus = String(existing.status)
+          let nextStatus = currentStatus
+          if (typeof body.status === 'string') {
+            if (!VALID_STATUSES.has(body.status)) {
+              return jsonResponse({ error: `Invalid booking status: ${body.status}` }, 400, cors)
+            }
+            if (!isValidBookingTransition(currentStatus, body.status)) {
+              return jsonResponse({ error: `Cannot change booking status from ${currentStatus} to ${body.status}` }, 400, cors)
+            }
+            nextStatus = body.status
+          }
           const nextAssigned = has('assignedTo') ? (body.assignedTo ? String(body.assignedTo).trim() : null) : existing.assigned_to
           const nextInternal = has('internalNotes') ? (body.internalNotes !== null ? String(body.internalNotes) : null) : existing.internal_notes
-          const nextQuoted = has('quotedTotalUsd')
-            ? body.quotedTotalUsd === null || body.quotedTotalUsd === ''
-              ? null
-              : Number(body.quotedTotalUsd)
-            : existing.quoted_total_usd
+          let nextQuoted = existing.quoted_total_usd
+          if (has('quotedTotalUsd')) {
+            if (body.quotedTotalUsd === null || body.quotedTotalUsd === '') {
+              nextQuoted = null
+            } else {
+              const parsed = Number(body.quotedTotalUsd)
+              if (!Number.isFinite(parsed) || parsed < 0) {
+                return jsonResponse({ error: 'quotedTotalUsd must be a finite non-negative number' }, 400, cors)
+              }
+              nextQuoted = Math.round(parsed * 100) / 100
+            }
+          }
           const nextTravelDate = has('travelDate') ? (body.travelDate ? String(body.travelDate) : null) : existing.travel_date
           const nextVehicle = has('vehicleType') && body.vehicleType ? String(body.vehicleType) : existing.vehicle_type
           const nextAdults = has('adults') ? Math.max(1, Number(body.adults) || 1) : existing.adults
@@ -1240,14 +1347,21 @@ export default {
         if (path.startsWith('/api/admin/bookings/') && request.method === 'DELETE') {
           if (!hasPermission(user.role, 'bookings:delete')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
           const id = decodeURIComponent(path.slice('/api/admin/bookings/'.length))
+          const existing = await env.DB.prepare('SELECT id, booking_code FROM bookings WHERE id = ?')
+            .bind(id)
+            .first<{ id: string; booking_code: string }>()
+          if (!existing) return jsonResponse({ error: 'Booking not found' }, 404, cors)
           const permanent = url.searchParams.get('permanent') === '1'
-          if (permanent && user.role === 'super_admin') {
+          if (permanent) {
+            if (user.role !== 'super_admin') {
+              return jsonResponse({ error: 'Forbidden: permanent deletion requires super_admin' }, 403, cors)
+            }
             await env.DB.prepare('DELETE FROM bookings WHERE id = ?').bind(id).run()
-            await logAudit(env.DB, user, 'DELETE_BOOKING_PERMANENT', 'booking', id)
+            await logAudit(env.DB, user, 'DELETE_BOOKING_PERMANENT', 'booking', existing.booking_code)
             return jsonResponse({ ok: true, deleted: true }, 200, cors)
           }
           await env.DB.prepare("UPDATE bookings SET archived_at = datetime('now'), updated_at = datetime('now') WHERE id = ?").bind(id).run()
-          await logAudit(env.DB, user, 'ARCHIVE_BOOKING', 'booking', id)
+          await logAudit(env.DB, user, 'ARCHIVE_BOOKING', 'booking', existing.booking_code)
           return jsonResponse({ ok: true, archived: true }, 200, cors)
         }
 
@@ -1270,14 +1384,29 @@ export default {
         if (path.startsWith('/api/admin/customers/') && request.method === 'PATCH') {
           if (!hasPermission(user.role, 'customers:write')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
           const id = decodeURIComponent(path.slice('/api/admin/customers/'.length))
-          const body = await readJsonLimited<{ segment?: string; notes?: string; name?: string; email?: string; country?: string }>(request, 20_000)
+          const exists = await env.DB.prepare('SELECT id FROM customers WHERE id = ?').bind(id).first()
+          if (!exists) return jsonResponse({ error: 'Customer not found' }, 404, cors)
+          const body = await readJsonLimited<{ segment?: string; notes?: string; name?: string; email?: string; phone?: string; country?: string }>(request, 20_000)
           if (!body) return jsonResponse({ error: 'Invalid JSON' }, 400, cors)
+          let nextSegment: string | null = null
+          if (body.segment !== undefined) {
+            const seg = String(body.segment).trim().toLowerCase()
+            if (!isValidCustomerSegment(seg)) return jsonResponse({ error: 'Invalid customer segment' }, 400, cors)
+            nextSegment = seg
+          }
+          let nextEmail: string | null = null
+          if (body.email !== undefined && body.email !== '') {
+            const norm = normalizeEmail(body.email)
+            if (!norm || !isValidEmail(norm)) return jsonResponse({ error: 'Invalid email address' }, 400, cors)
+            nextEmail = norm
+          }
+          const nextPhone = body.phone ? normalizePhone(body.phone) : null
           await env.DB.prepare(
-            "UPDATE customers SET segment = COALESCE(?, segment), notes = COALESCE(?, notes), name = COALESCE(?, name), country = COALESCE(?, country), updated_at = datetime('now') WHERE id = ?"
+            "UPDATE customers SET segment = COALESCE(?, segment), notes = COALESCE(?, notes), name = COALESCE(?, name), email = COALESCE(?, email), phone = COALESCE(?, phone), country = COALESCE(?, country), updated_at = datetime('now') WHERE id = ?"
           )
-            .bind(body.segment ?? null, body.notes ?? null, body.name ?? null, body.country ?? null, id)
+            .bind(nextSegment, body.notes ?? null, body.name ? String(body.name).trim() : null, nextEmail, nextPhone, body.country ?? null, id)
             .run()
-          await logAudit(env.DB, user, 'UPDATE_CUSTOMER', 'customer', id, { segment: body.segment })
+          await logAudit(env.DB, user, 'UPDATE_CUSTOMER', 'customer', id, { segment: nextSegment })
           return jsonResponse({ ok: true }, 200, cors)
         }
 

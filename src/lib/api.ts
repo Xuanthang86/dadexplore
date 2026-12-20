@@ -122,6 +122,13 @@ export function getPublicContent() {
   return request<{
     settings: Record<string, string>
     pricingOverrides?: Record<string, ServicePrice>
+    initialized?: {
+      tours: boolean
+      vehicles: boolean
+      destinations: boolean
+      faqs: boolean
+      reviews: boolean
+    }
     tours?: Tour[]
     vehicles?: Vehicle[]
     destinations?: (DestinationRegion & { published?: boolean })[]
