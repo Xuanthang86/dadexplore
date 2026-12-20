@@ -2,39 +2,60 @@ import { useI18n } from '../lib/i18n'
 import { wa } from '../lib/share'
 
 export default function Hero() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   return (
-    <section id="top" className="bg-gradient-to-b from-sand to-ivory">
-      <div className="mx-auto max-w-6xl px-4 pb-12 pt-14 md:pt-24">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
+    <section id="top" className="relative overflow-hidden bg-ink text-ivory">
+      <img
+        src="/images/hero-danang.webp"
+        alt={
+          lang === 'vi'
+            ? 'Bãi biển Mỹ Khê và tượng Phật Bà chùa Linh Ứng trên bán đảo Sơn Trà, Đà Nẵng'
+            : 'My Khe Beach and Linh Ung Pagoda Lady Buddha statue overlooking the bay in Da Nang'
+        }
+        className="absolute inset-0 h-full w-full object-cover object-center opacity-70"
+        fetchPriority="high"
+      />
+      <div
+        className="absolute inset-0 bg-gradient-to-r from-ink/90 via-ink/65 to-ink/30"
+        aria-hidden="true"
+      />
+
+      <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-20 md:pb-24 md:pt-28">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-soft">
           {t('heroEyebrow')}
         </p>
-        <h1 className="mt-3 max-w-3xl text-5xl font-bold leading-tight text-teal-dark md:text-7xl">
+        <h1 className="mt-4 max-w-3xl text-5xl font-bold leading-[1.05] text-ivory md:text-7xl">
           {t('heroTitle')}
         </h1>
-        <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink/80">
+        <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ivory/90">
           {t('heroSub')}
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <a
             href="#tours"
-            className="rounded-full bg-teal px-6 py-3 font-semibold text-white hover:bg-teal-dark"
+            className="rounded-full bg-amber px-6 py-3 text-sm font-bold text-ink transition hover:brightness-95"
           >
             {t('viewTours')}
+          </a>
+          <a
+            href="#booking"
+            className="rounded-full bg-teal px-6 py-3 text-sm font-semibold text-white transition hover:bg-teal-dark"
+          >
+            {t('bookNow')}
           </a>
           <a
             href={wa('Hi DAD Explore, I need a private car / tour advice.')}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-full bg-amber px-6 py-3 font-semibold text-ink hover:brightness-95"
+            className="rounded-full border border-ivory/60 bg-ivory/10 px-6 py-3 text-sm font-semibold text-ivory backdrop-blur-sm transition hover:bg-ivory/20"
           >
             {t('chat')}
           </a>
         </div>
-        <ul className="mt-12 grid gap-3 border-t border-sand pt-6 text-sm font-medium sm:grid-cols-3">
+        <ul className="mt-14 grid gap-4 border-t border-ivory/20 pt-6 text-sm font-medium text-ivory/95 sm:grid-cols-3">
           {(['private', 'guides', 'prices'] as const).map(k => (
-            <li key={k} className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-amber" aria-hidden="true" />
+            <li key={k} className="flex items-center gap-2.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-amber" aria-hidden="true" />
               {t(k)}
             </li>
           ))}

@@ -1,120 +1,100 @@
 import { FormEvent, useState } from 'react'
-import type { AppRoute } from '../components/Header'
 import { SITE } from '../config'
+import { subscribeNewsletter } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { sendLead, wa } from '../lib/share'
 
 interface FooterProps {
-  onNavigate: (path: AppRoute, hash?: string) => void
+  onNavigate: (path: string, hash?: string) => void
 }
 
 export default function Footer({ onNavigate }: FooterProps) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState('')
 
   const sub = async (e: FormEvent) => {
     e.preventDefault()
-    const ok = await sendLead({ type: 'newsletter', email })
-    if (ok) {
+    const res = await subscribeNewsletter(email.trim(), lang)
+    if (res.ok) {
       setStatus(t('newsletterDone'))
       setEmail('')
       return
     }
-    window.location.href = `mailto:${SITE.email}?subject=${encodeURIComponent('Newsletter signup - DAD Explore')}&body=${encodeURIComponent(`Please add ${email} to DAD Explore travel notes.`)}`
+    if (SITE.webhook && (await sendLead({ type: 'newsletter', email: email.trim() }))) {
+      setStatus(t('newsletterDone'))
+      setEmail('')
+      return
+    }
     setStatus(t('newsletterFallback'))
+    window.location.href = `mailto:${SITE.email}?subject=${encodeURIComponent('Newsletter signup - DAD Explore')}&body=${encodeURIComponent(`Please add ${email.trim()} to DAD Explore travel notes.`)}`
     setEmail('')
   }
 
   const a = 'hover:text-amber transition-colors'
 
   return (
-    <footer id="contact" className="bg-ink pb-24 pt-12 text-ivory/90">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 md:grid-cols-3">
-        <div>
+    <footer id="contact" className="bg-ink pb-20 pt-14 text-ivory/90">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 md:grid-cols-12">
+        <div className="md:col-span-4">
           <a
             href="/"
             onClick={e => {
               e.preventDefault()
               onNavigate('/', '#top')
             }}
-            className="font-serif text-xl font-bold text-ivory"
+            className="font-serif text-2xl font-bold text-ivory"
           >
             {SITE.shortName}
           </a>
-          <p className="mt-2 text-sm leading-relaxed text-ivory/80">{t('footerSummary')}</p>
+          <p className="mt-2.5 text-sm leading-relaxed text-ivory/80">{t('footerSummary')}</p>
           <p className="mt-3 text-xs text-ivory/65">{SITE.location} · {SITE.email}</p>
+          <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
+            {Object.entries(SITE.social).map(([n, u]) => (
+              <a
+                key={n}
+                className="rounded-full border border-ivory/25 px-3 py-1 hover:border-amber hover:text-amber"
+                href={u}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {n}
+              </a>
+            ))}
+            <a
+              className="rounded-full border border-ivory/25 px-3 py-1 hover:border-amber hover:text-amber"
+              href={wa('Hi DAD Explore!')}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              WhatsApp
+            </a>
+          </div>
         </div>
 
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-2 text-sm">
-          <a
-            className={a}
-            href="/#about"
-            onClick={e => {
-              e.preventDefault()
-              onNavigate('/', '#about')
-            }}
-          >
-            {t('about')}
-          </a>
-          <a
-            className={a}
-            href="/#tours"
-            onClick={e => {
-              e.preventDefault()
-              onNavigate('/', '#tours')
-            }}
-          >
-            {t('tours')}
-          </a>
-          <a
-            className={a}
-            href="/privacy"
-            onClick={e => {
-              e.preventDefault()
-              onNavigate('/privacy')
-            }}
-          >
-            {t('privacyPolicy')}
-          </a>
-          <a
-            className={a}
-            href="/terms"
-            onClick={e => {
-              e.preventDefault()
-              onNavigate('/terms')
-            }}
-          >
-            {t('termsConditions')}
-          </a>
-          <a
-            className={a}
-            href="/contact"
-            onClick={e => {
-              e.preventDefault()
-              onNavigate('/contact')
-            }}
-          >
-            {t('contact')}
-          </a>
-          {Object.entries(SITE.social).map(([n, u]) => (
-            <a key={n} className={a} href={u} target="_blank" rel="noopener noreferrer">
-              {n}
-            </a>
-          ))}
-          <a className={a} href={wa('Hi DAD Explore!')} target="_blank" rel="noopener noreferrer">
-            WhatsApp
-          </a>
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-2.5 text-sm md:col-span-4">
+          <a className={a} href="/#tours" onClick={e => { e.preventDefault(); onNavigate('/', '#tours') }}>{t('tours')}</a>
+          <a className={a} href="/privacy" onClick={e => { e.preventDefault(); onNavigate('/privacy') }}>{t('privacyPolicy')}</a>
+          <a className={a} href="/#cars" onClick={e => { e.preventDefault(); onNavigate('/', '#cars') }}>{t('privateCars')}</a>
+          <a className={a} href="/terms" onClick={e => { e.preventDefault(); onNavigate('/terms') }}>{t('termsConditions')}</a>
+          <a className={a} href="/#about" onClick={e => { e.preventDefault(); onNavigate('/', '#about') }}>{t('about')}</a>
+          <a className={a} href="/cancellation" onClick={e => { e.preventDefault(); onNavigate('/cancellation') }}>{t('cancellationPolicy')}</a>
+          <a className={a} href="/#faq" onClick={e => { e.preventDefault(); onNavigate('/', '#faq') }}>{t('faq')}</a>
+          <a className={a} href="/payment" onClick={e => { e.preventDefault(); onNavigate('/payment') }}>{t('paymentPolicy')}</a>
+          <a className={a} href="/contact" onClick={e => { e.preventDefault(); onNavigate('/contact') }}>{t('contact')}</a>
+          <a className={a} href="/refund" onClick={e => { e.preventDefault(); onNavigate('/refund') }}>{t('refundPolicy')}</a>
+          <a className={a} href="/booking-policy" onClick={e => { e.preventDefault(); onNavigate('/booking-policy') }}>{t('bookingPolicy')}</a>
+          <a className="text-ivory/60 hover:text-amber" href="/admin" onClick={e => { e.preventDefault(); onNavigate('/admin') }}>Admin CMS</a>
         </nav>
 
-        <form onSubmit={sub}>
-          <label htmlFor="nl" className="text-sm font-medium text-ivory">
+        <form onSubmit={sub} className="md:col-span-4">
+          <label htmlFor="nl" className="text-sm font-semibold text-ivory">
             {t('newsletterTitle')}
           </label>
           <p className="mt-1 text-xs text-ivory/70">
             {t('newsletterSub').replace('{count}', SITE.subscribers)}
           </p>
-          <div className="mt-2.5 flex gap-2">
+          <div className="mt-3 flex gap-2">
             <input
               id="nl"
               type="email"
@@ -126,7 +106,7 @@ export default function Footer({ onNavigate }: FooterProps) {
             />
             <button
               type="submit"
-              className="rounded-lg bg-amber px-4 py-2 text-sm font-semibold text-ink hover:brightness-95"
+              className="rounded-lg bg-amber px-4 py-2 text-sm font-bold text-ink hover:brightness-95"
             >
               {t('subscribe')}
             </button>
@@ -138,7 +118,8 @@ export default function Footer({ onNavigate }: FooterProps) {
           )}
         </form>
       </div>
-      <div className="mx-auto mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-ivory/15 px-4 pt-6 max-w-6xl text-xs text-ivory/60">
+
+      <div className="mx-auto mt-10 flex max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-ivory/15 px-4 pt-6 text-xs text-ivory/60">
         <p>© {new Date().getFullYear()} {SITE.name}. {SITE.tagline}.</p>
         <p>{SITE.url.replace(/^https?:\/\//, '')}</p>
       </div>

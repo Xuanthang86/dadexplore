@@ -1,203 +1,190 @@
 import { FormEvent, useState } from 'react'
 import { SITE } from '../config'
+import { createBooking } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import { sendLead, wa } from '../lib/share'
+import { wa } from '../lib/share'
 
 interface LegalPageProps {
   onBack: () => void
 }
 
-export function PrivacyPage({ onBack }: LegalPageProps) {
-  const { t, lang } = useI18n()
-  return (
-    <article className="mx-auto max-w-3xl px-4 py-14">
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-6 text-sm font-semibold text-teal hover:text-teal-dark"
-      >
-        ← {t('backHome')}
-      </button>
-      <h1 className="text-4xl font-bold text-teal-dark">{t('privacyPolicy')}</h1>
-      <p className="mt-2 text-sm text-ink/60">{t('legalUpdated')}: 2026-12-20</p>
+export type PolicyKind = 'privacy' | 'terms' | 'cancellation' | 'payment' | 'refund' | 'booking'
 
-      {lang === 'en' ? (
-        <div className="mt-8 space-y-6 text-sm leading-relaxed text-ink/90">
-          <section>
-            <h2 className="text-xl font-bold text-ink">1. Who we are</h2>
-            <p className="mt-2">
-              {SITE.name} (“DAD Explore”), founded by {SITE.founder} in {SITE.location}, operates private tours and vehicle transfers across {SITE.areaServed.join(', ')}. You can reach us at{' '}
-              <a className="font-medium text-teal underline" href={`mailto:${SITE.email}`}>{SITE.email}</a> or via WhatsApp.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">2. Information we collect</h2>
-            <p className="mt-2">
-              We only collect information you voluntarily send when inquiring about a trip, booking a private vehicle, or subscribing to our travel notes: name, email address, travel dates, group size, pickup area, vehicle preference, and itinerary notes.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">3. How we use your information</h2>
-            <p className="mt-2">
-              We use your details solely to prepare your quote, coordinate drivers or English-speaking guides, confirm tickets (such as Ba Na Hills cable car tickets), and send travel notes if you subscribed. We never sell or rent your personal information to third parties.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">4. Clean links &amp; tracking parameters</h2>
-            <p className="mt-2">
-              This website does not intentionally inject third-party advertising trackers into canonical URLs or share links, and automatically removes click-tracking parameters such as <code>fbclid</code>, <code>aem_*</code>, and <code>gclid</code> from the address bar when you load the page.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">5. Third-party services</h2>
-            <p className="mt-2">
-              When you choose to contact us via WhatsApp, email, or social channels (Facebook, Instagram, TikTok), those platforms handle data under their own privacy policies. If a booking webhook is enabled by the site administrator, form data is forwarded over HTTPS strictly to process your inquiry.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">6. Your choices</h2>
-            <p className="mt-2">
-              To update, export, or delete any inquiry details or unsubscribe from travel notes, email{' '}
-              <a className="font-medium text-teal underline" href={`mailto:${SITE.email}`}>{SITE.email}</a>.
-            </p>
-          </section>
-        </div>
-      ) : (
-        <div className="mt-8 space-y-6 text-sm leading-relaxed text-ink/90">
-          <section>
-            <h2 className="text-xl font-bold text-ink">1. Đơn vị vận hành</h2>
-            <p className="mt-2">
-              {SITE.name} (“DAD Explore”), sáng lập bởi {SITE.founder} tại {SITE.location}, cung cấp tour riêng và xe đưa đón (4–7–9–16 chỗ) tại {SITE.areaServed.join(', ')}. Liên hệ qua{' '}
-              <a className="font-medium text-teal underline" href={`mailto:${SITE.email}`}>{SITE.email}</a> hoặc WhatsApp.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">2. Thông tin thu thập</h2>
-            <p className="mt-2">
-              Chúng tôi chỉ tiếp nhận thông tin bạn chủ động gửi khi hỏi tour, đặt xe hoặc đăng ký bản tin: họ tên, email, ngày khởi hành, số lượng khách, điểm đón, loại xe và ghi chú lịch trình.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">3. Mục đích sử dụng</h2>
-            <p className="mt-2">
-              Thông tin chỉ được dùng để báo giá, sắp xếp tài xế hoặc hướng dẫn viên tiếng Anh, đặt vé tham quan (như cáp treo Bà Nà Hills) và gửi bản tin du lịch nếu bạn đã đăng ký. Chúng tôi không bán hay cho thuê dữ liệu cá nhân cho bên thứ ba.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">4. Link sạch &amp; tham số theo dõi</h2>
-            <p className="mt-2">
-              Website không giữ lại các tham số theo dõi như <code>fbclid</code>, <code>aem_*</code> hay <code>gclid</code> trong thẻ canonical hoặc link chia sẻ, và tự động làm sạch thanh địa chỉ ngay khi tải trang.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">5. Dịch vụ bên thứ ba</h2>
-            <p className="mt-2">
-              Khi bạn liên hệ qua WhatsApp, email hoặc mạng xã hội (Facebook, Instagram, TikTok), dữ liệu được xử lý theo chính sách riêng của từng nền tảng đó. Nếu webhook đặt tour được cấu hình, dữ liệu biểu mẫu chỉ được gửi qua HTTPS để xử lý yêu cầu của bạn.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">6. Quyền của bạn</h2>
-            <p className="mt-2">
-              Bạn có thể yêu cầu chỉnh sửa, xóa thông tin đặt tour hoặc hủy đăng ký bản tin bất kỳ lúc nào qua email{' '}
-              <a className="font-medium text-teal underline" href={`mailto:${SITE.email}`}>{SITE.email}</a>.
-            </p>
-          </section>
-        </div>
-      )}
-    </article>
-  )
+const POLICY_CONTENT: Record<
+  PolicyKind,
+  {
+    titleEn: string
+    titleVi: string
+    sectionsEn: { heading: string; body: string }[]
+    sectionsVi: { heading: string; body: string }[]
+  }
+> = {
+  privacy: {
+    titleEn: 'Privacy Policy',
+    titleVi: 'Chính sách bảo mật',
+    sectionsEn: [
+      {
+        heading: '1. Who we are',
+        body: `${SITE.name} (“DAD Explore”), founded by ${SITE.founder} in ${SITE.location}, provides private tours, airport transfers, and car services across ${SITE.areaServed.join(', ')}.`,
+      },
+      {
+        heading: '2. Information we collect',
+        body: 'We collect only details you voluntarily submit when requesting a tour quote, booking a car, or joining our travel notes: name, email, phone/WhatsApp, country, travel date, flight details (for airport transfers), pickup address, and itinerary notes.',
+      },
+      {
+        heading: '3. Clean links & tracking parameters',
+        body: 'We remove click-tracking parameters such as fbclid, aem_*, gclid, and utm_* from canonical links and shared URLs. Optional analytics (Google Analytics / Meta Pixel) load only when real IDs are configured by the owner and with visitor consent.',
+      },
+      {
+        heading: '4. Your rights',
+        body: `Request correction, export, or deletion of your inquiry data or newsletter subscription anytime by emailing ${SITE.email}.`,
+      },
+    ],
+    sectionsVi: [
+      {
+        heading: '1. Đơn vị vận hành',
+        body: `${SITE.name} (“DAD Explore”), sáng lập bởi ${SITE.founder} tại ${SITE.location}, cung cấp tour riêng, đón tiễn sân bay và xe du lịch tại ${SITE.areaServed.join(', ')}.`,
+      },
+      {
+        heading: '2. Thông tin thu thập',
+        body: 'Chúng tôi chỉ thu thập thông tin bạn chủ động gửi khi hỏi tour, đặt xe hoặc đăng ký bản tin: họ tên, email, số điện thoại/WhatsApp, quốc gia, ngày đi, thông tin chuyến bay (nếu đón sân bay), điểm đón và ghi chú.',
+      },
+      {
+        heading: '3. Link sạch & theo dõi',
+        body: 'Website tự động loại bỏ tham số theo dõi như fbclid, aem_*, gclid, utm_* khỏi thẻ canonical và liên kết chia sẻ. Công cụ thống kê (GA4 / Meta Pixel) chỉ kích hoạt khi có mã thật và có sự đồng ý của khách.',
+      },
+      {
+        heading: '4. Quyền của bạn',
+        body: `Liên hệ ${SITE.email} bất kỳ lúc nào để yêu cầu chỉnh sửa, xuất hoặc xóa thông tin đặt dịch vụ hay hủy nhận bản tin.`,
+      },
+    ],
+  },
+  terms: {
+    titleEn: 'Terms & Conditions',
+    titleVi: 'Điều khoản & Điều kiện',
+    sectionsEn: [
+      {
+        heading: '1. Starting prices & Contact quotes',
+        body: 'Some services show transparent starting prices (with original & discounted rates when active). Others are marked "Contact" with no preset numeric price. Final confirmed totals are agreed in writing before service begins.',
+      },
+      {
+        heading: '2. Confirmations',
+        body: 'A booking inquiry becomes a confirmed reservation once both parties confirm the itinerary, pickup details, vehicle size, and total price.',
+      },
+      {
+        heading: '3. Safety & travel insurance',
+        body: 'Guests are advised to carry personal travel insurance covering medical and trip changes. Itineraries may be adjusted during severe weather or official advisories for passenger safety.',
+      },
+    ],
+    sectionsVi: [
+      {
+        heading: '1. Giá khởi điểm & Báo giá liên hệ',
+        body: 'Một số dịch vụ hiển thị giá khởi điểm minh bạch (có thể kèm giá gốc và giá giảm). Các dịch vụ khác hiển thị "Liên hệ" khi phụ thuộc vào cung đường/yêu cầu riêng. Chi phí chốt luôn được xác nhận bằng văn bản trước khi khởi hành.',
+      },
+      {
+        heading: '2. Xác nhận dịch vụ',
+        body: 'Yêu cầu đặt dịch vụ chỉ trở thành booking chính thức sau khi hai bên thống nhất lịch trình, điểm đón, loại xe và tổng chi phí.',
+      },
+      {
+        heading: '3. An toàn & bảo hiểm',
+        body: 'Du khách nên chủ động trang bị bảo hiểm du lịch cá nhân. Lịch trình có thể được điều chỉnh linh hoạt trong trường hợp thời tiết xấu để đảm bảo an toàn.',
+      },
+    ],
+  },
+  cancellation: {
+    titleEn: 'Cancellation Policy',
+    titleVi: 'Chính sách hủy chuyến',
+    sectionsEn: [
+      {
+        heading: 'Schedule changes & cancellations',
+        body: 'Final cancellation windows are confirmed in your written quote before booking. As a general guideline for private cars, please notify us at least 24 hours prior to departure whenever possible. Issued third-party tickets (e.g., Sun World Ba Na Hills) follow the attraction operator’s rules.',
+      },
+    ],
+    sectionsVi: [
+      {
+        heading: 'Thay đổi & hủy lịch',
+        body: 'Thời hạn hủy miễn phí cụ thể sẽ được xác nhận rõ trong báo giá bằng văn bản trước khi chốt. Với xe riêng, vui lòng thông báo trước ít nhất 24 giờ khi có thay đổi. Các vé đã xuất trước (như Sun World Bà Nà Hills) tuân theo quy định của khu du lịch.',
+      },
+    ],
+  },
+  payment: {
+    titleEn: 'Payment Policy',
+    titleVi: 'Chính sách thanh toán',
+    sectionsEn: [
+      {
+        heading: 'Flexible confirmation — pending owner policy details',
+        body: 'We do not automatically charge cards through this website. Accepted payment methods (cash, bank transfer, etc.), USD/VND conversion rate, and any required deposit for prepaid tickets or peak-season vehicles are confirmed directly in your written quotation.',
+      },
+    ],
+    sectionsVi: [
+      {
+        heading: 'Xác nhận linh hoạt theo từng báo giá',
+        body: 'Website không tự động trừ thẻ trực tuyến. Phương thức thanh toán (tiền mặt, chuyển khoản...), tỷ giá USD/VND và khoản đặt cọc (nếu cần mua trước vé tham quan hoặc xe mùa cao điểm) sẽ được xác nhận rõ trong báo giá.',
+      },
+    ],
+  },
+  refund: {
+    titleEn: 'Refund Policy',
+    titleVi: 'Chính sách hoàn tiền',
+    sectionsEn: [
+      {
+        heading: 'Refund review',
+        body: 'Eligibility for refunds on deposits or prepaid packages depends on the written terms confirmed for your specific booking and whether third-party tickets have already been issued. Reach us on WhatsApp or email so Hoang Ngo’s team can review any disruption fairly.',
+      },
+    ],
+    sectionsVi: [
+      {
+        heading: 'Xem xét hoàn tiền',
+        body: 'Điều kiện hoàn tiền cho khoản đặt cọc hoặc gói trả trước phụ thuộc vào thỏa thuận bằng văn bản của từng booking và tình trạng xuất vé bên thứ ba. Vui lòng liên hệ trực tiếp qua WhatsApp hoặc email để đội ngũ hỗ trợ xử lý công bằng.',
+      },
+    ],
+  },
+  booking: {
+    titleEn: 'Booking Policy',
+    titleVi: 'Chính sách đặt dịch vụ',
+    sectionsEn: [
+      {
+        heading: 'How booking works',
+        body: 'Submitting our booking form creates an inquiry reference (and stores it in Cloudflare D1 once connected). Nothing is billed until our team reviews vehicle availability, confirms pickup timing, and sends your final quotation.',
+      },
+    ],
+    sectionsVi: [
+      {
+        heading: 'Quy trình đặt dịch vụ',
+        body: 'Khi gửi biểu mẫu đặt tour, hệ thống tạo mã tham chiếu yêu cầu (và lưu vào Cloudflare D1 khi đã kết nối). Chúng tôi không thu phí trước khi kiểm tra xe trống, thống nhất giờ đón và gửi báo giá chốt.',
+      },
+    ],
+  },
 }
 
-export function TermsPage({ onBack }: LegalPageProps) {
+export function PolicyPage({ kind, onBack }: { kind: PolicyKind; onBack: () => void }) {
   const { t, lang } = useI18n()
+  const doc = POLICY_CONTENT[kind]
+  const sections = lang === 'vi' ? doc.sectionsVi : doc.sectionsEn
+
   return (
     <article className="mx-auto max-w-3xl px-4 py-14">
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-6 text-sm font-semibold text-teal hover:text-teal-dark"
-      >
+      <button type="button" onClick={onBack} className="mb-6 text-sm font-semibold text-teal hover:text-teal-dark">
         ← {t('backHome')}
       </button>
-      <h1 className="text-4xl font-bold text-teal-dark">{t('termsConditions')}</h1>
-      <p className="mt-2 text-sm text-ink/60">{t('legalUpdated')}: 2026-12-20</p>
-
-      {lang === 'en' ? (
-        <div className="mt-8 space-y-6 text-sm leading-relaxed text-ink/90">
-          <section>
-            <h2 className="text-xl font-bold text-ink">1. Starting prices &amp; quotes</h2>
-            <p className="mt-2">
-              All rates displayed on the website (such as City Tours from $20/pax, Ba Na Hills ticket included from $50/pax, Da Nang – Hue from $30/pax, and Hoi An from $20/pax) are transparent starting prices per guest. Final confirmed pricing depends on group size, vehicle type (4, 7, 9, or 16 seats), travel date, pickup location, and optional tickets or guides.
-            </p>
+      <h1 className="text-4xl font-bold text-teal-dark">{lang === 'vi' ? doc.titleVi : doc.titleEn}</h1>
+      <p className="mt-2 text-xs text-ink/60">{t('legalUpdated')}: 2026-12-20</p>
+      <div className="mt-8 space-y-6 text-sm leading-relaxed text-ink/90">
+        {sections.map(s => (
+          <section key={s.heading}>
+            <h2 className="text-xl font-bold text-ink">{s.heading}</h2>
+            <p className="mt-2">{s.body}</p>
           </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">2. Booking confirmation</h2>
-            <p className="mt-2">
-              Submitting the trip builder form or messaging via WhatsApp is an inquiry. A booking is confirmed once both sides agree on the final itinerary, pickup time, total price, and any deposit needed for prepaid tickets (e.g., Sun World Ba Na Hills).
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">3. Changes &amp; cancellations</h2>
-            <p className="mt-2">
-              Because every trip is private, schedule adjustments for weather, flights, or personal pace are handled flexibly whenever possible. Please notify us at least 24 hours before departure for route changes or cancellations. Non-refundable third-party tickets already issued follow the attraction operator’s policy.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">4. Safety &amp; local conditions</h2>
-            <p className="mt-2">
-              Routes such as Hai Van Pass, Ba Na Hills cable cars, and Cam Thanh boat rides may be adjusted during severe weather or official advisories for guest safety. Guests are encouraged to maintain personal travel insurance covering medical and trip interruptions.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">5. Contact</h2>
-            <p className="mt-2">
-              Questions about these terms can be directed to{' '}
-              <a className="font-medium text-teal underline" href={`mailto:${SITE.email}`}>{SITE.email}</a> or via WhatsApp.
-            </p>
-          </section>
-        </div>
-      ) : (
-        <div className="mt-8 space-y-6 text-sm leading-relaxed text-ink/90">
-          <section>
-            <h2 className="text-xl font-bold text-ink">1. Giá khởi điểm &amp; báo giá</h2>
-            <p className="mt-2">
-              Mức giá hiển thị trên website (City Tours từ $20/khách, Bà Nà Hills gồm vé từ $50/khách, Đà Nẵng – Huế từ $30/khách, Hội An từ $20/khách) là giá khởi điểm minh bạch. Báo giá chốt phụ thuộc vào số lượng khách, loại xe (4, 7, 9 hoặc 16 chỗ), ngày đi, điểm đón và các vé/HDV tùy chọn.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">2. Xác nhận đặt tour</h2>
-            <p className="mt-2">
-              Việc gửi biểu mẫu thiết kế tour hoặc nhắn tin WhatsApp là yêu cầu tư vấn. Đặt dịch vụ được xác nhận sau khi hai bên thống nhất lịch trình, giờ đón, tổng chi phí và khoản đặt cọc (nếu cần mua trước vé Sun World Ba Na Hills hoặc dịch vụ bên thứ ba).
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">3. Thay đổi &amp; hủy chuyến</h2>
-            <p className="mt-2">
-              Vì là tour xe riêng, chúng tôi hỗ trợ linh hoạt điều chỉnh giờ giấc khi chuyến bay trễ hoặc thay đổi thời tiết. Vui lòng thông báo trước ít nhất 24 giờ nếu cần đổi lịch hoặc hủy. Các vé tham quan đã xuất trước tuân theo chính sách hoàn/đổi của khu du lịch.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">4. An toàn &amp; điều kiện thời tiết</h2>
-            <p className="mt-2">
-              Cung đường đèo Hải Vân, cáp treo Bà Nà Hills hoặc thuyền thúng Cẩm Thanh có thể được điều chỉnh khi thời tiết xấu hoặc có khuyến cáo an toàn. Du khách nên chủ động trang bị bảo hiểm du lịch cá nhân.
-            </p>
-          </section>
-          <section>
-            <h2 className="text-xl font-bold text-ink">5. Liên hệ</h2>
-            <p className="mt-2">
-              Mọi thắc mắc về điều khoản xin gửi về{' '}
-              <a className="font-medium text-teal underline" href={`mailto:${SITE.email}`}>{SITE.email}</a> hoặc nhắn trực tiếp qua WhatsApp.
-            </p>
-          </section>
-        </div>
-      )}
+        ))}
+      </div>
     </article>
   )
 }
 
 export function ContactPage({ onBack }: LegalPageProps) {
-  const { t, lang } = useI18n()
+  const { t, lang, currency } = useI18n()
   const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
   const [status, setStatus] = useState('')
@@ -206,6 +193,7 @@ export function ContactPage({ onBack }: LegalPageProps) {
   const composed = [
     `Hi DAD Explore,`,
     `Name: ${name || '-'}`,
+    phone ? `Phone / WhatsApp: ${phone}` : '',
     email ? `Email: ${email}` : '',
     message ? `Message: ${message}` : '',
   ]
@@ -214,32 +202,54 @@ export function ContactPage({ onBack }: LegalPageProps) {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!SITE.webhook) {
-      setStatus(t('noWebhookHint'))
+    setSubmitting(true)
+    const res = await createBooking({
+      serviceType: 'custom',
+      tourName: 'General Contact Inquiry',
+      adults: 1,
+      children: 0,
+      vehicleType: SITE.fleet[0],
+      optionalServices: [],
+      customerName: name.trim(),
+      customerEmail: email.trim() || undefined,
+      customerPhone: phone.trim() || email.trim() || '-',
+      notes: message.trim(),
+      currency,
+      priceMode: 'contact',
+      lang,
+    })
+    setSubmitting(false)
+    if (res.ok && res.data) {
+      setStatus(
+        lang === 'vi'
+          ? `Đã lưu yêu cầu (${res.data.bookingCode}). Chúng tôi sẽ liên hệ sớm!`
+          : `Saved inquiry (${res.data.bookingCode}). Our team will reply soon!`
+      )
+      setName('')
+      setPhone('')
+      setEmail('')
+      setMessage('')
       return
     }
-    setSubmitting(true)
-    const ok = await sendLead({ type: 'contact', name, email, message })
-    setSubmitting(false)
-    setStatus(ok ? t('webhookSent') : t('webhookError'))
+    setStatus(
+      lang === 'vi'
+        ? 'API đặt tour chưa kết nối ở bản xem trước — hãy dùng nút WhatsApp hoặc Email bên cạnh để gửi trực tiếp.'
+        : 'API backend is not attached in this static preview — please use the WhatsApp or Email buttons below to reach us directly.'
+    )
   }
 
   const inputCls = 'mt-1 w-full rounded-lg border border-sand bg-white px-3 py-2 text-sm'
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-14">
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-6 text-sm font-semibold text-teal hover:text-teal-dark"
-      >
+      <button type="button" onClick={onBack} className="mb-6 text-sm font-semibold text-teal hover:text-teal-dark">
         ← {t('backHome')}
       </button>
 
       <h1 className="text-4xl font-bold text-teal-dark">{t('contact')}</h1>
       <p className="mt-3 max-w-2xl text-ink/80">
         {lang === 'vi'
-          ? 'Đội ngũ gia đình DAD Explore tại Đà Nẵng sẵn sàng tư vấn lịch trình và báo giá xe riêng (4–7–9–16 chỗ) trong ngày.'
+          ? 'Đội ngũ gia đình DAD Explore tại Đà Nẵng sẵn sàng tư vấn lịch trình và báo giá xe riêng (4–7–9–16 chỗ).'
           : 'Our family-run team in Da Nang replies quickly with honest starting prices and private itinerary advice.'}
       </p>
 
@@ -250,12 +260,7 @@ export function ContactPage({ onBack }: LegalPageProps) {
             <ul className="mt-3 space-y-2 text-sm">
               <li>
                 <span className="font-semibold">WhatsApp: </span>
-                <a
-                  className="text-teal underline"
-                  href={wa('Hi DAD Explore, I have a question about a tour.')}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
+                <a className="text-teal underline" href={wa('Hi DAD Explore, I have a question.')} target="_blank" rel="noopener noreferrer">
                   {SITE.whatsappDisplay}
                 </a>
               </li>
@@ -309,42 +314,34 @@ export function ContactPage({ onBack }: LegalPageProps) {
           <div className="mt-4 space-y-4">
             <label className="block text-sm font-medium">
               {t('yourName')}
-              <input
-                required
-                className={inputCls}
-                value={name}
-                placeholder={t('namePlaceholder')}
-                onChange={e => setName(e.target.value)}
-              />
+              <input required className={inputCls} value={name} placeholder={t('namePlaceholder')} onChange={e => setName(e.target.value)} />
+            </label>
+            <label className="block text-sm font-medium">
+              Phone / WhatsApp
+              <input className={inputCls} value={phone} placeholder="+84 ..." onChange={e => setPhone(e.target.value)} />
             </label>
             <label className="block text-sm font-medium">
               {t('contactEmail')}
-              <input
-                type="email"
-                className={inputCls}
-                value={email}
-                placeholder={t('emailPlaceholder')}
-                onChange={e => setEmail(e.target.value)}
-              />
+              <input type="email" className={inputCls} value={email} placeholder={t('emailPlaceholder')} onChange={e => setEmail(e.target.value)} />
             </label>
             <label className="block text-sm font-medium">
               {t('messageLabel')}
-              <textarea
-                required
-                rows={4}
-                className={inputCls}
-                value={message}
-                placeholder={t('messagePlaceholder')}
-                onChange={e => setMessage(e.target.value)}
-              />
+              <textarea required rows={4} className={inputCls} value={message} placeholder={t('messagePlaceholder')} onChange={e => setMessage(e.target.value)} />
             </label>
           </div>
-          <div className="mt-5 flex flex-wrap gap-3">
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="rounded-full bg-teal px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-dark disabled:opacity-60"
+            >
+              {submitting ? t('sending') : t('sendMessage')}
+            </button>
             <a
               href={wa(composed)}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-full bg-teal px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-dark"
+              className="rounded-full bg-amber px-5 py-2.5 text-sm font-bold text-ink hover:brightness-95"
             >
               {t('send')}
             </a>
@@ -354,21 +351,8 @@ export function ContactPage({ onBack }: LegalPageProps) {
             >
               {t('email')}
             </a>
-            {SITE.webhook && (
-              <button
-                type="submit"
-                disabled={submitting}
-                className="rounded-full bg-amber px-5 py-2.5 text-sm font-semibold text-ink hover:brightness-95 disabled:opacity-60"
-              >
-                {submitting ? t('sending') : t('sendMessage')}
-              </button>
-            )}
           </div>
-          {status && (
-            <p role="status" className="mt-3 text-sm text-ink/85">
-              {status}
-            </p>
-          )}
+          {status && <p role="status" className="mt-3 text-sm text-teal-dark">{status}</p>}
         </form>
       </div>
     </section>

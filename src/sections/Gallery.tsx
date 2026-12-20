@@ -1,0 +1,106 @@
+import { useEffect, useState } from 'react'
+import { GalleryItem, galleryItems } from '../data/destinations'
+import { useI18n } from '../lib/i18n'
+
+const REGIONS = ['All', 'Da Nang', 'Ba Na Hills', 'Hoi An', 'Hue', 'Fleet'] as const
+
+export default function Gallery() {
+  const { lang, t } = useI18n()
+  const [region, setRegion] = useState<(typeof REGIONS)[number]>('All')
+  const [active, setActive] = useState<GalleryItem | null>(null)
+
+  const items = region === 'All' ? galleryItems : galleryItems.filter(i => i.region === region)
+
+  useEffect(() => {
+    if (!active) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActive(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [active])
+
+  return (
+    <section id="gallery" className="bg-sand/50 py-16 md:py-20">
+      <div className="mx-auto max-w-6xl px-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
+              {lang === 'vi' ? 'Góc nhìn miền Trung' : 'Central Vietnam Highlights'}
+            </p>
+            <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">{t('gallery')}</h2>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {REGIONS.map(r => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setRegion(r)}
+                aria-pressed={region === r}
+                className={`rounded-full border px-3.5 py-1 text-xs font-semibold transition ${
+                  region === r
+                    ? 'border-teal bg-teal text-white'
+                    : 'border-sand bg-white text-ink hover:border-teal'
+                }`}
+              >
+                {r === 'All' ? t('all') : r}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {items.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActive(item)}
+              className="group relative overflow-hidden rounded-xl border border-sand bg-white text-left"
+            >
+              <img
+                src={item.src}
+                alt={lang === 'vi' ? item.altVi : item.altEn}
+                loading="lazy"
+                className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 to-transparent p-3 text-xs font-medium text-ivory">
+                {lang === 'vi' ? item.captionVi : item.captionEn}
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {active && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-ink/85 p-4"
+            onClick={() => setActive(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={lang === 'vi' ? active.captionVi : active.captionEn}
+          >
+            <div className="max-w-3xl overflow-hidden rounded-2xl bg-ivory shadow-2xl" onClick={e => e.stopPropagation()}>
+              <img
+                src={active.src}
+                alt={lang === 'vi' ? active.altVi : active.altEn}
+                className="max-h-[75vh] w-full object-contain bg-ink"
+              />
+              <div className="flex items-center justify-between gap-4 px-5 py-3">
+                <p className="text-sm font-semibold text-ink">
+                  {lang === 'vi' ? active.captionVi : active.captionEn}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActive(null)}
+                  className="rounded-full border border-sand px-3 py-1 text-xs font-semibold hover:border-teal"
+                >
+                  {t('close')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}

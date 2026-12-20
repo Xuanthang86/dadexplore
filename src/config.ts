@@ -8,11 +8,17 @@ export const SITE = {
   url: rawSiteUrl.replace(/\/+$/, ''),
   founder: 'Hoang Ngo',
   location: 'Da Nang, Vietnam',
+  airportCode: 'DAD',
   areaServed: ['Da Nang', 'Hoi An', 'Hue', 'Central Vietnam'],
   whatsapp: '84900000000', // International format without '+'
   whatsappDisplay: '+84 900 000 000',
   email: 'hello@dadexplore.com',
   webhook: ((import.meta.env.VITE_WEBHOOK_URL as string | undefined) || '').trim(),
+  apiBase: ((import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api').replace(/\/+$/, ''),
+  usdToVnd: Number(import.meta.env.VITE_USD_TO_VND) || 25000,
+  ga4Id: ((import.meta.env.VITE_GA4_ID as string | undefined) || '').trim(),
+  metaPixelId: ((import.meta.env.VITE_META_PIXEL_ID as string | undefined) || '').trim(),
+  gscVerification: ((import.meta.env.VITE_GSC_VERIFICATION as string | undefined) || '').trim(),
   hours: {
     en: 'Daily, 07:00 – 22:00 (GMT+7)',
     vi: 'Hằng ngày, 07:00 – 22:00 (GMT+7)',
