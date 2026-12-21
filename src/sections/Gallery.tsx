@@ -1,5 +1,6 @@
 import { PointerEvent, useEffect, useRef, useState } from 'react'
 import { GalleryItem, galleryItems } from '../data/destinations'
+import { DropdownIcon } from '../components/DropdownIcon'
 import { useI18n } from '../lib/i18n'
 
 const REGIONS = ['All', 'Da Nang', 'Ba Na Hills', 'Hoi An', 'Hue', 'Fleet'] as const
@@ -16,7 +17,7 @@ const REGION_LABELS_VI: Record<(typeof REGIONS)[number], string> = {
 const AUTO_SCROLL_PX_PER_SEC = 28
 const DRAG_THRESHOLD_PX = 6
 
-export default function Gallery() {
+export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
   const { lang, t } = useI18n()
   const [region, setRegion] = useState<(typeof REGIONS)[number]>('All')
   const [active, setActive] = useState<GalleryItem | null>(null)
@@ -151,7 +152,7 @@ export default function Gallery() {
             <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">{t('gallery')}</h2>
           </div>
 
-          <div className="flex w-full items-center gap-2.5 sm:w-auto">
+          <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
             <label htmlFor="gallery-region-select" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-teal-dark">
               {lang === 'vi' ? 'Khu vực:' : 'Region:'}
             </label>
@@ -168,15 +169,18 @@ export default function Gallery() {
                   </option>
                 ))}
               </select>
-              <svg
-                className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path d="M6 9l6 6 6-6H6z" />
-              </svg>
+              <DropdownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
             </div>
+            {onViewAll && (
+              <button
+                type="button"
+                onClick={onViewAll}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-teal/30 bg-white px-4 py-2 text-xs font-bold text-teal-dark shadow-sm transition hover:border-teal hover:bg-teal hover:text-white"
+              >
+                <span>{lang === 'vi' ? 'Xem tất cả' : 'View all'}</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            )}
           </div>
         </div>
 

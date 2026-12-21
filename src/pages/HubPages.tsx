@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { DropdownIcon } from '../components/DropdownIcon'
 import PriceDisplay from '../components/PriceDisplay'
 import { SITE } from '../config'
 import { DestinationRegion } from '../data/destinations'
@@ -139,14 +140,7 @@ export function ToursCatalogPage({
                 )
               })}
             </select>
-            <svg
-              className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M6 9l6 6 6-6H6z" />
-            </svg>
+            <DropdownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
           </div>
         </div>
         <input
@@ -791,14 +785,7 @@ export function FaqPage({ items, onBack, onNavigate, whatsappNumber }: FaqPagePr
                 )
               })}
             </select>
-            <svg
-              className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M6 9l6 6 6-6H6z" />
-            </svg>
+            <DropdownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
           </div>
         </div>
         <input

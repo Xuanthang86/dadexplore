@@ -1,5 +1,7 @@
 import { FormEvent, useState } from 'react'
 import { AutoTextarea } from './AutoTextarea'
+import { DateField } from '../DateField'
+import { SelectField } from '../DropdownIcon'
 import type { DestinationRegion } from '../../data/destinations'
 import { paymentTypeLabel, todayIsoLocal } from '../../lib/adminI18n'
 import {
@@ -1371,43 +1373,42 @@ export function OperationsTab({
       >
         <label className="text-sm font-semibold text-ink">
           {vi ? 'Đơn đặt chỗ (Booking) *' : 'Booking *'}
-          <select className={fieldCls} value={dispatchForm.bookingId} onChange={e => setDispatchForm({ ...dispatchForm, bookingId: e.target.value })}>
+          <SelectField className={fieldCls} value={dispatchForm.bookingId} onChange={e => setDispatchForm({ ...dispatchForm, bookingId: e.target.value })}>
             <option value="">{vi ? 'Chọn đơn đặt chỗ' : 'Select booking'}</option>
             {bookings.map(b => (
               <option key={b.id} value={b.id}>{b.bookingCode} - {b.customerName}</option>
             ))}
-          </select>
+          </SelectField>
         </label>
         <label className="text-sm font-semibold text-ink">
           {vi ? 'Ngày chạy *' : 'Service date *'}
-          <input
-            type="date"
+          <DateField
             min={minDate}
             className={fieldCls}
             value={dispatchForm.serviceDate}
-            onChange={e => setDispatchForm({ ...dispatchForm, serviceDate: e.target.value })}
+            onChange={v => setDispatchForm({ ...dispatchForm, serviceDate: v })}
           />
         </label>
         <label className="text-sm font-semibold text-ink">
           {vi ? 'Xe (biển số)' : 'Vehicle (plate)'}
-          <select className={fieldCls} value={dispatchForm.fleetUnitId} onChange={e => setDispatchForm({ ...dispatchForm, fleetUnitId: e.target.value })}>
+          <SelectField className={fieldCls} value={dispatchForm.fleetUnitId} onChange={e => setDispatchForm({ ...dispatchForm, fleetUnitId: e.target.value })}>
             <option value="">{vi ? 'Chưa chọn xe' : 'Not assigned'}</option>
             {fleetUnits.map(u => <option key={u.id} value={u.id}>{u.plateNumber} ({u.model})</option>)}
-          </select>
+          </SelectField>
         </label>
         <label className="text-sm font-semibold text-ink">
           {vi ? 'Tài xế' : 'Driver'}
-          <select className={fieldCls} value={dispatchForm.driverId} onChange={e => setDispatchForm({ ...dispatchForm, driverId: e.target.value })}>
+          <SelectField className={fieldCls} value={dispatchForm.driverId} onChange={e => setDispatchForm({ ...dispatchForm, driverId: e.target.value })}>
             <option value="">{vi ? 'Chưa chọn tài xế' : 'Not assigned'}</option>
             {drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
+          </SelectField>
         </label>
         <label className="text-sm font-semibold text-ink">
           {vi ? 'Hướng dẫn viên' : 'Tour guide'}
-          <select className={fieldCls} value={dispatchForm.guideId} onChange={e => setDispatchForm({ ...dispatchForm, guideId: e.target.value })}>
+          <SelectField className={fieldCls} value={dispatchForm.guideId} onChange={e => setDispatchForm({ ...dispatchForm, guideId: e.target.value })}>
             <option value="">{vi ? 'Không cần HDV' : 'None required'}</option>
             {guides.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-          </select>
+          </SelectField>
         </label>
         <div className="flex items-end">
           <button type="submit" className={`${btnPrimary} w-full`}>
@@ -1644,17 +1645,17 @@ export function FinanceTab({
               onReload()
             }}
           >
-            <select className={`${fieldCls} mt-0 sm:col-span-2`} value={payForm.bookingId} onChange={e => setPayForm({ ...payForm, bookingId: e.target.value })}>
+            <SelectField wrapperClassName="sm:col-span-2" className={`${fieldCls} mt-0`} value={payForm.bookingId} onChange={e => setPayForm({ ...payForm, bookingId: e.target.value })}>
               <option value="">{vi ? 'Chọn đơn đặt chỗ' : 'Select booking'}</option>
               {bookings.map(b => <option key={b.id} value={b.id}>{b.bookingCode} - {b.customerName}</option>)}
-            </select>
+            </SelectField>
             <input type="number" step="0.01" min={0} placeholder={vi ? 'Số tiền USD' : 'Amount (USD)'} className={`${fieldCls} mt-0`} value={payForm.amountUsd || ''} onChange={e => setPayForm({ ...payForm, amountUsd: Number(e.target.value) || 0 })} />
-            <select className={`${fieldCls} mt-0`} value={payForm.paymentType} onChange={e => setPayForm({ ...payForm, paymentType: e.target.value as PaymentRecord['paymentType'] })}>
+            <SelectField className={`${fieldCls} mt-0`} value={payForm.paymentType} onChange={e => setPayForm({ ...payForm, paymentType: e.target.value as PaymentRecord['paymentType'] })}>
               <option value="deposit">{vi ? 'Đặt cọc' : 'Deposit'}</option>
               <option value="final">{vi ? 'Thanh toán cuối' : 'Final payment'}</option>
               <option value="installment">{vi ? 'Trả từng phần' : 'Installment'}</option>
               <option value="refund">{vi ? 'Hoàn tiền' : 'Refund'}</option>
-            </select>
+            </SelectField>
             <button type="submit" className={`${btnPrimary} sm:col-span-2`}>
               {vi ? 'Lưu khoản thu / hoàn tiền' : 'Save payment'}
             </button>
@@ -1696,7 +1697,7 @@ export function FinanceTab({
           >
             <input required placeholder={vi ? 'Mô tả chi phí' : 'Expense description'} className={`${fieldCls} mt-0 sm:col-span-2`} value={expForm.description} onChange={e => setExpForm({ ...expForm, description: e.target.value })} />
             <input type="number" step="0.01" min={0} placeholder={vi ? 'Số tiền USD' : 'Amount (USD)'} className={`${fieldCls} mt-0`} value={expForm.amountUsd || ''} onChange={e => setExpForm({ ...expForm, amountUsd: Number(e.target.value) || 0 })} />
-            <input type="date" className={`${fieldCls} mt-0`} value={expForm.incurredDate} onChange={e => setExpForm({ ...expForm, incurredDate: e.target.value })} />
+            <DateField className={`${fieldCls} mt-0`} value={expForm.incurredDate} onChange={v => setExpForm({ ...expForm, incurredDate: v })} />
             <button type="submit" className={`${btnAmber} sm:col-span-2`}>
               {vi ? 'Lưu chi phí' : 'Save expense'}
             </button>
@@ -1808,12 +1809,12 @@ export function CustomerDetailPanel({
               flash(vi ? 'Đã lưu ghi chú chăm sóc.' : 'Note saved.')
             }}
           >
-            <select className={fieldCls} value={channel} onChange={e => setChannel(e.target.value as CustomerInteraction['channel'])}>
+            <SelectField className={fieldCls} value={channel} onChange={e => setChannel(e.target.value as CustomerInteraction['channel'])}>
               <option value="whatsapp">WhatsApp</option>
               <option value="phone">{vi ? 'Điện thoại' : 'Phone'}</option>
               <option value="email">Email</option>
               <option value="note">{vi ? 'Ghi chú nội bộ' : 'Internal note'}</option>
-            </select>
+            </SelectField>
             <textarea
               rows={2}
               className={fieldCls}
@@ -1840,12 +1841,12 @@ export function CustomerDetailPanel({
             {vi ? 'Gộp hồ sơ trùng lặp' : 'Merge duplicate profile'}
           </h4>
           <div className="mt-2.5 flex gap-2">
-            <select className={`${fieldCls} mt-0 flex-1`} value={dupId} onChange={e => setDupId(e.target.value)}>
+            <SelectField wrapperClassName="flex-1" className={`${fieldCls} mt-0`} value={dupId} onChange={e => setDupId(e.target.value)}>
               <option value="">{vi ? 'Chọn hồ sơ trùng để gộp' : 'Select duplicate profile'}</option>
               {allCustomers.filter(c => c.id !== customer.id).map(c => (
                 <option key={c.id} value={c.id}>{c.name} ({c.phone})</option>
               ))}
-            </select>
+            </SelectField>
             <button
               type="button"
               disabled={!dupId}

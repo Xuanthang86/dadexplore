@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { categories, Category, categoryLabelsVi } from '../data/tours'
 import { LANGUAGE_CONFIG, SUPPORTED_LANGUAGES, useI18n } from '../lib/i18n'
 import { wa } from '../lib/share'
+import { DropdownIcon } from './DropdownIcon'
 
 export type AppRoute = string
 
@@ -14,7 +15,7 @@ interface HeaderProps {
 }
 
 export default function Header({ route, onNavigate, onPick, whatsappNumber, logoUrl }: HeaderProps) {
-  const { t, lang, setLang, currency } = useI18n()
+  const { t, lang, setLang } = useI18n()
   const [open, setOpen] = useState(false)
   const link =
     'px-3.5 py-2 rounded-lg text-[15px] font-semibold text-teal-dark tracking-[-0.01em] transition-all hover:bg-teal/10 hover:text-teal whitespace-nowrap'
@@ -52,7 +53,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
             e.preventDefault()
             onNavigate('/', '#top')
           }}
-          className="ml-1 flex shrink-0 items-center gap-2 transition-opacity hover:opacity-90 sm:ml-3 lg:ml-5"
+          className="ml-2 flex shrink-0 items-center gap-2 transition-opacity hover:opacity-90 sm:ml-6 lg:ml-20 xl:ml-36 2xl:ml-40"
           aria-label="DAD Explore"
         >
           <img
@@ -78,9 +79,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
               }}
             >
               {t('tours')}
-              <svg className="h-4 w-4 shrink-0 opacity-90 transition-transform duration-150 group-focus-within:rotate-180 group-hover:rotate-180" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M6 9l6 6 6-6H6z" />
-              </svg>
+              <DropdownIcon className="h-4 w-4 opacity-90 transition-transform duration-150 group-focus-within:rotate-180 group-hover:rotate-180" />
             </a>
             <div className="invisible absolute left-0 top-full w-56 rounded-xl border border-sand bg-white p-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
               <button
@@ -124,9 +123,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
               aria-haspopup="menu"
             >
               {lang === 'vi' ? 'Khám phá' : 'Explore'}
-              <svg className="h-4 w-4 shrink-0 opacity-90 transition-transform duration-150 group-focus-within:rotate-180 group-hover:rotate-180" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M6 9l6 6 6-6H6z" />
-              </svg>
+              <DropdownIcon className="h-4 w-4 opacity-90 transition-transform duration-150 group-focus-within:rotate-180 group-hover:rotate-180" />
             </button>
             <div className="invisible absolute left-0 top-full w-52 rounded-xl border border-sand bg-white p-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
               <a href="/#regions" onClick={e => { e.preventDefault(); goSection('#regions') }} className={dropdownItem}>
@@ -155,9 +152,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
               aria-haspopup="menu"
             >
               {lang === 'vi' ? 'Thông tin' : 'Info'}
-              <svg className="h-4 w-4 shrink-0 opacity-90 transition-transform duration-150 group-focus-within:rotate-180 group-hover:rotate-180" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M6 9l6 6 6-6H6z" />
-              </svg>
+              <DropdownIcon className="h-4 w-4 opacity-90 transition-transform duration-150 group-focus-within:rotate-180 group-hover:rotate-180" />
             </button>
             <div className="invisible absolute left-0 top-full w-52 rounded-xl border border-sand bg-white p-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
               <a
@@ -197,26 +192,22 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
           <label className="sr-only" htmlFor="lang-select">
             {lang === 'vi' ? 'Chọn ngôn ngữ' : 'Select language'}
           </label>
-          <select
-            id="lang-select"
-            value={lang}
-            onChange={e => setLang(e.target.value as keyof typeof LANGUAGE_CONFIG)}
-            className="rounded-lg border border-sand bg-white px-2.5 py-1.5 text-xs font-bold text-ink hover:border-teal focus:border-teal focus:outline-none"
-            aria-label={lang === 'vi' ? 'Chọn ngôn ngữ' : 'Select language'}
-          >
-            {SUPPORTED_LANGUAGES.map(l => (
-              <option key={l.code} value={l.code}>
-                {l.label}
-              </option>
-            ))}
-          </select>
-
-          <span
-            className="inline-flex items-center rounded-lg border border-teal/20 bg-sand/70 px-2 py-1.5 text-xs font-bold text-teal-dark"
-            title={lang === 'vi' ? 'Loại tiền tệ tự động thay đổi theo ngôn ngữ' : 'Currency auto-synced with language'}
-          >
-            {currency}
-          </span>
+          <div className="relative">
+            <select
+              id="lang-select"
+              value={lang}
+              onChange={e => setLang(e.target.value as keyof typeof LANGUAGE_CONFIG)}
+              className="appearance-none rounded-lg border border-sand bg-white py-1.5 pl-2.5 pr-7 text-xs font-bold text-ink hover:border-teal focus:border-teal focus:outline-none"
+              aria-label={lang === 'vi' ? 'Chọn ngôn ngữ' : 'Select language'}
+            >
+              {SUPPORTED_LANGUAGES.map(l => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+            <DropdownIcon className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-teal-dark" />
+          </div>
 
           <a
             href={lang === 'vi' ? '/dang-nhap' : '/login'}

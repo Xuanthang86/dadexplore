@@ -5,6 +5,7 @@ import { ContactPage, PolicyKind, PolicyPage } from './components/LegalPages'
 import { SITE } from './config'
 import { DestinationRegion, destinations as defaultDestinations } from './data/destinations'
 import { faqs as defaultFaqs, FaqItem } from './data/faqs'
+import { getResolvedPolicy } from './data/policies'
 import { defaultGuides } from './data/guides'
 import { Review, reviews as defaultReviews } from './data/reviews'
 import { Category, getLocalizedStops, Tour, tours as defaultTours } from './data/tours'
@@ -19,6 +20,7 @@ import LoginModal from './components/LoginModal'
 import { canonicalUrl, cleanUrl, wa } from './lib/share'
 import type { AdminUser, BlogPost, PressMediaItem } from './lib/types'
 import { AboutPage, FaqPage, PrivateCarsPage, ToursCatalogPage } from './pages/HubPages'
+import { GalleryPage, ReviewsPage } from './pages/ShowcasePages'
 import TourDetailPage from './pages/TourDetailPage'
 import About from './sections/About'
 import Builder, { BookingSelection } from './sections/Builder'
@@ -308,23 +310,21 @@ export default function App() {
       if (post) {
         description = lang === 'vi' ? post.excerptVi || post.excerptEn : post.excerptEn
       }
+    } else if (path === '/gallery' || path === '/thu-vien-anh') {
+      title = lang === 'vi' ? 'Thư viện ảnh | DAD Explore' : 'Photo Gallery | DAD Explore'
+    } else if (path === '/reviews' || path === '/reviews/photos' || path === '/reviews/text' || path === '/danh-gia') {
+      title = lang === 'vi' ? 'Nhận xét & Hình ảnh khách hàng | DAD Explore' : 'Guest Reviews & Photos | DAD Explore'
     } else if (path === '/admin') {
       title = lang === 'vi' ? 'Quản trị CMS & CRM | DAD Explore' : 'Admin CMS & CRM | DAD Explore'
     } else if (path === '/login' || path === '/dang-nhap') {
       title = lang === 'vi' ? 'Đăng nhập Quản trị | DAD Explore' : 'Admin Login | DAD Explore'
     } else if (POLICY_ROUTES[path]) {
-      const policyTitlesVi: Record<PolicyKind, string> = {
-        privacy: 'Chính sách bảo mật',
-        terms: 'Điều khoản & Điều kiện',
-        cancellation: 'Chính sách hủy chuyến',
-        payment: 'Chính sách thanh toán',
-        refund: 'Chính sách hoàn tiền',
-        booking: 'Chính sách đặt dịch vụ',
-      }
+      const resolved = getResolvedPolicy(POLICY_ROUTES[path], liveSettings)
       title =
         lang === 'vi'
-          ? `${policyTitlesVi[POLICY_ROUTES[path]]} | DAD Explore`
-          : `${POLICY_ROUTES[path].toUpperCase()} Policy | DAD Explore Travel and Tours`
+          ? `${resolved.titleVi} | DAD Explore`
+          : `${resolved.titleEn} | DAD Explore Travel and Tours`
+      description = lang === 'vi' ? resolved.summaryVi : resolved.summaryEn
     }
 
     document.title = title
@@ -363,6 +363,12 @@ export default function App() {
     liveSettings.default_seo_description,
     liveSettings.default_seo_description_vi,
     liveSettings.logo_url,
+    liveSettings.policy_booking_json,
+    liveSettings.policy_payment_json,
+    liveSettings.policy_cancellation_json,
+    liveSettings.policy_refund_json,
+    liveSettings.policy_terms_json,
+    liveSettings.policy_privacy_json,
   ])
 
   // Rich Schema.org JSON-LD: TouristTrip, BreadcrumbList, FAQPage
@@ -615,6 +621,16 @@ export default function App() {
             onNavigate={navigate}
             settings={liveSettings}
           />
+        ) : path === '/gallery' || path === '/thu-vien-anh' ? (
+          <GalleryPage onBack={() => navigate('/')} />
+        ) : path === '/reviews' || path === '/reviews/photos' || path === '/reviews/text' || path === '/danh-gia' ? (
+          <ReviewsPage
+            reviews={liveReviews}
+            initialTab={
+              path === '/reviews/photos' ? 'photos' : path === '/reviews/text' ? 'text' : 'all'
+            }
+            onBack={() => navigate('/')}
+          />
         ) : path === '/contact' ? (
           <ContactPage onBack={() => navigate('/')} onNavigate={navigate} settings={liveSettings} />
         ) : (
@@ -644,8 +660,17 @@ export default function App() {
             <Reviews
               reviews={liveReviews}
               subscribersLabel={liveSettings.subscribers_label}
+              onViewAll={tab =>
+                navigate(
+                  tab === 'photos'
+                    ? '/reviews/photos'
+                    : tab === 'text'
+                      ? '/reviews/text'
+                      : '/reviews'
+                )
+              }
             />
-            <Gallery />
+            <Gallery onViewAll={() => navigate('/gallery')} />
             <PressMedia items={remotePressMedia} settings={liveSettings} />
             <Builder
               tours={tours}

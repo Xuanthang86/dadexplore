@@ -57,8 +57,6 @@ export default function CentralRegions({ onOpenTourSlug, destinations }: Central
     return () => window.clearInterval(timer)
   }, [list.length, paused, rotateNow])
 
-  const canRotate = list.length > VISIBLE_COUNT
-
   return (
     <section
       id="regions"
@@ -66,33 +64,18 @@ export default function CentralRegions({ onOpenTourSlug, destinations }: Central
       onMouseLeave={() => setPaused(false)}
       className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 md:py-12 lg:px-8"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
-            {lang === 'vi' ? 'Điểm đến cốt lõi' : 'Explore Central Vietnam'}
-          </p>
-          <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">
-            {lang === 'vi' ? 'Miền Trung Việt Nam' : 'Central Regions of Vietnam'}
-          </h2>
-          <p className="mt-2 text-justify text-sm leading-relaxed text-ink/75">
-            {lang === 'vi'
-              ? 'Các vùng di sản, biển xanh và cung đường đèo đặc sắc - dễ dàng kết nối linh hoạt trong 1 đến 5 ngày.'
-              : 'Heritage hubs, coastlines, and scenic mountain passes - effortlessly linked across one to five private travel days.'}
-          </p>
-        </div>
-
-        {canRotate && (
-          <button
-            type="button"
-            onClick={rotateNow}
-            className="inline-flex items-center gap-2 rounded-full border border-teal/30 bg-white px-4 py-2 text-sm font-semibold text-teal-dark shadow-sm transition hover:border-teal hover:bg-teal hover:text-white"
-          >
-            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 0019.07 9.93M18.36 5.64A9 9 0 004.93 14.07" />
-            </svg>
-            <span>{lang === 'vi' ? 'Đổi gợi ý khác' : 'Show other highlights'}</span>
-          </button>
-        )}
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
+          {lang === 'vi' ? 'Điểm đến cốt lõi' : 'Explore Central Vietnam'}
+        </p>
+        <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">
+          {lang === 'vi' ? 'Miền Trung Việt Nam' : 'Central Regions of Vietnam'}
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink/75 md:text-[15px]">
+          {lang === 'vi'
+            ? 'Các vùng di sản, biển xanh và cung đường đèo đặc sắc - dễ dàng kết nối linh hoạt trong 1 đến 5 ngày.'
+            : 'Heritage hubs, coastlines, and scenic mountain passes - effortlessly linked across one to five private travel days.'}
+        </p>
       </div>
 
       <div

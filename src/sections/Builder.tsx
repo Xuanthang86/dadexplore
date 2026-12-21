@@ -1,4 +1,6 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { DateField } from '../components/DateField'
+import { DropdownIcon, SelectField } from '../components/DropdownIcon'
 import PriceDisplay from '../components/PriceDisplay'
 import { ComboboxOption, SearchableCombobox } from '../components/SearchableCombobox'
 import { SITE } from '../config'
@@ -500,14 +502,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                 </option>
               ))}
             </select>
-            <svg
-              className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M6 9l6 6 6-6H6z" />
-            </svg>
+            <DropdownIcon className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
           </div>
         </div>
 
@@ -517,7 +512,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
               {serviceType === 'tour' && (
                 <label className="text-sm font-semibold text-ink sm:col-span-2">
                   {lang === 'vi' ? 'Chọn tour' : 'Select tour'}
-                  <select
+                  <SelectField
                     className={input}
                     value={tourId}
                     onChange={e => {
@@ -531,24 +526,23 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                         {lang === 'vi' ? item.nameVi : item.name}
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                 </label>
               )}
 
               <label className="block min-w-0 text-sm font-semibold text-ink">
                 {lang === 'vi' ? 'Ngày đi dự kiến' : 'Preferred date'}
-                <input
-                  type="date"
+                <DateField
                   min={todayIsoLocal()}
-                  className={`${input} appearance-none text-left`}
+                  className={input}
                   value={travelDate}
-                  onChange={e => setTravelDate(e.target.value)}
+                  onChange={setTravelDate}
                 />
               </label>
 
               <label className="text-sm font-semibold text-ink">
                 {lang === 'vi' ? 'Loại xe riêng' : 'Vehicle size'}
-                <select
+                <SelectField
                   className={input}
                   value={vehicleSeats}
                   onChange={e => setVehicleSeats(Number(e.target.value))}
@@ -558,7 +552,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                       {formatVehicleLabel(seats)}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </label>
 
               <label className="text-sm font-semibold text-ink">
@@ -680,14 +674,9 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                       ? 'Chọn dịch vụ bổ sung (hướng dẫn viên, ghế trẻ em...)'
                       : 'Select add-on services (guide, child seat...)'}
                 </span>
-                <svg
-                  className={`h-5 w-5 shrink-0 text-teal-dark transition-transform ${addonsOpen ? 'rotate-180' : ''}`}
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path d="M6 9l6 6 6-6H6z" />
-                </svg>
+                <DropdownIcon
+                  className={`h-5 w-5 text-teal-dark transition-transform ${addonsOpen ? 'rotate-180' : ''}`}
+                />
               </button>
 
               {selectedAddonLabels.length > 0 && (

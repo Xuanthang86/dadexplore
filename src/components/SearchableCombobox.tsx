@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { DropdownIcon } from './DropdownIcon'
 
 export interface ComboboxOption {
   value: string
@@ -132,9 +133,7 @@ export function SearchableCombobox({
           onClick={() => setOpen(prev => !prev)}
           className="absolute right-2.5 top-1/2 mt-0.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-teal-dark/70 transition hover:bg-sand/70 hover:text-teal-dark"
         >
-          <svg className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M6 9l6 6 6-6H6z" />
-          </svg>
+          <DropdownIcon className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
       </div>
 

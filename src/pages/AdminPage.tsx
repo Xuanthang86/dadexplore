@@ -15,6 +15,9 @@ import {
 import { ConfirmModal } from '../components/admin/ConfirmModal'
 import { MediaPickerModal } from '../components/admin/MediaPickerModal'
 import { Pagination, usePagination } from '../components/admin/Pagination'
+import { PoliciesEditor } from '../components/admin/PoliciesEditor'
+import { DateField } from '../components/DateField'
+import { SelectField } from '../components/DropdownIcon'
 import { PasswordField } from '../components/LoginModal'
 import PriceDisplay from '../components/PriceDisplay'
 import type { DestinationRegion } from '../data/destinations'
@@ -132,6 +135,7 @@ type AdminTab =
   | 'press'
   | 'reviews'
   | 'faqs'
+  | 'policies'
   | 'media'
   | 'newsletter'
   | 'settings'
@@ -153,6 +157,7 @@ const NAV_IDS: AdminTab[] = [
   'press',
   'reviews',
   'faqs',
+  'policies',
   'media',
   'newsletter',
   'settings',
@@ -497,7 +502,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
       } else if (activeTab === 'newsletter') {
         const res = await fetchAdminNewsletter()
         if (res.ok && res.data) setSubscribers(res.data.subscribers)
-      } else if (activeTab === 'settings') {
+      } else if (activeTab === 'settings' || activeTab === 'policies') {
         const res = await fetchAdminSettings()
         if (res.ok && res.data) setSettings(res.data.settings)
       } else if (activeTab === 'staff') {
@@ -1042,7 +1047,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                 <input required placeholder={vi ? 'Số điện thoại / WhatsApp *' : 'Phone / WhatsApp *'} className={`${fieldCls} mt-0`} value={newBk.customerPhone} onChange={e => setNewBk({ ...newBk, customerPhone: e.target.value })} />
                 <input placeholder="Email" className={`${fieldCls} mt-0`} value={newBk.customerEmail} onChange={e => setNewBk({ ...newBk, customerEmail: e.target.value })} />
                 <input placeholder={vi ? 'Tên dịch vụ / tour' : 'Service / tour name'} className={`${fieldCls} mt-0`} value={newBk.tourName} onChange={e => setNewBk({ ...newBk, tourName: e.target.value })} />
-                <input type="date" min={minDate} className={`${fieldCls} mt-0`} value={newBk.travelDate} onChange={e => setNewBk({ ...newBk, travelDate: e.target.value })} />
+                <DateField min={minDate} className={`${fieldCls} mt-0`} value={newBk.travelDate} onChange={v => setNewBk({ ...newBk, travelDate: v })} />
                 <button type="submit" className={btnPrimary}>{vi ? 'Lưu đơn đặt chỗ' : 'Save booking'}</button>
               </form>
             )}
@@ -1054,19 +1059,19 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                 value={bookingSearch}
                 onChange={e => setBookingSearch(e.target.value)}
               />
-              <select className={`${fieldCls} mt-0`} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+              <SelectField className={`${fieldCls} mt-0`} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
                 <option value="all">{vi ? 'Tất cả trạng thái' : 'All statuses'}</option>
                 {BOOKING_STATUSES.map(s => (
                   <option key={s.value} value={s.value}>{vi ? s.labelVi : s.labelEn}</option>
                 ))}
-              </select>
-              <select className={`${fieldCls} mt-0`} value={serviceFilter} onChange={e => setServiceFilter(e.target.value)}>
+              </SelectField>
+              <SelectField className={`${fieldCls} mt-0`} value={serviceFilter} onChange={e => setServiceFilter(e.target.value)}>
                 <option value="all">{vi ? 'Tất cả dịch vụ' : 'All services'}</option>
                 <option value="tour">{vi ? 'Tour riêng' : 'Private tour'}</option>
                 <option value="private_car">{vi ? 'Thuê xe riêng' : 'Private car'}</option>
                 <option value="airport_transfer">{vi ? 'Đón sân bay' : 'Airport transfer'}</option>
                 <option value="custom">{vi ? 'Thiết kế riêng' : 'Custom'}</option>
-              </select>
+              </SelectField>
               <div className="flex items-center gap-3">
                 <label className="flex items-center gap-2 text-sm font-medium text-ink">
                   <input type="checkbox" checked={includeArchived} onChange={e => setIncludeArchived(e.target.checked)} />
@@ -1216,8 +1221,9 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                         <div className="text-xs text-ink/65">{c.email || '-'}</div>
                       </td>
                       <td className="px-4 py-3.5">
-                        <select
-                          className="rounded-lg border border-sand bg-ivory px-2.5 py-1.5 text-xs font-semibold text-ink"
+                        <SelectField
+                          iconClassName="right-1.5 h-4 w-4 text-teal-dark"
+                          className="rounded-lg border border-sand bg-ivory py-1.5 pl-2.5 pr-7 text-xs font-semibold text-ink"
                           value={c.segment}
                           onChange={async e => {
                             const res = await updateAdminCustomer(c.id, { segment: e.target.value })
@@ -1228,7 +1234,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                           <option value="lead">{customerSegmentLabel('lead', lang)}</option>
                           <option value="repeat">{customerSegmentLabel('repeat', lang)}</option>
                           <option value="vip">{customerSegmentLabel('vip', lang)}</option>
-                        </select>
+                        </SelectField>
                       </td>
                       <td className="px-4 py-3.5 text-right font-bold">{c.bookingCount}</td>
                       <td className="px-4 py-3.5 text-right font-bold text-teal-dark">${(c.totalSpentUsd ?? 0).toLocaleString()}</td>
@@ -1377,7 +1383,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                     <div className="grid gap-3 text-sm sm:grid-cols-3">
                       <label className="text-xs font-semibold text-ink/75">
                         {vi ? 'Chế độ giá' : 'Pricing mode'}
-                        <select
+                        <SelectField
                           className={fieldCls}
                           value={price.mode}
                           onChange={e =>
@@ -1389,11 +1395,11 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                         >
                           <option value="fixed">{vi ? 'Giá cố định' : 'Fixed price'}</option>
                           <option value="contact">{vi ? 'Liên hệ' : 'Contact'}</option>
-                        </select>
+                        </SelectField>
                       </label>
                       <label className="text-xs font-semibold text-ink/75">
                         {vi ? 'Đơn vị tính' : 'Unit'}
-                        <select
+                        <SelectField
                           className={fieldCls}
                           value={price.unit}
                           onChange={e =>
@@ -1406,7 +1412,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                           <option value="per_person">{vi ? '/ khách' : '/ person'}</option>
                           <option value="per_vehicle">{vi ? '/ xe' : '/ vehicle'}</option>
                           <option value="package">{vi ? '/ gói' : '/ package'}</option>
-                        </select>
+                        </SelectField>
                       </label>
                       <label className="text-xs font-semibold text-ink/75">
                         {vi ? 'Giá gốc (USD)' : 'Base price (USD)'}
@@ -1507,6 +1513,23 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
         {/* MEDIA LIBRARY */}
         {tab === 'media' && (
           <MediaLibraryTab items={mediaItems} onReload={() => loadTabData('media')} flash={m => flash(m)} />
+        )}
+
+        {/* POLICIES */}
+        {tab === 'policies' && (
+          <PoliciesEditor
+            settings={settings}
+            onSaveSetting={async patch => {
+              const res = await saveAdminSettings(patch)
+              if (!res.ok) {
+                flash(vi ? `Lỗi lưu chính sách: ${res.error}` : `Save failed: ${res.error}`, true)
+                return
+              }
+              setSettings(prev => ({ ...prev, ...patch }))
+              flash(vi ? 'Đã lưu nội dung chính sách.' : 'Policy saved.')
+              onDataChanged()
+            }}
+          />
         )}
 
         {/* NEWSLETTER */}
@@ -1790,7 +1813,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               </div>
               <label className="text-sm font-semibold text-ink">
                 {vi ? 'Vai trò' : 'Role'}
-                <select
+                <SelectField
                   className={fieldCls}
                   value={newStaff.role}
                   onChange={e => setNewStaff({ ...newStaff, role: e.target.value as AdminUser['role'] })}
@@ -1799,7 +1822,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                   <option value="editor">{roleLabel('editor', lang)}</option>
                   <option value="manager">{roleLabel('manager', lang)}</option>
                   <option value="super_admin">{roleLabel('super_admin', lang)}</option>
-                </select>
+                </SelectField>
               </label>
               <button type="submit" className={`${btnPrimary} min-h-[2.6rem]`}>
                 {vi ? 'Thêm nhân sự' : 'Add staff'}
@@ -2109,7 +2132,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
             </label>
             <label className="block text-sm font-semibold text-ink">
               {vi ? 'Vai trò' : 'Role'}
-              <select
+              <SelectField
                 className={fieldCls}
                 value={editingStaff.role}
                 onChange={e => setEditingStaff({ ...editingStaff, role: e.target.value as AdminUser['role'] })}
@@ -2118,7 +2141,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                 <option value="editor">{roleLabel('editor', lang)}</option>
                 <option value="manager">{roleLabel('manager', lang)}</option>
                 <option value="super_admin">{roleLabel('super_admin', lang)}</option>
-              </select>
+              </SelectField>
             </label>
             <PasswordField
               label={vi ? 'Đặt mật khẩu mới (tùy chọn)' : 'Reset password (optional)'}

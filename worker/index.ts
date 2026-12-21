@@ -1544,18 +1544,24 @@ export default {
         }
 
         if (path === '/api/admin/settings' && request.method === 'PUT') {
-          if (!hasPermission(user.role, 'settings:write')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
-          const body = await readJsonLimited<{ settings: Record<string, string> }>(request, 64_000)
+          const body = await readJsonLimited<{ settings: Record<string, string> }>(request, 256_000)
           if (!body?.settings || typeof body.settings !== 'object') {
             return jsonResponse({ error: 'settings object required' }, 400, cors)
           }
-          const stmts = Object.entries(body.settings)
-            .filter(([k]) => /^[a-z0-9_]{1,64}$/.test(k))
-            .map(([k, v]) =>
-              env.DB.prepare(
-                "INSERT INTO site_settings (key, value, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')"
-              ).bind(k, String(v ?? '').slice(0, 2000))
-            )
+          const POLICY_KEY_RE = /^policy_(booking|payment|cancellation|refund|terms|privacy)_json$/
+          const entries = Object.entries(body.settings).filter(([k]) => /^[a-z0-9_]{1,64}$/.test(k))
+          const isPolicyOnly = entries.length > 0 && entries.every(([k]) => POLICY_KEY_RE.test(k))
+          const allowed = isPolicyOnly
+            ? hasPermission(user.role, 'settings:write') || hasPermission(user.role, 'cms:write')
+            : hasPermission(user.role, 'settings:write')
+          if (!allowed) return jsonResponse({ error: 'Forbidden' }, 403, cors)
+
+          const stmts = entries.map(([k, v]) => {
+            const maxLen = POLICY_KEY_RE.test(k) ? 40_000 : 2_000
+            return env.DB.prepare(
+              "INSERT INTO site_settings (key, value, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')"
+            ).bind(k, String(v ?? '').slice(0, maxLen))
+          })
           if (stmts.length > 0) await env.DB.batch(stmts)
           await logAudit(env.DB, user, 'UPDATE_SETTINGS', 'site_settings', null, Object.keys(body.settings))
           return jsonResponse({ ok: true }, 200, cors)

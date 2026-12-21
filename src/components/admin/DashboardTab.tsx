@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { DateField } from '../DateField'
+import { DropdownIcon } from '../DropdownIcon'
 import { todayIsoLocal } from '../../lib/adminI18n'
 import { useI18n } from '../../lib/i18n'
 import { BOOKING_STATUSES, BookingRecord, DashboardMetrics } from '../../lib/types'
@@ -230,14 +232,7 @@ export function DashboardTab({
                 </option>
               ))}
             </select>
-            <svg
-              className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M6 9l6 6 6-6H6z" />
-            </svg>
+            <DropdownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
           </div>
         </div>
       </div>
@@ -246,23 +241,21 @@ export function DashboardTab({
         <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-teal/30 bg-white p-4 shadow-sm">
           <label className="text-sm font-semibold text-ink">
             {vi ? 'Từ ngày' : 'From'}
-            <input
-              type="date"
+            <DateField
               max={customTo || today}
               value={customFrom}
-              onChange={e => setCustomFrom(e.target.value)}
-              className="mt-1 block min-h-[2.5rem] rounded-xl border border-sand bg-ivory px-3 py-1.5 text-sm text-ink focus:border-teal focus:outline-none"
+              onChange={setCustomFrom}
+              className="mt-1 block min-h-[2.5rem] w-44 rounded-xl border border-sand bg-ivory px-3 py-1.5 text-sm text-ink focus:border-teal focus:outline-none"
             />
           </label>
           <label className="text-sm font-semibold text-ink">
             {vi ? 'Đến ngày' : 'To'}
-            <input
-              type="date"
+            <DateField
               min={customFrom || undefined}
               max={today}
               value={customTo}
-              onChange={e => setCustomTo(e.target.value)}
-              className="mt-1 block min-h-[2.5rem] rounded-xl border border-sand bg-ivory px-3 py-1.5 text-sm text-ink focus:border-teal focus:outline-none"
+              onChange={setCustomTo}
+              className="mt-1 block min-h-[2.5rem] w-44 rounded-xl border border-sand bg-ivory px-3 py-1.5 text-sm text-ink focus:border-teal focus:outline-none"
             />
           </label>
         </div>

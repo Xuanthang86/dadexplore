@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { SITE } from '../config'
 import { Review } from '../data/reviews'
 import { categories, Category, categoryLabelsVi } from '../data/tours'
+import { DropdownIcon } from '../components/DropdownIcon'
 import { useI18n } from '../lib/i18n'
 
 interface ReviewsProps {
   reviews: Review[]
   subscribersLabel?: string
+  onViewAll?: (tab: 'all' | 'photos' | 'text') => void
 }
 
 const TEXT_VISIBLE_COUNT = 3
@@ -47,16 +49,25 @@ function StarRow({ rating = 5, compact = false }: { rating?: number; compact?: b
   )
 }
 
-export default function Reviews({ reviews, subscribersLabel }: ReviewsProps) {
+export default function Reviews({ reviews, subscribersLabel, onViewAll }: ReviewsProps) {
   const { t, lang } = useI18n()
   const [f, setF] = useState<'All' | Category>('All')
+  const [starFilter, setStarFilter] = useState<'all' | '5' | '4' | '3' | '2' | '1'>('all')
   const [lightbox, setLightbox] = useState<{ src: string; caption: string } | null>(null)
   const [fadingText, setFadingText] = useState(false)
   const [pausedText, setPausedText] = useState(false)
 
   const list = useMemo(
-    () => (f === 'All' ? reviews : reviews.filter(r => r.category === f)),
-    [f, reviews]
+    () =>
+      reviews.filter(r => {
+        if (f !== 'All' && r.category !== f) return false
+        if (starFilter !== 'all') {
+          const rating = Math.min(5, Math.max(1, Math.round(r.rating || 5)))
+          if (rating !== Number(starFilter)) return false
+        }
+        return true
+      }),
+    [f, starFilter, reviews]
   )
 
   const sortHighlightFirst = (items: Review[]) =>
@@ -66,10 +77,17 @@ export default function Reviews({ reviews, subscribersLabel }: ReviewsProps) {
     () => sortHighlightFirst(list.filter(r => Boolean(r.imageUrl))),
     [list]
   )
+  const previewImageReviews = useMemo(() => imageReviews.slice(0, 4), [imageReviews])
   const textReviews = useMemo(
     () => sortHighlightFirst(list.filter(r => !r.imageUrl)),
     [list]
   )
+
+  const countByStar = (stars: number) =>
+    reviews.filter(r => {
+      if (f !== 'All' && r.category !== f) return false
+      return Math.min(5, Math.max(1, Math.round(r.rating || 5))) === stars
+    }).length
 
   const [visibleText, setVisibleText] = useState<Review[]>(() => pickNextReviews(textReviews, []))
 
@@ -210,73 +228,98 @@ export default function Reviews({ reviews, subscribersLabel }: ReviewsProps) {
         <p className="mt-2 text-justify text-sm leading-relaxed text-ink/75">{t('reviewsIntro')}</p>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2.5">
-        <label htmlFor="reviews-category-select" className="text-xs font-semibold uppercase tracking-wide text-teal-dark">
-          {lang === 'vi' ? 'Danh mục:' : 'Category:'}
-        </label>
-        <div className="relative w-full max-w-xs">
-          <select
-            id="reviews-category-select"
-            value={f}
-            onChange={e => setF(e.target.value as 'All' | Category)}
-            className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2.5 pr-10 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
-          >
-            {(['All', ...categories] as const).map(c => {
-              const label = c === 'All' ? t('all') : lang === 'vi' ? categoryLabelsVi[c] : c
-              const count = c === 'All' ? reviews.length : reviews.filter(r => r.category === c).length
-              return (
-                <option key={c} value={c}>
-                  {label} ({count})
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <label htmlFor="reviews-category-select" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-teal-dark">
+            {lang === 'vi' ? 'Danh mục:' : 'Category:'}
+          </label>
+          <div className="relative flex-1 sm:w-56">
+            <select
+              id="reviews-category-select"
+              value={f}
+              onChange={e => setF(e.target.value as 'All' | Category)}
+              className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2.5 pr-10 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
+            >
+              {(['All', ...categories] as const).map(c => {
+                const label = c === 'All' ? t('all') : lang === 'vi' ? categoryLabelsVi[c] : c
+                const count = c === 'All' ? reviews.length : reviews.filter(r => r.category === c).length
+                return (
+                  <option key={c} value={c}>
+                    {label} ({count})
+                  </option>
+                )
+              })}
+            </select>
+            <DropdownIcon className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
+          </div>
+        </div>
+
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <label htmlFor="reviews-star-select" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-teal-dark">
+            {lang === 'vi' ? 'Số sao:' : 'Rating:'}
+          </label>
+          <div className="relative flex-1 sm:w-44">
+            <select
+              id="reviews-star-select"
+              value={starFilter}
+              onChange={e => setStarFilter(e.target.value as typeof starFilter)}
+              className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2.5 pr-10 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
+            >
+              <option value="all">{lang === 'vi' ? 'Tất cả sao' : 'All ratings'}</option>
+              {[5, 4, 3, 2, 1].map(s => (
+                <option key={s} value={String(s)}>
+                  {s} {lang === 'vi' ? 'sao' : s === 1 ? 'star' : 'stars'} ({countByStar(s)})
                 </option>
-              )
-            })}
-          </select>
-          <svg
-            className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <path d="M6 9l6 6 6-6H6z" />
-          </svg>
+              ))}
+            </select>
+            <DropdownIcon className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
+          </div>
         </div>
       </div>
 
       {list.length === 0 && <p className="mt-5 text-sm text-ink/70">{t('noReviews')}</p>}
 
-      {imageReviews.length > 0 && (
+      {previewImageReviews.length > 0 && (
         <div className="mt-6">
-          <h3 className="mb-3 font-serif text-lg font-bold text-ink">
-            {lang === 'vi' ? 'Hình ảnh & Báo chí thực tế' : 'Guest Photos & Press'}
-          </h3>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-serif text-lg font-bold text-ink">
+              {lang === 'vi' ? 'Hình ảnh & Báo chí thực tế' : 'Guest Photos & Press'}
+            </h3>
+            {onViewAll && (
+              <button
+                type="button"
+                onClick={() => onViewAll('photos')}
+                className="inline-flex items-center gap-1 rounded-full border border-teal/30 bg-white px-4 py-1.5 text-xs font-bold text-teal-dark shadow-sm transition hover:border-teal hover:bg-teal hover:text-white"
+              >
+                <span>{lang === 'vi' ? 'Xem tất cả' : 'View all'}</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            )}
+          </div>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {imageReviews.map(renderImageCard)}
+            {previewImageReviews.map(renderImageCard)}
           </div>
         </div>
       )}
 
       {textReviews.length > 0 && (
         <div
-          className={imageReviews.length > 0 ? 'mt-8' : 'mt-6'}
+          className={previewImageReviews.length > 0 ? 'mt-8' : 'mt-6'}
           onMouseEnter={() => setPausedText(true)}
           onMouseLeave={() => setPausedText(false)}
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            {imageReviews.length > 0 ? (
-              <h3 className="font-serif text-lg font-bold text-ink">
-                {lang === 'vi' ? 'Nhận xét từ khách hàng' : 'Guest Reviews'}
-              </h3>
-            ) : <span />}
-            {textReviews.length > TEXT_VISIBLE_COUNT && (
+            <h3 className="font-serif text-lg font-bold text-ink">
+              {lang === 'vi' ? 'Nhận xét từ khách hàng' : 'Guest Reviews'}
+            </h3>
+            {onViewAll && (
               <button
                 type="button"
-                onClick={rotateText}
-                className="inline-flex items-center gap-1.5 rounded-full border border-teal/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-teal-dark shadow-sm transition hover:border-teal hover:bg-teal hover:text-white"
+                onClick={() => onViewAll('text')}
+                className="inline-flex items-center gap-1 rounded-full border border-teal/30 bg-white px-4 py-1.5 text-xs font-bold text-teal-dark shadow-sm transition hover:border-teal hover:bg-teal hover:text-white"
               >
-                <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 0019.07 9.93M18.36 5.64A9 9 0 004.93 14.07" />
-                </svg>
-                {lang === 'vi' ? 'Đổi nhận xét khác' : 'Show more reviews'}
+                <span>{lang === 'vi' ? 'Xem tất cả' : 'View all'}</span>
+                <span aria-hidden="true">→</span>
               </button>
             )}
           </div>

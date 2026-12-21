@@ -6,6 +6,7 @@ import { categories, Category, categoryLabelsVi, Tour } from '../../data/tours'
 import { Vehicle } from '../../data/vehicles'
 import { useI18n } from '../../lib/i18n'
 import { translateText } from '../../lib/translate'
+import { SelectField } from '../DropdownIcon'
 import PriceDisplay from '../PriceDisplay'
 import { SearchableCombobox } from '../SearchableCombobox'
 import { ConfirmModal } from './ConfirmModal'
@@ -428,11 +429,11 @@ export function ToursManager({
               </label>
               <label className="text-sm font-medium">
                 {vi ? 'Danh mục' : 'Category'}
-                <select className={fieldCls} value={editing.category} onChange={e => setEditing({ ...editing, category: e.target.value as Category })}>
+                <SelectField className={fieldCls} value={editing.category} onChange={e => setEditing({ ...editing, category: e.target.value as Category })}>
                   {categories.map(c => (
                     <option key={c} value={c}>{vi ? categoryLabelsVi[c] : c}</option>
                   ))}
-                </select>
+                </SelectField>
               </label>
               <label className="text-sm font-medium">
                 {vi ? 'Thời lượng (VI)' : 'Duration (VI)'}
@@ -847,20 +848,22 @@ export function VehiclesManager({
                     value={singleName}
                     onChange={e => setSingleName(e.target.value)}
                   />
-                  <select
+                  <SelectField
+                    wrapperClassName="shrink-0"
+                    iconClassName="right-2 h-4 w-4 text-teal-dark"
                     aria-label={vi ? 'Ngôn ngữ nhập tên xe' : 'Name language'}
                     value={nameLang}
                     onChange={e => setNameLang(e.target.value as 'vi' | 'en')}
-                    className="min-h-[2.6rem] rounded-xl border border-sand bg-ivory px-3 text-sm font-semibold text-teal-dark focus:border-teal focus:outline-none"
+                    className="min-h-[2.6rem] rounded-xl border border-sand bg-ivory pl-3 pr-7 text-sm font-semibold text-teal-dark focus:border-teal focus:outline-none"
                   >
                     <option value="vi">VI</option>
                     <option value="en">EN</option>
-                  </select>
+                  </SelectField>
                 </div>
               </label>
               <label className="text-sm font-medium">
                 {vi ? 'Số chỗ' : 'Seats'}
-                <select
+                <SelectField
                   className={fieldCls}
                   value={editing.seats}
                   onChange={e => setEditing({ ...editing, seats: Number(e.target.value) as Vehicle['seats'] })}
@@ -869,7 +872,7 @@ export function VehiclesManager({
                   <option value={7}>7 {vi ? 'chỗ' : 'seats'}</option>
                   <option value={9}>9 {vi ? 'chỗ' : 'seats'}</option>
                   <option value={16}>16 {vi ? 'chỗ' : 'seats'}</option>
-                </select>
+                </SelectField>
               </label>
               <div>
                 <label className="block text-sm font-medium">
@@ -1327,15 +1330,15 @@ export function ReviewsManager({
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-sm font-medium">
                 {vi ? 'Nhóm tour' : 'Tour Category'}
-                <select className={fieldCls} value={editing.category} onChange={e => setEditing({ ...editing, category: e.target.value as Category })}>
+                <SelectField className={fieldCls} value={editing.category} onChange={e => setEditing({ ...editing, category: e.target.value as Category })}>
                   {categories.map(c => (
                     <option key={c} value={c}>{vi ? categoryLabelsVi[c] : c}</option>
                   ))}
-                </select>
+                </SelectField>
               </label>
               <label className="block text-sm font-medium">
                 {vi ? 'Kênh đánh giá' : 'Channel'}
-                <select
+                <SelectField
                   className={fieldCls}
                   value={editing.channel || 'WhatsApp'}
                   onChange={e => setEditing({ ...editing, channel: e.target.value })}
@@ -1343,7 +1346,7 @@ export function ReviewsManager({
                   {REVIEW_CHANNELS.map(ch => (
                     <option key={ch} value={ch}>{ch}</option>
                   ))}
-                </select>
+                </SelectField>
               </label>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
@@ -1371,7 +1374,7 @@ export function ReviewsManager({
               </div>
               <label className="block text-sm font-medium">
                 {vi ? 'Ngôn ngữ nội dung' : 'Review Language'}
-                <select
+                <SelectField
                   className={fieldCls}
                   value={reviewLang}
                   onChange={e => setReviewLang(e.target.value as 'en' | 'vi' | 'other')}
@@ -1379,7 +1382,7 @@ export function ReviewsManager({
                   <option value="vi">{vi ? 'Tiếng Việt (VI)' : 'Vietnamese (VI)'}</option>
                   <option value="en">{vi ? 'Tiếng Anh (EN)' : 'English (EN)'}</option>
                   <option value="other">{vi ? 'Ngôn ngữ khác (tự dịch)' : 'Other (auto-translate)'}</option>
-                </select>
+                </SelectField>
               </label>
             </div>
             <div>
@@ -1483,35 +1486,37 @@ export function ReviewsManager({
             <div className="mt-4 flex flex-wrap items-end gap-3">
               <label className="text-xs font-semibold text-ink">
                 {vi ? 'Số lượng' : 'Count'}
-                <select
+                <SelectField
+                  wrapperClassName="mt-1"
                   value={genCount}
                   onChange={e => {
                     const n = Number(e.target.value)
                     setGenCount(n)
                     generateDrafts(n, genLang)
                   }}
-                  className="mt-1 block rounded-xl border border-sand bg-ivory px-3 py-2 text-sm font-semibold"
+                  className="block rounded-xl border border-sand bg-ivory py-2 pl-3 pr-8 text-sm font-semibold"
                 >
                   <option value={3}>3</option>
                   <option value={5}>5</option>
                   <option value={8}>8</option>
-                </select>
+                </SelectField>
               </label>
               <label className="text-xs font-semibold text-ink">
                 {vi ? 'Ngôn ngữ' : 'Language'}
-                <select
+                <SelectField
+                  wrapperClassName="mt-1"
                   value={genLang}
                   onChange={e => {
                     const mode = e.target.value as 'mix' | 'vi' | 'en'
                     setGenLang(mode)
                     generateDrafts(genCount, mode)
                   }}
-                  className="mt-1 block rounded-xl border border-sand bg-ivory px-3 py-2 text-sm font-semibold"
+                  className="block rounded-xl border border-sand bg-ivory py-2 pl-3 pr-8 text-sm font-semibold"
                 >
                   <option value="mix">{vi ? 'Hỗn hợp (VI + EN)' : 'Mixed (VI + EN)'}</option>
                   <option value="vi">{vi ? 'Tiếng Việt' : 'Vietnamese'}</option>
                   <option value="en">{vi ? 'Tiếng Anh' : 'English'}</option>
-                </select>
+                </SelectField>
               </label>
               <button
                 type="button"

@@ -3,6 +3,8 @@ import { SITE } from '../../config'
 import { todayIsoLocal } from '../../lib/adminI18n'
 import { BOOKING_STATUSES, BookingRecord, BookingStatus, QuotationLineItem } from '../../lib/types'
 import { ConfirmModal } from './ConfirmModal'
+import { DateField } from '../DateField'
+import { SelectField } from '../DropdownIcon'
 
 interface BookingDetailModalProps {
   booking: BookingRecord
@@ -216,22 +218,22 @@ export default function BookingDetailModal({
           <div className="mt-3.5 grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-semibold text-ink">
               Trạng thái đơn
-              <select className={fieldCls} value={status} onChange={e => setStatus(e.target.value as BookingStatus)}>
+              <SelectField className={fieldCls} value={status} onChange={e => setStatus(e.target.value as BookingStatus)}>
                 {BOOKING_STATUSES.map(s => (
                   <option key={s.value} value={s.value}>
                     {s.labelVi} ({s.labelEn})
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </label>
             <label className="text-sm font-semibold text-ink">
               Nhân viên phụ trách
-              <select className={fieldCls} value={assignedTo} onChange={e => setAssignedTo(e.target.value)}>
+              <SelectField className={fieldCls} value={assignedTo} onChange={e => setAssignedTo(e.target.value)}>
                 <option value="">Chưa phân công</option>
                 {staffEmails.map(em => (
                   <option key={em} value={em}>{em}</option>
                 ))}
-              </select>
+              </SelectField>
             </label>
             <label className="text-sm font-semibold text-ink">
               Tổng báo giá chốt (USD)
@@ -363,12 +365,11 @@ export default function BookingDetailModal({
             </label>
             <label className="text-sm font-semibold text-ink">
               Hiệu lực đến ngày
-              <input
-                type="date"
+              <DateField
                 min={todayIsoLocal()}
                 className={fieldCls}
                 value={validUntil}
-                onChange={e => setValidUntil(e.target.value)}
+                onChange={setValidUntil}
               />
             </label>
           </div>

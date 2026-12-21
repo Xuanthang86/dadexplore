@@ -3,6 +3,7 @@ import PriceDisplay from '../components/PriceDisplay'
 import TourModal from '../components/TourModal'
 import { categories, Category, categoryLabelsVi, getLocalizedStops, Tour } from '../data/tours'
 import { useI18n } from '../lib/i18n'
+import { DropdownIcon } from '../components/DropdownIcon'
 import { wa } from '../lib/share'
 
 const FAVORITES_KEY = 'dad_explore_favorite_tours'
@@ -72,12 +73,12 @@ export default function Tours({ tours, filter, setFilter, onOpenDetail, onCustom
   return (
     <section id="tours" className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8 md:py-12">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div className="max-w-2xl">
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
             {lang === 'vi' ? 'Lịch trình nổi bật' : 'Combo Tours & Private Routes'}
           </p>
           <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">{t('tours')}</h2>
-          <p className="mt-2 text-justify text-sm leading-relaxed text-ink/75">{t('toursSubtitle')}</p>
+          <p className="mt-2 text-sm leading-relaxed text-ink/75 md:text-[15px]">{t('toursSubtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input
@@ -122,14 +123,7 @@ export default function Tours({ tours, filter, setFilter, onOpenDetail, onCustom
               )
             })}
           </select>
-          <svg
-            className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <path d="M6 9l6 6 6-6H6z" />
-          </svg>
+          <DropdownIcon className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
         </div>
       </div>
 

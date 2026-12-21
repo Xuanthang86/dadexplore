@@ -78,15 +78,15 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
               e.preventDefault()
               onNavigate('/', '#top')
             }}
-            className="inline-flex items-center gap-3 font-serif text-2xl font-bold text-ivory"
+            aria-label={activeShortName}
+            className="flex w-full justify-center py-1 transition-opacity hover:opacity-90"
           >
             <img
               src={settings?.logo_url || '/images/dad-logo.png'}
               alt={activeShortName}
               referrerPolicy="no-referrer"
-              className="h-12 w-auto object-contain brightness-125"
+              className="h-20 w-auto object-contain brightness-125 sm:h-24"
             />
-            <span>{activeShortName}</span>
           </a>
           <p className="mt-2.5 text-justify text-sm leading-relaxed text-ivory/80">{t('footerSummary')}</p>
           <p className="mt-3 text-xs text-ivory/65">{SITE.location} - {activeEmail}</p>
@@ -112,14 +112,6 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
               WhatsApp
             </a>
           </div>
-          <a
-            href="/track-booking"
-            onClick={e => { e.preventDefault(); onNavigate('/track-booking') }}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-amber/50 bg-amber/10 px-3.5 py-1.5 text-xs font-semibold text-amber transition hover:bg-amber hover:text-ink"
-          >
-            <span>{t('trackBooking')}</span>
-            <span aria-hidden="true">→</span>
-          </a>
         </div>
 
         <nav aria-label="Footer" className="grid grid-cols-2 gap-6 text-sm md:col-span-4">
