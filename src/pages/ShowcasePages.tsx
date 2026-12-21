@@ -155,10 +155,11 @@ export function GalleryPage({ onBack }: { onBack: () => void }) {
           <h1 className="mt-2 font-serif text-3xl font-bold text-teal-dark md:text-4xl">
             {t('gallery')}
           </h1>
-          <p className="mt-2 text-sm text-ink/75">
+          <p className="mt-2 text-sm text-ink/80">{t('gallerySubtitle')}</p>
+          <p className="mt-1 text-xs text-ink/60">
             {lang === 'vi'
-              ? `Tổng hợp ${filtered.length} hình ảnh thực tế tại Đà Nẵng, Hội An, Huế, Bà Nà Hills và đội xe DAD Explore.`
-              : `Browse ${filtered.length} real photos from Da Nang, Hoi An, Hue, Ba Na Hills, and our private fleet.`}
+              ? `${filtered.length} hình ảnh thực tế tại Đà Nẵng, Hội An, Huế, Bà Nà Hills và đội xe DAD Explore.`
+              : `${filtered.length} real photos from Da Nang, Hoi An, Hue, Ba Na Hills, and our private fleet.`}
           </p>
         </div>
 
@@ -309,18 +310,31 @@ export function ReviewsPage({
   const sortHighlightFirst = (items: Review[]) =>
     [...items].sort((a, b) => Number(Boolean(b.isHighlight)) - Number(Boolean(a.isHighlight)))
 
+  const isPressBanner = (r: Review) =>
+    Boolean(r.imageUrl) &&
+    Boolean(r.isHighlight) &&
+    (r.imageUrl!.includes('ccd0fbc7') || Boolean(r.channel?.toLowerCase().includes('press')))
+
   const imageReviews = useMemo(
     () => sortHighlightFirst(filtered.filter(r => Boolean(r.imageUrl))),
     [filtered]
+  )
+  const featuredPressReviews = useMemo(
+    () => imageReviews.filter(isPressBanner),
+    [imageReviews]
+  )
+  const gridImageReviews = useMemo(
+    () => imageReviews.filter(r => !isPressBanner(r)),
+    [imageReviews]
   )
   const textReviews = useMemo(
     () => sortHighlightFirst(filtered.filter(r => !r.imageUrl)),
     [filtered]
   )
 
-  const photoTotalPages = Math.max(1, Math.ceil(imageReviews.length / IMAGE_REVIEWS_PER_PAGE))
+  const photoTotalPages = Math.max(1, Math.ceil(gridImageReviews.length / IMAGE_REVIEWS_PER_PAGE))
   const safePhotoPage = Math.min(photoPage, photoTotalPages)
-  const visiblePhotos = imageReviews.slice(
+  const visiblePhotos = gridImageReviews.slice(
     (safePhotoPage - 1) * IMAGE_REVIEWS_PER_PAGE,
     safePhotoPage * IMAGE_REVIEWS_PER_PAGE
   )
@@ -435,71 +449,105 @@ export function ReviewsPage({
             </h2>
             <span className="text-xs font-semibold text-ink/60">{imageReviews.length}</span>
           </div>
-          {visiblePhotos.length === 0 ? (
+          {featuredPressReviews.length === 0 && visiblePhotos.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-sand bg-white p-8 text-center text-sm text-ink/70">
               {lang === 'vi' ? 'Không có hình ảnh phù hợp với bộ lọc.' : 'No photo reviews match your filter.'}
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-                {visiblePhotos.map(r => {
-                  const primaryText = lang === 'vi' ? (r.textVi || r.text || '').trim() : (r.text || r.textVi || '').trim()
-                  const displayCaption = `${r.name}${r.country ? `, ${r.country}` : ''}`
-                  return (
-                    <figure
-                      key={r.id}
-                      className={`flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm transition hover:shadow-md ${
-                        r.isHighlight ? 'border-2 border-amber/70 ring-1 ring-amber/20' : 'border border-sand'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setLightbox({ src: r.imageUrl!, caption: displayCaption })}
-                        className="group relative block overflow-hidden border-b border-sand bg-sand/30"
+              {safePhotoPage === 1 && featuredPressReviews.length > 0 && (
+                <div className="mb-5 space-y-4">
+                  {featuredPressReviews.map(r => {
+                    const displayCaption = `${r.name}${r.country ? `, ${r.country}` : ''}`
+                    return (
+                      <figure
+                        key={r.id}
+                        className="overflow-hidden rounded-2xl border-2 border-amber/70 bg-[#0b1f3f] shadow-md transition hover:shadow-lg"
                       >
-                        <img
-                          src={r.imageUrl}
-                          alt={displayCaption}
-                          loading="lazy"
-                          className="h-60 w-full object-cover object-top transition duration-500 group-hover:scale-105"
-                        />
-                        {r.isHighlight && (
-                          <span className="absolute left-2.5 top-2.5 rounded-md bg-amber px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink shadow-sm">
+                        <button
+                          type="button"
+                          onClick={() => setLightbox({ src: r.imageUrl!, caption: displayCaption })}
+                          className="group relative block w-full overflow-hidden bg-[#0b1f3f]"
+                        >
+                          <img
+                            src={r.imageUrl}
+                            alt={displayCaption}
+                            loading="lazy"
+                            className="mx-auto block h-auto max-h-[440px] w-full object-contain transition duration-300 group-hover:scale-[1.01]"
+                          />
+                          <span className="absolute left-3 top-3 rounded-md bg-amber px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ink shadow-sm">
                             {lang === 'vi' ? 'Nổi bật' : 'Highlight'}
                           </span>
-                        )}
-                        <span className="absolute bottom-2 right-2 rounded-full bg-ink/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
-                          {lang === 'vi' ? 'Phóng to' : 'Zoom'}
-                        </span>
-                      </button>
-                      <figcaption className="flex flex-1 flex-col justify-between gap-2 p-3.5">
-                        <div>
-                          <div className="flex flex-wrap items-center justify-between gap-1.5">
-                            <StarRow rating={r.rating} compact />
-                            {r.channel && (
-                              <span className="rounded-md border border-sand bg-ivory px-2 py-0.5 text-[11px] font-semibold text-teal-dark">
-                                {r.channel}
-                              </span>
+                          <span className="absolute bottom-3 right-3 rounded-full bg-ink/80 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+                            {lang === 'vi' ? 'Nhấn để phóng to' : 'Click to zoom'}
+                          </span>
+                        </button>
+                      </figure>
+                    )
+                  })}
+                </div>
+              )}
+              {visiblePhotos.length > 0 && (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+                  {visiblePhotos.map(r => {
+                    const primaryText = lang === 'vi' ? (r.textVi || r.text || '').trim() : (r.text || r.textVi || '').trim()
+                    const displayCaption = `${r.name}${r.country ? `, ${r.country}` : ''}`
+                    return (
+                      <figure
+                        key={r.id}
+                        className={`flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm transition hover:shadow-md ${
+                          r.isHighlight ? 'border-2 border-amber/70 ring-1 ring-amber/20' : 'border border-sand'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setLightbox({ src: r.imageUrl!, caption: displayCaption })}
+                          className="group relative block overflow-hidden border-b border-sand bg-sand/30"
+                        >
+                          <img
+                            src={r.imageUrl}
+                            alt={displayCaption}
+                            loading="lazy"
+                            className="h-60 w-full object-cover object-top transition duration-500 group-hover:scale-105"
+                          />
+                          {r.isHighlight && (
+                            <span className="absolute left-2.5 top-2.5 rounded-md bg-amber px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink shadow-sm">
+                              {lang === 'vi' ? 'Nổi bật' : 'Highlight'}
+                            </span>
+                          )}
+                          <span className="absolute bottom-2 right-2 rounded-full bg-ink/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                            {lang === 'vi' ? 'Phóng to' : 'Zoom'}
+                          </span>
+                        </button>
+                        <figcaption className="flex flex-1 flex-col justify-between gap-2 p-3.5">
+                          <div>
+                            <div className="flex flex-wrap items-center justify-between gap-1.5">
+                              <StarRow rating={r.rating} compact />
+                              {r.channel && (
+                                <span className="rounded-md border border-sand bg-ivory px-2 py-0.5 text-[11px] font-semibold text-teal-dark">
+                                  {r.channel}
+                                </span>
+                              )}
+                            </div>
+                            {primaryText && (
+                              <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-ink/80">
+                                “{primaryText}”
+                              </p>
                             )}
                           </div>
-                          {primaryText && (
-                            <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-ink/80">
-                              “{primaryText}”
-                            </p>
-                          )}
-                        </div>
-                        <p className="text-xs font-semibold text-teal-dark">
-                          {r.name}{r.country ? `, ${r.country}` : ''} - {lang === 'vi' ? categoryLabelsVi[r.category] : r.category}
-                        </p>
-                      </figcaption>
-                    </figure>
-                  )
-                })}
-              </div>
+                          <p className="text-xs font-semibold text-teal-dark">
+                            {r.name}{r.country ? `, ${r.country}` : ''} - {lang === 'vi' ? categoryLabelsVi[r.category] : r.category}
+                          </p>
+                        </figcaption>
+                      </figure>
+                    )
+                  })}
+                </div>
+              )}
               <Pager
                 page={safePhotoPage}
                 totalPages={photoTotalPages}
-                totalItems={imageReviews.length}
+                totalItems={gridImageReviews.length}
                 onChange={next => {
                   setPhotoPage(next)
                   window.scrollTo({ top: 0, behavior: 'smooth' })

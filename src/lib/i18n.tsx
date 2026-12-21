@@ -46,7 +46,10 @@ const dict = {
     tours: 'Tour',
     privateCars: 'Xe riêng',
     destinations: 'Miền Trung',
-    gallery: 'Thư viện ảnh',
+    gallery: 'Những khoảnh khắc cùng khách mời của chúng tôi',
+    galleryNav: 'Khoảnh khắc',
+    gallerySubtitle:
+      'Những chuyến đi vui vẻ, những kỷ niệm tuyệt vời - bạn có thể là người tiếp theo. Nhấn vào ảnh để phóng to.',
     faq: 'Hỏi đáp',
     reviews: 'Đánh giá',
     guide: 'Cẩm nang',
@@ -139,7 +142,10 @@ const dict = {
     tours: 'Tours',
     privateCars: 'Private Cars',
     destinations: 'Regions',
-    gallery: 'Gallery',
+    gallery: 'Moments with Our Guests',
+    galleryNav: 'Moments',
+    gallerySubtitle:
+      'Happy trips, wonderful memories - you could be next. Click any photo to enlarge.',
     faq: 'FAQ',
     reviews: 'Reviews',
     guide: 'Guide',

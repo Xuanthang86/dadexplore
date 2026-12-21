@@ -10,8 +10,13 @@ export const SITE = {
   location: 'Da Nang, Vietnam',
   airportCode: 'DAD',
   areaServed: ['Da Nang', 'Hoi An', 'Hue', 'Central Vietnam'],
-  whatsapp: '84900000000', // International format without '+'
-  whatsappDisplay: '+84 900 000 000',
+  whatsapp: '84905770120', // International format without '+'
+  whatsappDisplay: '+84 905 770 120 · +84 905 875 052 · +84 898 669 468',
+  whatsappNumbers: [
+    { display: '+84 905 770 120', digits: '84905770120' },
+    { display: '+84 905 875 052', digits: '84905875052' },
+    { display: '+84 898 669 468', digits: '84898669468' },
+  ],
   email: 'hello@dadexplore.com',
   webhook: ((import.meta.env.VITE_WEBHOOK_URL as string | undefined) || '').trim(),
   apiBase: ((import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api').replace(/\/+$/, ''),

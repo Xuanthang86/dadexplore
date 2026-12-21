@@ -83,6 +83,23 @@ export const destinations: DestinationRegion[] = [
     imageAltVi: 'Cung đường đèo Hải Vân nhìn xuống biển và đầm Lập An',
     relatedTourSlug: 'da-nang-hue-hai-van-pass',
   },
+  {
+    id: 'my-son',
+    slug: 'my-son-sanctuary',
+    nameEn: 'My Son Sanctuary',
+    nameVi: 'Thánh địa Mỹ Sơn',
+    subtitleEn: 'Ancient Champa brick temples nestled in a misty jungle valley',
+    subtitleVi: 'Quần thể đền tháp Chăm Pa cổ kính giữa thung lũng xanh',
+    descriptionEn:
+      'A UNESCO World Heritage valley about one hour southwest of Da Nang and Hoi An, My Son Sanctuary preserves centuries-old red-brick Hindu temples built by the Champa Kingdom, framed by quiet mountain ridges and traditional Apsara performances.',
+    descriptionVi:
+      'Di sản Văn hóa Thế giới UNESCO cách Đà Nẵng và Hội An khoảng 1 giờ di chuyển, Thánh địa Mỹ Sơn lưu giữ quần thể đền tháp gạch đỏ cổ kính của vương quốc Chăm Pa giữa thung lũng núi non yên bình cùng tiết mục múa Apsara truyền thống.',
+    highlights: ['UNESCO Champa Towers', 'Morning Mist Valley', 'Apsara Dance Show', 'Ancient Brick Carvings', 'Thu Bon River Countryside'],
+    image: '/images/marble-mountains.webp',
+    imageAlt: 'Ancient stone and brick heritage sanctuary in Central Vietnam',
+    imageAltVi: 'Thánh địa Mỹ Sơn - di sản văn hóa cổ kính tại miền Trung Việt Nam',
+    relatedTourSlug: 'my-son-sanctuary-tour',
+  },
 ]
 
 export interface GalleryItem {
@@ -96,6 +113,21 @@ export interface GalleryItem {
 }
 
 export const galleryItems: GalleryItem[] = [
+  // Real guest moments (Images 16 - 27)
+  { id: 'guest-1', src: '/assets/aistudio/image_4f5e2a63.png', altEn: 'Couple smiling with Hoang at Golden Bridge, Ba Na Hills', altVi: 'Cặp đôi chụp ảnh kỷ niệm cùng Hoang tại Cầu Vàng, Bà Nà Hills', captionEn: 'Golden Bridge, Ba Na Hills', captionVi: 'Cầu Vàng, Bà Nà Hills', region: 'Ba Na Hills' },
+  { id: 'guest-2', src: '/assets/aistudio/image_3cd7285e.png', altEn: 'Group of friends with Hoang at Sun World Ba Na Hills gate', altVi: 'Nhóm bạn chụp ảnh cùng Hoang tại cổng Sun World Bà Nà Hills', captionEn: 'Sun World Ba Na Hills Gate', captionVi: 'Cổng Sun World Bà Nà Hills', region: 'Ba Na Hills' },
+  { id: 'guest-3', src: '/assets/aistudio/image_fe636959.png', altEn: 'Family enjoying the panoramic view at Linh Ung Pagoda, Son Tra', altVi: 'Gia đình ngắm toàn cảnh vịnh Đà Nẵng từ chùa Linh Ứng Sơn Trà', captionEn: 'Linh Ung Pagoda & Son Tra Bay', captionVi: 'Chùa Linh Ứng & Vịnh Đà Nẵng', region: 'Da Nang' },
+  { id: 'guest-4', src: '/assets/aistudio/image_31eb2d76.png', altEn: 'Family posing together at Sun World Ba Na Hills courtyard', altVi: 'Gia đình chụp ảnh kỷ niệm tại Sun World Bà Nà Hills', captionEn: 'Family Day at Ba Na Hills', captionVi: 'Ngày vui gia đình tại Bà Nà Hills', region: 'Ba Na Hills' },
+  { id: 'guest-5', src: '/assets/aistudio/image_1728e703.png', altEn: 'Large family group at Sun World Ba Na Hills Festival Square', altVi: 'Gia đình đông người tại quảng trường Sun World Bà Nà Hills', captionEn: 'Ba Na Hills Festival Square', captionVi: 'Quảng trường lễ hội Bà Nà Hills', region: 'Ba Na Hills' },
+  { id: 'guest-6', src: '/assets/aistudio/image_54fd45f8.png', altEn: 'Family airport pickup and drop-off at Da Nang Airport (DAD)', altVi: 'Gia đình sử dụng dịch vụ đưa đón sân bay Đà Nẵng (DAD)', captionEn: 'Da Nang Airport (DAD) Pickup & Drop-off', captionVi: 'Đưa đón sân bay Đà Nẵng (DAD)', region: 'Fleet' },
+  { id: 'guest-7', src: '/assets/aistudio/image_ffc2c4a8.png', altEn: 'Couple with Hoang inside a colorful Hoi An lantern shop', altVi: 'Cặp đôi cùng Hoang tại tiệm đèn lồng rực rỡ ở Hội An', captionEn: 'Lantern Corner, Hoi An Ancient Town', captionVi: 'Góc đèn lồng phố cổ Hội An', region: 'Hoi An' },
+  { id: 'guest-8', src: '/assets/aistudio/image_5a83a44d.png', altEn: 'Guests riding basket boats in Cam Thanh Coconut Village, Hoi An', altVi: 'Du khách trải nghiệm thuyền thúng tại rừng dừa Cẩm Thanh, Hội An', captionEn: 'Basket Boat Ride, Cam Thanh Coconut Village', captionVi: 'Thuyền thúng rừng dừa Cẩm Thanh', region: 'Hoi An' },
+  { id: 'guest-9', src: '/assets/aistudio/image_d0c39346.png', altEn: 'Group of five friends waving at Golden Bridge, Ba Na Hills', altVi: 'Nhóm bạn 5 người rạng rỡ tại Cầu Vàng, Bà Nà Hills', captionEn: 'Friends at Golden Bridge, Ba Na Hills', captionVi: 'Nhóm bạn tại Cầu Vàng, Bà Nà Hills', region: 'Ba Na Hills' },
+  { id: 'guest-10', src: '/assets/aistudio/image_5bd40df9.png', altEn: 'Family with Hoang at the scenic Hai Van Pass viewpoint', altVi: 'Gia đình chụp ảnh cùng Hoang tại điểm ngắm cảnh đèo Hải Vân', captionEn: 'Hai Van Pass Viewpoint, Da Nang - Hue', captionVi: 'Đỉnh đèo Hải Vân, Đà Nẵng - Huế', region: 'Hue' },
+  { id: 'guest-11', src: '/assets/aistudio/image_bd4d3f7e.png', altEn: 'Two smiling guests wearing conical hats on a Cam Thanh basket boat', altVi: 'Hai du khách đội nón lá trên thuyền thúng tại rừng dừa Cẩm Thanh', captionEn: 'Cam Thanh Coconut Forest Memories', captionVi: 'Kỷ niệm tại rừng dừa Cẩm Thanh', region: 'Hoi An' },
+  { id: 'guest-12', src: '/assets/aistudio/image_2edee474.png', altEn: 'Guest and Hoang in Hoi An Ancient Town beneath glowing lanterns', altVi: 'Du khách và Hoang dạo phố cổ Hội An dưới ánh đèn lồng', captionEn: 'Evening Stroll in Hoi An Ancient Town', captionVi: 'Dạo tối phố cổ Hội An', region: 'Hoi An' },
+
+  // Destination highlights
   { id: 'g1', src: '/images/danang-city.webp', altEn: 'Dragon Bridge Da Nang at sunset', altVi: 'Cầu Rồng Đà Nẵng lúc hoàng hôn', captionEn: 'Dragon Bridge & Han River, Da Nang', captionVi: 'Cầu Rồng & Sông Hàn, Đà Nẵng', region: 'Da Nang' },
   { id: 'g2', src: '/images/marble-mountains.webp', altEn: 'Sunlight inside Marble Mountains cave pagoda', altVi: 'Ánh nắng trong hang động chùa Ngũ Hành Sơn', captionEn: 'Marble Mountains Cave Sanctuary', captionVi: 'Hang động chùa Ngũ Hành Sơn', region: 'Da Nang' },
   { id: 'g3', src: '/images/hero-danang.webp', altEn: 'My Khe Beach and Lady Buddha Linh Ung Pagoda', altVi: 'Biển Mỹ Khê và tượng Phật Bà chùa Linh Ứng', captionEn: 'My Khe Beach & Linh Ung Pagoda', captionVi: 'Biển Mỹ Khê & Chùa Linh Ứng', region: 'Da Nang' },

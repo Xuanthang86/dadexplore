@@ -90,6 +90,23 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
           </a>
           <p className="mt-2.5 text-justify text-sm leading-relaxed text-ivory/80">{t('footerSummary')}</p>
           <p className="mt-3 text-xs text-ivory/65">{SITE.location} - {activeEmail}</p>
+          <p className="mt-1.5 text-xs text-ivory/80">
+            <span className="font-semibold text-ivory">WhatsApp: </span>
+            {SITE.whatsappNumbers.map((num, idx) => (
+              <span key={num.digits}>
+                {idx > 0 && <span className="text-ivory/45"> · </span>}
+                <a
+                  href={wa(waMsg, num.digits)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackEvent('contact_whatsapp', { source: 'footer' })}
+                  className="hover:text-amber transition-colors"
+                >
+                  {num.display}
+                </a>
+              </span>
+            ))}
+          </p>
           <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
             {Object.entries(socialLinks).map(([n, u]) => (
               <a

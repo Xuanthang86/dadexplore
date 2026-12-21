@@ -472,7 +472,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
             {lang === 'vi' ? 'Đặt dịch vụ & Báo giá' : 'Booking Engine & Trip Builder'}
           </p>
           <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">
-            {lang === 'vi' ? 'Đặt tour, xe riêng hoặc đón tiễn sân bay' : 'Book a Tour, Private Car, or Custom Trip'}
+            {lang === 'vi' ? 'Đặt tour, xe riêng hoặc đưa đón sân bay' : 'Book a Tour, Private Car, or Custom Trip'}
           </h2>
           <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80 md:text-base">
             {lang === 'vi'

@@ -73,11 +73,23 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
   const sortHighlightFirst = (items: Review[]) =>
     [...items].sort((a, b) => Number(Boolean(b.isHighlight)) - Number(Boolean(a.isHighlight)))
 
+  const isPressBanner = (r: Review) =>
+    Boolean(r.imageUrl) &&
+    Boolean(r.isHighlight) &&
+    (r.imageUrl!.includes('ccd0fbc7') || Boolean(r.channel?.toLowerCase().includes('press')))
+
   const imageReviews = useMemo(
     () => sortHighlightFirst(list.filter(r => Boolean(r.imageUrl))),
     [list]
   )
-  const previewImageReviews = useMemo(() => imageReviews.slice(0, 4), [imageReviews])
+  const featuredPressReviews = useMemo(
+    () => imageReviews.filter(isPressBanner),
+    [imageReviews]
+  )
+  const previewImageReviews = useMemo(
+    () => imageReviews.filter(r => !isPressBanner(r)).slice(0, 4),
+    [imageReviews]
+  )
   const textReviews = useMemo(
     () => sortHighlightFirst(list.filter(r => !r.imageUrl)),
     [list]
@@ -218,6 +230,35 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
     )
   }
 
+  const renderPressBanner = (r: Review) => {
+    const displayCaption = `${r.name}${r.country ? `, ${r.country}` : ''}`
+    return (
+      <figure
+        key={r.id}
+        className="overflow-hidden rounded-2xl border-2 border-amber/70 bg-[#0b1f3f] shadow-md transition hover:shadow-lg"
+      >
+        <button
+          type="button"
+          onClick={() => setLightbox({ src: r.imageUrl!, caption: displayCaption })}
+          className="group relative block w-full overflow-hidden bg-[#0b1f3f]"
+        >
+          <img
+            src={r.imageUrl}
+            alt={displayCaption}
+            loading="lazy"
+            className="mx-auto block h-auto max-h-[420px] w-full object-contain transition duration-300 group-hover:scale-[1.01]"
+          />
+          <span className="absolute left-3 top-3 rounded-md bg-amber px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ink shadow-sm">
+            {lang === 'vi' ? 'Nổi bật' : 'Highlight'}
+          </span>
+          <span className="absolute bottom-3 right-3 rounded-full bg-ink/80 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+            {lang === 'vi' ? 'Nhấn để phóng to' : 'Click to zoom'}
+          </span>
+        </button>
+      </figure>
+    )
+  }
+
   return (
     <section id="reviews" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 md:py-12 lg:px-8">
       <div className="max-w-2xl">
@@ -279,7 +320,7 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
 
       {list.length === 0 && <p className="mt-5 text-sm text-ink/70">{t('noReviews')}</p>}
 
-      {previewImageReviews.length > 0 && (
+      {(featuredPressReviews.length > 0 || previewImageReviews.length > 0) && (
         <div className="mt-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-serif text-lg font-bold text-ink">
@@ -296,15 +337,22 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
               </button>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {previewImageReviews.map(renderImageCard)}
-          </div>
+          {featuredPressReviews.length > 0 && (
+            <div className="mb-4 space-y-4">
+              {featuredPressReviews.map(renderPressBanner)}
+            </div>
+          )}
+          {previewImageReviews.length > 0 && (
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+              {previewImageReviews.map(renderImageCard)}
+            </div>
+          )}
         </div>
       )}
 
       {textReviews.length > 0 && (
         <div
-          className={previewImageReviews.length > 0 ? 'mt-8' : 'mt-6'}
+          className={featuredPressReviews.length > 0 || previewImageReviews.length > 0 ? 'mt-8' : 'mt-6'}
           onMouseEnter={() => setPausedText(true)}
           onMouseLeave={() => setPausedText(false)}
         >

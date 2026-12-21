@@ -145,11 +145,12 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
     <section id="gallery" className="bg-sand/50 py-8 md:py-12">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-xl">
+          <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
               {lang === 'vi' ? 'Góc nhìn miền Trung' : 'Central Vietnam Highlights'}
             </p>
             <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">{t('gallery')}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink/75">{t('gallerySubtitle')}</p>
           </div>
 
           <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">

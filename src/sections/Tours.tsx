@@ -236,6 +236,40 @@ export default function Tours({ tours, filter, setFilter, onOpenDetail, onCustom
         </div>
       )}
 
+      <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-teal/25 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
+        <div className="max-w-3xl">
+          <p className="text-sm font-semibold leading-relaxed text-ink sm:text-[15px]">
+            {lang === 'vi'
+              ? 'Đối với các tour nhiều ngày khám phá miền Trung Việt Nam, hãy nhắn tin cho chúng tôi qua WhatsApp để được tư vấn lịch trình tùy chỉnh và giá tốt nhất.'
+              : 'For multi-day tours exploring Central Vietnam, message us on WhatsApp for a custom itinerary and the best price.'}
+          </p>
+          <p className="mt-1.5 text-xs font-medium text-teal-dark">
+            WhatsApp: +84 905 770 120 · +84 905 875 052 · +84 898 669 468
+          </p>
+        </div>
+        <a
+          href={
+            whatsappNumber
+              ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+                  lang === 'vi'
+                    ? 'Xin chào DAD Explore, tôi muốn tư vấn lịch trình tour nhiều ngày khám phá miền Trung Việt Nam.'
+                    : 'Hi DAD Explore, I would like advice on a custom multi-day Central Vietnam itinerary.'
+                )}`
+              : wa(
+                  lang === 'vi'
+                    ? 'Xin chào DAD Explore, tôi muốn tư vấn lịch trình tour nhiều ngày khám phá miền Trung Việt Nam.'
+                    : 'Hi DAD Explore, I would like advice on a custom multi-day Central Vietnam itinerary.'
+                )
+          }
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-amber px-5 py-2.5 text-sm font-bold text-ink shadow-sm transition hover:brightness-95"
+        >
+          <span>{t('chat')}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+
       {active && (
         <TourModal
           tour={active}

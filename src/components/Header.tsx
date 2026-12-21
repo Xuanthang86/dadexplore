@@ -130,7 +130,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
                 {t('destinations')}
               </button>
               <button type="button" onClick={() => goSection('#gallery')} className={dropdownItem}>
-                {t('gallery')}
+                {t('galleryNav')}
               </button>
               <button type="button" onClick={() => goSection('#reviews')} className={dropdownItem}>
                 {t('reviews')}
@@ -264,7 +264,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
               </p>
               <div className="mt-1 grid grid-cols-2 gap-x-2">
                 <button type="button" className={`${mobileLink} text-left`} onClick={() => goSection('#regions')}>{t('destinations')}</button>
-                <button type="button" className={`${mobileLink} text-left`} onClick={() => goSection('#gallery')}>{t('gallery')}</button>
+                <button type="button" className={`${mobileLink} text-left`} onClick={() => goSection('#gallery')}>{t('galleryNav')}</button>
                 <button type="button" className={`${mobileLink} text-left`} onClick={() => goSection('#reviews')}>{t('reviews')}</button>
                 <a className={`${mobileLink} ${isActive('/blog', true) ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/blog" onClick={e => { e.preventDefault(); goPage('/blog') }}>{t('guide')}</a>
               </div>

@@ -111,13 +111,42 @@ export function readLocalStore(): LocalStoreState {
     ) {
       mergedSettings.promo_bar_vi = base.settings.promo_bar_vi
     }
+    if (mergedSettings.whatsapp_number === '84900000000') {
+      mergedSettings.whatsapp_number = base.settings.whatsapp_number
+    }
+    if (mergedSettings.whatsapp_display === '+84 900 000 000') {
+      mergedSettings.whatsapp_display = base.settings.whatsapp_display
+    }
+
+    const storedReviews = Array.isArray(parsed.reviews)
+      ? parsed.reviews.filter(r => !r.isSample && !String(r.id).startsWith('sample-'))
+      : []
+    const hasSeededRealReviews = storedReviews.some(r =>
+      String(r.id).startsWith('press-kosmo') || String(r.id).startsWith('photo-')
+    )
+    const mergedReviews = hasSeededRealReviews
+      ? storedReviews
+      : [
+          ...base.reviews,
+          ...storedReviews.filter(r => !base.reviews.some(br => br.id === r.id)),
+        ]
+
+    const storedTours =
+      Array.isArray(parsed.tours) && parsed.tours.length > 0 ? parsed.tours : base.tours
+    const hasMySonTour = storedTours.some(
+      t => t.id === 'my-son-sanctuary' || t.slug === 'my-son-sanctuary-tour'
+    )
+    const mySonDefault = base.tours.find(t => t.id === 'my-son-sanctuary')
+    const mergedTours =
+      hasMySonTour || !mySonDefault ? storedTours : [...storedTours, mySonDefault]
+
     return {
       ...base,
       ...parsed,
       settings: mergedSettings,
-      tours: Array.isArray(parsed.tours) && parsed.tours.length > 0 ? parsed.tours : base.tours,
+      tours: mergedTours,
       vehicles: Array.isArray(parsed.vehicles) && parsed.vehicles.length > 0 ? parsed.vehicles : base.vehicles,
-      reviews: Array.isArray(parsed.reviews) ? parsed.reviews : base.reviews,
+      reviews: mergedReviews,
       faqs: Array.isArray(parsed.faqs) ? parsed.faqs : base.faqs,
       bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
       customers: Array.isArray(parsed.customers) ? parsed.customers : [],

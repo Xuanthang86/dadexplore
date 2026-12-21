@@ -276,14 +276,34 @@ export function ContactPage({
             <ul className="mt-3 space-y-2 text-sm">
               <li>
                 <span className="font-semibold">WhatsApp: </span>
-                <a
-                  className="text-teal underline"
-                  href={wa(lang === 'vi' ? 'Xin chào DAD Explore, tôi có câu hỏi.' : 'Hi DAD Explore, I have a question.', activeWa)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {activeWaDisplay}
-                </a>
+                <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                  {SITE.whatsappNumbers.map((num, idx) => (
+                    <span key={num.digits}>
+                      {idx > 0 && <span className="mr-1.5 text-ink/40">·</span>}
+                      <a
+                        className="text-teal underline hover:text-teal-dark"
+                        href={wa(lang === 'vi' ? 'Xin chào DAD Explore, tôi có câu hỏi.' : 'Hi DAD Explore, I have a question.', num.digits)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {num.display}
+                      </a>
+                    </span>
+                  ))}
+                  {activeWa && !SITE.whatsappNumbers.some(n => n.digits === activeWa) && (
+                    <span>
+                      <span className="mr-1.5 text-ink/40">·</span>
+                      <a
+                        className="text-teal underline hover:text-teal-dark"
+                        href={wa(lang === 'vi' ? 'Xin chào DAD Explore, tôi có câu hỏi.' : 'Hi DAD Explore, I have a question.', activeWa)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {activeWaDisplay}
+                      </a>
+                    </span>
+                  )}
+                </span>
               </li>
               <li>
                 <span className="font-semibold">Email: </span>

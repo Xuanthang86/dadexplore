@@ -328,7 +328,10 @@ export default function App() {
         description = lang === 'vi' ? post.excerptVi || post.excerptEn : post.excerptEn
       }
     } else if (path === '/gallery' || path === '/thu-vien-anh') {
-      title = lang === 'vi' ? 'Thư viện ảnh | DAD Explore' : 'Photo Gallery | DAD Explore'
+      title =
+        lang === 'vi'
+          ? 'Những khoảnh khắc cùng khách mời của chúng tôi | DAD Explore'
+          : 'Moments with Our Guests | DAD Explore'
     } else if (path === '/reviews' || path === '/reviews/photos' || path === '/reviews/text' || path === '/danh-gia') {
       title = lang === 'vi' ? 'Nhận xét & Hình ảnh khách hàng | DAD Explore' : 'Guest Reviews & Photos | DAD Explore'
     } else if (path === '/admin') {
