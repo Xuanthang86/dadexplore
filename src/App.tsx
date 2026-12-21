@@ -334,9 +334,12 @@ export default function App() {
     }
     const cleanCanonical = canonicalUrl(path)
     const shareOrigin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : (liveSettings.site_url || SITE.url).replace(/\/+$/, '')
-    const ogImageUrl = `${shareOrigin}/og-share-v2.jpg`
+    const ogImageUrl = `${shareOrigin}/og-dadexplore.jpg`
+    const rawLogo = (liveSettings.logo_url || '/images/dad-logo.png').trim()
+    const absLogoUrl = rawLogo.startsWith('/') ? `${shareOrigin}${rawLogo}` : rawLogo
     setMeta('link[rel="canonical"]', 'href', cleanCanonical)
     setMeta('link[rel="image_src"]', 'href', ogImageUrl)
+    setMeta('meta[itemprop="image"]', 'content', ogImageUrl)
     setMeta('meta[name="description"]', 'content', description)
     setMeta('meta[property="og:locale"]', 'content', lang === 'vi' ? 'vi_VN' : 'en_US')
     setMeta('meta[property="og:title"]', 'content', title)
@@ -345,6 +348,7 @@ export default function App() {
     setMeta('meta[property="og:image"]', 'content', ogImageUrl)
     setMeta('meta[property="og:image:url"]', 'content', ogImageUrl)
     setMeta('meta[property="og:image:secure_url"]', 'content', ogImageUrl)
+    setMeta('meta[property="og:logo"]', 'content', absLogoUrl)
     setMeta('meta[name="twitter:title"]', 'content', title)
     setMeta('meta[name="twitter:description"]', 'content', description)
     setMeta('meta[name="twitter:image"]', 'content', ogImageUrl)
@@ -358,6 +362,7 @@ export default function App() {
     liveSettings.default_seo_title_vi,
     liveSettings.default_seo_description,
     liveSettings.default_seo_description_vi,
+    liveSettings.logo_url,
   ])
 
   // Rich Schema.org JSON-LD: TouristTrip, BreadcrumbList, FAQPage
@@ -525,6 +530,7 @@ export default function App() {
           onNavigate={navigate}
           onPick={pickCategory}
           whatsappNumber={whatsappNumber}
+          logoUrl={liveSettings.logo_url || '/images/dad-logo.png'}
         />
       )}
 
@@ -533,6 +539,7 @@ export default function App() {
           <Suspense fallback={<RouteFallback />}>
             <AdminPage
               initialUser={adminUser}
+              logoUrl={liveSettings.logo_url || '/images/dad-logo.png'}
               onBack={() => navigate('/')}
               onDataChanged={refreshBootstrap}
               onLoggedOut={() => setAdminUser(null)}

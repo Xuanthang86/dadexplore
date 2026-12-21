@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, useMemo, useState } from 'react'
 import { FaqItem } from '../../data/faqs'
 import { Review } from '../../data/reviews'
 import { categories, Category, categoryLabelsVi, Tour } from '../../data/tours'
@@ -6,11 +6,124 @@ import { Vehicle } from '../../data/vehicles'
 import { useI18n } from '../../lib/i18n'
 import { translateText } from '../../lib/translate'
 import PriceDisplay from '../PriceDisplay'
+import { ConfirmModal } from './ConfirmModal'
 import { MediaPickerModal } from './MediaPickerModal'
 import { Pagination, usePagination } from './Pagination'
 
 const fieldCls =
   'mt-1 block min-h-[2.6rem] w-full rounded-xl border border-sand bg-ivory/70 px-3.5 py-2 text-sm text-ink focus:border-teal focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal/15'
+
+const REVIEW_CHANNELS = ['WhatsApp', 'LINE', 'Facebook', 'Google', 'TripAdvisor', 'Press / Báo chí'] as const
+
+const GENERATED_POOL: {
+  name: string
+  country: string
+  category: Category
+  channel: string
+  rating: number
+  textEn: string
+  textVi: string
+  sourceLang: 'en' | 'vi'
+}[] = [
+  {
+    name: 'Anna & Jakub',
+    country: 'Poland',
+    category: 'Ba Na Hills',
+    channel: 'WhatsApp',
+    rating: 5,
+    sourceLang: 'vi',
+    textVi: 'Cảm ơn anh tài xế nhiều lắm vì hôm nay đã chở tụi mình an toàn nha! Thật sự rất vui và tuyệt vời, hy vọng sau này sẽ có dịp gặp lại anh.',
+    textEn: 'Thank you so much to the driver for taking us safely today! Truly fun and wonderful, hope to see you again.',
+  },
+  {
+    name: 'Kenji Takahashi',
+    country: 'Japan',
+    category: 'City Tours',
+    channel: 'LINE',
+    rating: 5,
+    sourceLang: 'en',
+    textEn: 'Thank you for being so flexible even with sudden schedule changes. It became a great family memory in Da Nang!',
+    textVi: 'Cảm ơn bạn đã luôn linh hoạt hỗ trợ ngay cả khi lịch trình thay đổi đột xuất. Chuyến đi Đà Nẵng trở thành kỷ niệm tuyệt vời của gia đình tôi!',
+  },
+  {
+    name: 'Mei-Ling Lin',
+    country: 'Taiwan',
+    category: 'Da Nang - Hue',
+    channel: 'LINE',
+    rating: 5,
+    sourceLang: 'en',
+    textEn: 'We had so much fun on the 4-day private car trip through Hai Van Pass and Hue. Clean car, thoughtful advice, already planning to come back!',
+    textVi: 'Chúng tôi đã có chuyến xe riêng 4 ngày qua đèo Hải Vân và Huế rất vui. Xe sạch sẽ, tư vấn chu đáo, chắc chắn sẽ quay lại!',
+  },
+  {
+    name: 'Daniel & Sarah',
+    country: 'Australia',
+    category: 'Hoi An',
+    channel: 'WhatsApp',
+    rating: 5,
+    sourceLang: 'en',
+    textEn: 'Best day in Central Vietnam! Coconut Village boat ride and Hoi An lanterns were magical, and our driver even surprised us with local banh mi.',
+    textVi: 'Ngày tuyệt nhất ở miền Trung! Đi thuyền thúng rừng dừa Cẩm Thanh và phố đèn lồng Hội An quá đẹp, anh tài xế còn tặng thêm bánh mì địa phương.',
+  },
+  {
+    name: 'Minh Thư',
+    country: 'Vietnam',
+    category: 'Ba Na Hills',
+    channel: 'Facebook',
+    rating: 5,
+    sourceLang: 'vi',
+    textVi: 'Gia đình mình đi 6 người thuê xe 7 chỗ đi Bà Nà Hills. Tài xế đến đúng giờ, lái êm, hỗ trợ lấy vé cáp treo nhanh gọn không phải xếp hàng lâu.',
+    textEn: 'Our family of 6 booked a 7-seat car to Ba Na Hills. Punctual, smooth driving, and helped us get cable car tickets smoothly.',
+  },
+  {
+    name: 'Farah & Amir',
+    country: 'Malaysia',
+    category: 'Customized',
+    channel: 'WhatsApp',
+    rating: 5,
+    sourceLang: 'en',
+    textEn: 'Super punctual airport pickup in Da Nang and zero deposit required. Friendly communication on WhatsApp the whole trip.',
+    textVi: 'Đón sân bay Đà Nẵng cực kỳ đúng giờ và không cần đặt cọc trước. Giao tiếp thân thiện qua WhatsApp suốt chuyến đi.',
+  },
+  {
+    name: 'Diana Gomez',
+    country: 'Spain',
+    category: 'City Tours',
+    channel: 'Facebook',
+    rating: 5,
+    sourceLang: 'en',
+    textEn: 'Felt safe and well-cared-for every single day. Amazing photos, local coffee stops, and smooth help with all tickets.',
+    textVi: 'Cảm thấy an toàn và được chăm sóc chu đáo mỗi ngày. Chụp ảnh đẹp, dừng quán cà phê bản địa và hỗ trợ mua vé rất thuận tiện.',
+  },
+  {
+    name: 'Hải Nam',
+    country: 'Vietnam',
+    category: 'Hoi An',
+    channel: 'Google',
+    rating: 4,
+    sourceLang: 'vi',
+    textVi: 'Xe đời mới sạch sẽ, điều hòa mát lạnh, bác tài nhiệt tình chỉ chỗ ăn ngon ở Hội An. Giá cả công khai rõ ràng nên rất yên tâm.',
+    textEn: 'New clean car, cool A/C, friendly driver who recommended great food spots in Hoi An. Transparent pricing made us feel comfortable.',
+  },
+]
+
+function StarDisplay({ count = 5 }: { count?: number }) {
+  const safe = Math.min(5, Math.max(1, Math.round(count || 5)))
+  return (
+    <span className="inline-flex items-center gap-0.5" aria-label={`${safe}/5`}>
+      {[1, 2, 3, 4, 5].map(n => (
+        <svg
+          key={n}
+          className={`h-4 w-4 ${n <= safe ? 'fill-amber text-amber' : 'fill-sand text-sand'}`}
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 7.1-1.01L12 2z" />
+        </svg>
+      ))}
+    </span>
+  )
+}
 
 /* ------------------- TOURS CMS ------------------- */
 export function ToursManager({
@@ -23,35 +136,79 @@ export function ToursManager({
   onDelete: (id: string) => void
 }) {
   const { lang } = useI18n()
+  const vi = lang === 'vi'
   const [editing, setEditing] = useState<Tour | null>(null)
+  const [initialSnapshot, setInitialSnapshot] = useState('')
+  const [isNew, setIsNew] = useState(false)
   const [showPicker, setShowPicker] = useState(false)
   const [stopsText, setStopsText] = useState('')
   const [includedEnText, setIncludedEnText] = useState('')
   const [includedViText, setIncludedViText] = useState('')
   const [excludedEnText, setExcludedEnText] = useState('')
   const [excludedViText, setExcludedViText] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState<Tour | null>(null)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const pager = usePagination(tours, 6)
 
+  const currentSnapshot = useMemo(
+    () =>
+      JSON.stringify({
+        editing,
+        stopsText,
+        includedEnText,
+        includedViText,
+        excludedEnText,
+        excludedViText,
+      }),
+    [editing, stopsText, includedEnText, includedViText, excludedEnText, excludedViText]
+  )
+
+  const requestClose = () => {
+    if (editing && currentSnapshot !== initialSnapshot) {
+      setConfirmDiscard(true)
+      return
+    }
+    setEditing(null)
+    setIsNew(false)
+  }
+
   const openEdit = (t: Tour) => {
-    setEditing({ ...t })
-    setStopsText(t.stops.join('\n'))
-    setIncludedEnText(t.included.join('\n'))
-    setIncludedViText(t.includedVi.join('\n'))
-    setExcludedEnText(t.excluded.join('\n'))
-    setExcludedViText(t.excludedVi.join('\n'))
+    const nextStops = t.stops.join('\n')
+    const nextIncEn = t.included.join('\n')
+    const nextIncVi = t.includedVi.join('\n')
+    const nextExcEn = t.excluded.join('\n')
+    const nextExcVi = t.excludedVi.join('\n')
+    const clone = { ...t }
+    setIsNew(false)
+    setEditing(clone)
+    setStopsText(nextStops)
+    setIncludedEnText(nextIncEn)
+    setIncludedViText(nextIncVi)
+    setExcludedEnText(nextExcEn)
+    setExcludedViText(nextExcVi)
+    setInitialSnapshot(
+      JSON.stringify({
+        editing: clone,
+        stopsText: nextStops,
+        includedEnText: nextIncEn,
+        includedViText: nextIncVi,
+        excludedEnText: nextExcEn,
+        excludedViText: nextExcVi,
+      })
+    )
   }
 
   const openNew = () => {
     const id = `tour-${Date.now().toString(36)}`
-    openEdit({
+    const blank: Tour = {
       id,
-      slug: id,
-      name: 'New Private Tour',
-      nameVi: 'Tour riêng mới',
+      slug: '',
+      name: '',
+      nameVi: '',
       category: 'City Tours',
       pricing: { mode: 'contact', unit: 'per_person', needsConfirmation: true },
-      duration: 'Full day',
-      durationVi: '1 ngày',
+      duration: '',
+      durationVi: '',
       departureTime: '08:00 (flexible)',
       departureTimeVi: '08:00 (linh hoạt)',
       groupSize: '1-16 guests',
@@ -60,48 +217,81 @@ export function ToursManager({
       vehicleVi: 'Xe riêng 4, 7, 9 hoặc 16 chỗ',
       pickup: 'Hotel in Da Nang or Hoi An',
       pickupVi: 'Khách sạn tại Đà Nẵng hoặc Hội An',
-      summary: 'Customizable private tour in Central Vietnam.',
-      summaryVi: 'Hành trình riêng linh hoạt tại miền Trung Việt Nam.',
-      description: 'Private tour tailored to your schedule.',
-      descriptionVi: 'Tour riêng được thiết kế theo lịch trình của bạn.',
-      image: '/images/danang-city.webp',
-      imageAlt: 'DAD Explore private tour in Da Nang',
-      imageAltVi: 'Tour riêng DAD Explore tại Đà Nẵng',
-      gallery: [{ src: '/images/danang-city.webp', alt: 'Tour cover', altVi: 'Ảnh tour' }],
+      summary: '',
+      summaryVi: '',
+      description: '',
+      descriptionVi: '',
+      image: '',
+      imageAlt: '',
+      imageAltVi: '',
+      gallery: [],
       destinations: ['Da Nang'],
-      stops: ['Stop 1', 'Stop 2'],
+      stops: [],
       itinerary: [],
-      included: ['Private air-conditioned car', 'Bottled water'],
-      includedVi: ['Xe riêng máy lạnh', 'Nước uống'],
-      excluded: ['Personal expenses'],
-      excludedVi: ['Chi phí cá nhân'],
+      included: [],
+      includedVi: [],
+      excluded: [],
+      excludedVi: [],
       optionalServices: [],
       faqs: [],
       cancellationPolicyEn: 'Free reschedule up to 24h before departure.',
       cancellationPolicyVi: 'Hỗ trợ đổi lịch miễn phí trước 24 giờ.',
       seo: {
-        title: 'New Private Tour - DAD Explore',
-        description: 'Private tour across Da Nang, Hoi An, and Hue with local English-speaking guide.',
+        title: '',
+        description: '',
       },
       active: true,
       featured: false,
-    })
+    }
+    setIsNew(true)
+    setEditing(blank)
+    setStopsText('')
+    setIncludedEnText('')
+    setIncludedViText('')
+    setExcludedEnText('')
+    setExcludedViText('')
+    setInitialSnapshot(
+      JSON.stringify({
+        editing: blank,
+        stopsText: '',
+        includedEnText: '',
+        includedViText: '',
+        excludedEnText: '',
+        excludedViText: '',
+      })
+    )
   }
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     if (!editing) return
     const splitLines = (s: string) => s.split('\n').map(x => x.trim()).filter(Boolean)
+    const cleanImg = editing.image.trim() || '/images/danang-city.webp'
+    const slug =
+      editing.slug.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '') ||
+      editing.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') ||
+      editing.id
     onSave({
       ...editing,
-      slug: editing.slug.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '') || editing.id,
+      slug,
+      image: cleanImg,
+      imageAlt: editing.imageAlt || editing.name || editing.nameVi || 'DAD Explore Tour',
+      imageAltVi: editing.imageAltVi || editing.nameVi || editing.name || 'Tour DAD Explore',
+      description: editing.description || editing.summary,
+      descriptionVi: editing.descriptionVi || editing.summaryVi,
+      gallery: editing.gallery.length > 0 ? editing.gallery : [{ src: cleanImg, alt: editing.name || 'Tour cover', altVi: editing.nameVi || 'Ảnh tour' }],
       stops: splitLines(stopsText),
       included: splitLines(includedEnText),
       includedVi: splitLines(includedViText),
       excluded: splitLines(excludedEnText),
       excludedVi: splitLines(excludedViText),
+      seo: {
+        title: editing.seo.title.trim() || `${editing.nameVi || editing.name} - DAD Explore`,
+        description: editing.seo.description.trim() || editing.summaryVi || editing.summary,
+      },
     })
     setEditing(null)
+    setIsNew(false)
   }
 
   return (
@@ -109,10 +299,10 @@ export function ToursManager({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
-            {lang === 'vi' ? 'Quản lý Tour' : 'Tours Management'}
+            {vi ? 'Quản lý Tour' : 'Tours Management'}
           </h1>
           <p className="mt-1 text-sm font-medium text-ink/80">
-            {lang === 'vi'
+            {vi
               ? 'Thêm, sửa, bật/tắt hiển thị và tối ưu SEO cho từng tour (cập nhật trực tiếp ra website).'
               : 'Create, edit, show/hide, and optimize SEO for every tour synced directly to the website.'}
           </p>
@@ -122,14 +312,14 @@ export function ToursManager({
           onClick={openNew}
           className="rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark"
         >
-          {lang === 'vi' ? 'Thêm Tour mới' : 'Add New Tour'}
+          {vi ? 'Thêm Tour mới' : 'Add New Tour'}
         </button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         {pager.pageItems.map(t => (
           <div key={t.id} className="flex gap-4 rounded-2xl border border-sand bg-white p-4 shadow-sm transition hover:shadow-md">
-            <img src={t.image} alt={lang === 'vi' ? t.nameVi : t.name} className="h-24 w-28 shrink-0 rounded-xl bg-sand object-cover" />
+            <img src={t.image} alt={vi ? t.nameVi : t.name} className="h-24 w-28 shrink-0 rounded-xl bg-sand object-cover" />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span
@@ -138,16 +328,18 @@ export function ToursManager({
                   }`}
                 >
                   {t.active === false
-                    ? lang === 'vi' ? 'Đang ẩn' : 'Hidden'
-                    : lang === 'vi' ? 'Đang hiển thị' : 'Published'}
+                    ? vi ? 'Đang ẩn' : 'Hidden'
+                    : vi ? 'Đang hiển thị' : 'Published'}
                 </span>
                 <PriceDisplay price={t.pricing} variant="inline" />
               </div>
               <h3 className="mt-1.5 truncate font-serif text-lg font-bold text-ink">
-                {lang === 'vi' ? t.nameVi : t.name}
+                {vi ? t.nameVi : t.name}
               </h3>
               <p className="truncate text-sm text-ink/65">
-                {lang === 'vi' ? t.name : t.nameVi} | /tours/{t.slug}
+                {vi
+                  ? `${categoryLabelsVi[t.category] || t.category}${t.durationVi ? ` • ${t.durationVi}` : ''}`
+                  : `${t.category}${t.duration ? ` • ${t.duration}` : ''}`}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
@@ -155,7 +347,7 @@ export function ToursManager({
                   onClick={() => openEdit(t)}
                   className="rounded-full border border-teal bg-teal/5 px-3.5 py-1.5 text-sm font-semibold text-teal-dark transition hover:bg-teal hover:text-white"
                 >
-                  {lang === 'vi' ? 'Sửa / SEO' : 'Edit / SEO'}
+                  {vi ? 'Sửa / SEO' : 'Edit / SEO'}
                 </button>
                 <button
                   type="button"
@@ -163,21 +355,15 @@ export function ToursManager({
                   className="rounded-full border border-sand bg-ivory px-3.5 py-1.5 text-sm font-semibold text-ink/80 transition hover:border-teal"
                 >
                   {t.active === false
-                    ? lang === 'vi' ? 'Hiện tour' : 'Show'
-                    : lang === 'vi' ? 'Ẩn tour' : 'Hide'}
+                    ? vi ? 'Hiện tour' : 'Show'
+                    : vi ? 'Ẩn tour' : 'Hide'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    const msg =
-                      lang === 'vi'
-                        ? `Xóa tour "${t.nameVi}"?`
-                        : `Delete tour "${t.name}"?`
-                    if (window.confirm(msg)) onDelete(t.id)
-                  }}
+                  onClick={() => setConfirmDelete(t)}
                   className="rounded-full border border-red-200 bg-red-50/60 px-3.5 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-100"
                 >
-                  {lang === 'vi' ? 'Xóa' : 'Delete'}
+                  {vi ? 'Xóa' : 'Delete'}
                 </button>
               </div>
             </div>
@@ -194,7 +380,7 @@ export function ToursManager({
       />
 
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={() => setEditing(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={requestClose}>
           <form
             onSubmit={handleSubmit}
             onClick={e => e.stopPropagation()}
@@ -202,105 +388,199 @@ export function ToursManager({
           >
             <div className="flex items-center justify-between border-b border-sand pb-3">
               <h3 className="font-serif text-xl font-bold text-teal-dark">
-                {lang === 'vi' ? 'Chỉnh sửa Tour' : 'Edit Tour'}
+                {isNew
+                  ? vi ? 'Thêm tour mới' : 'Add New Tour'
+                  : vi ? 'Chỉnh sửa Tour' : 'Edit Tour'}
               </h3>
-              <button type="button" onClick={() => setEditing(null)} className="flex h-8 w-8 items-center justify-center rounded-full border border-sand text-lg hover:border-teal">×</button>
+              <button type="button" onClick={requestClose} className="flex h-8 w-8 items-center justify-center rounded-full border border-sand text-lg hover:border-teal">×</button>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Tên Tour (EN)' : 'Tour Name (EN)'}
-                <input required className={fieldCls} value={editing.name} onChange={e => setEditing({ ...editing, name: e.target.value })} />
+                {vi ? 'Tên Tour (VI)' : 'Tour Name (VI)'}
+                <input
+                  required
+                  className={fieldCls}
+                  placeholder={vi ? 'VD: Tour Bà Nà Hills trọn ngày' : 'e.g. Tour Bà Nà Hills trọn ngày'}
+                  value={editing.nameVi}
+                  onChange={e => setEditing({ ...editing, nameVi: e.target.value })}
+                />
               </label>
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Tên Tour (VI)' : 'Tour Name (VI)'}
-                <input required className={fieldCls} value={editing.nameVi} onChange={e => setEditing({ ...editing, nameVi: e.target.value })} />
+                {vi ? 'Tên Tour (EN)' : 'Tour Name (EN)'}
+                <input
+                  required
+                  className={fieldCls}
+                  placeholder="e.g. Ba Na Hills Full-Day Private Tour"
+                  value={editing.name}
+                  onChange={e => setEditing({ ...editing, name: e.target.value })}
+                />
               </label>
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Đường dẫn (Slug)' : 'URL Slug'}
-                <input required className={fieldCls} value={editing.slug} onChange={e => setEditing({ ...editing, slug: e.target.value })} />
+                {vi ? 'Đường dẫn (Slug)' : 'URL Slug'}
+                <input
+                  className={fieldCls}
+                  placeholder={vi ? 'Tự tạo nếu để trống (vd: ba-na-hills)' : 'Auto-generated if empty'}
+                  value={editing.slug}
+                  onChange={e => setEditing({ ...editing, slug: e.target.value })}
+                />
               </label>
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Danh mục' : 'Category'}
+                {vi ? 'Danh mục' : 'Category'}
                 <select className={fieldCls} value={editing.category} onChange={e => setEditing({ ...editing, category: e.target.value as Category })}>
                   {categories.map(c => (
-                    <option key={c} value={c}>{lang === 'vi' ? categoryLabelsVi[c] : c}</option>
+                    <option key={c} value={c}>{vi ? categoryLabelsVi[c] : c}</option>
                   ))}
                 </select>
               </label>
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Thời lượng (EN)' : 'Duration (EN)'}
-                <input className={fieldCls} value={editing.duration} onChange={e => setEditing({ ...editing, duration: e.target.value })} />
+                {vi ? 'Thời lượng (VI)' : 'Duration (VI)'}
+                <input
+                  className={fieldCls}
+                  placeholder={vi ? 'VD: 1 ngày / 4-5 giờ' : 'e.g. 1 ngày'}
+                  value={editing.durationVi}
+                  onChange={e => setEditing({ ...editing, durationVi: e.target.value })}
+                />
               </label>
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Thời lượng (VI)' : 'Duration (VI)'}
-                <input className={fieldCls} value={editing.durationVi} onChange={e => setEditing({ ...editing, durationVi: e.target.value })} />
+                {vi ? 'Thời lượng (EN)' : 'Duration (EN)'}
+                <input
+                  className={fieldCls}
+                  placeholder="e.g. Full day / 4-5 hours"
+                  value={editing.duration}
+                  onChange={e => setEditing({ ...editing, duration: e.target.value })}
+                />
               </label>
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium">
-                  {lang === 'vi' ? 'Ảnh bìa (URL hoặc chọn từ thư viện)' : 'Cover Image (URL or pick from library)'}
+                  {vi ? 'Ảnh bìa tour' : 'Cover Image'}
                 </label>
                 <div className="mt-1 flex gap-2">
-                  <input className={`${fieldCls} mt-0 flex-1`} value={editing.image} onChange={e => setEditing({ ...editing, image: e.target.value })} />
+                  <input
+                    className={`${fieldCls} mt-0 flex-1`}
+                    placeholder={vi ? 'Dán đường dẫn ảnh hoặc bấm Chọn ảnh' : 'Paste image URL or click Pick image'}
+                    value={editing.image}
+                    onChange={e => setEditing({ ...editing, image: e.target.value })}
+                  />
                   <button
                     type="button"
                     onClick={() => setShowPicker(true)}
                     className="shrink-0 rounded-xl border border-teal bg-teal/5 px-4 py-2 text-sm font-semibold text-teal-dark hover:bg-teal hover:text-white"
                   >
-                    {lang === 'vi' ? 'Chọn ảnh' : 'Pick image'}
+                    {vi ? 'Chọn ảnh' : 'Pick image'}
                   </button>
                 </div>
+                {editing.image.trim() && (
+                  <img
+                    src={editing.image.trim()}
+                    alt={vi ? 'Xem trước ảnh tour' : 'Tour image preview'}
+                    className="mt-2 h-28 w-44 rounded-xl border border-sand bg-ivory object-cover"
+                  />
+                )}
               </div>
               <label className="text-sm font-medium sm:col-span-2">
-                {lang === 'vi' ? 'Tóm tắt (EN)' : 'Summary (EN)'}
-                <textarea rows={2} className={fieldCls} value={editing.summary} onChange={e => setEditing({ ...editing, summary: e.target.value })} />
+                {vi ? 'Tóm tắt (VI)' : 'Summary (VI)'}
+                <textarea
+                  rows={2}
+                  className={fieldCls}
+                  placeholder={vi ? 'Mô tả ngắn gọn lịch trình nổi bật...' : 'Brief summary in Vietnamese...'}
+                  value={editing.summaryVi}
+                  onChange={e => setEditing({ ...editing, summaryVi: e.target.value })}
+                />
               </label>
               <label className="text-sm font-medium sm:col-span-2">
-                {lang === 'vi' ? 'Tóm tắt (VI)' : 'Summary (VI)'}
-                <textarea rows={2} className={fieldCls} value={editing.summaryVi} onChange={e => setEditing({ ...editing, summaryVi: e.target.value })} />
+                {vi ? 'Tóm tắt (EN)' : 'Summary (EN)'}
+                <textarea
+                  rows={2}
+                  className={fieldCls}
+                  placeholder="Short tour summary in English..."
+                  value={editing.summary}
+                  onChange={e => setEditing({ ...editing, summary: e.target.value })}
+                />
               </label>
               <label className="text-sm font-medium sm:col-span-2">
-                {lang === 'vi' ? 'Điểm dừng (mỗi dòng 1 điểm)' : 'Stops (one per line)'}
-                <textarea rows={3} className={fieldCls} value={stopsText} onChange={e => setStopsText(e.target.value)} />
+                {vi ? 'Điểm dừng (mỗi dòng 1 điểm)' : 'Stops (one per line)'}
+                <textarea
+                  rows={3}
+                  className={fieldCls}
+                  placeholder={vi ? 'VD:\nCầu Vàng\nLàng Pháp' : 'e.g.\nGolden Bridge\nFrench Village'}
+                  value={stopsText}
+                  onChange={e => setStopsText(e.target.value)}
+                />
               </label>
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Bao gồm (VI, mỗi dòng 1 mục)' : 'Included (VI, one per line)'}
-                <textarea rows={3} className={fieldCls} value={includedViText} onChange={e => setIncludedViText(e.target.value)} />
+                {vi ? 'Bao gồm (VI, mỗi dòng 1 mục)' : 'Included (VI, one per line)'}
+                <textarea
+                  rows={3}
+                  className={fieldCls}
+                  placeholder={vi ? 'VD:\nXe riêng máy lạnh\nNước suối miễn phí' : 'e.g.\nXe riêng máy lạnh'}
+                  value={includedViText}
+                  onChange={e => setIncludedViText(e.target.value)}
+                />
               </label>
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Bao gồm (EN, mỗi dòng 1 mục)' : 'Included (EN, one per line)'}
-                <textarea rows={3} className={fieldCls} value={includedEnText} onChange={e => setIncludedEnText(e.target.value)} />
+                {vi ? 'Bao gồm (EN, mỗi dòng 1 mục)' : 'Included (EN, one per line)'}
+                <textarea
+                  rows={3}
+                  className={fieldCls}
+                  placeholder={'e.g.\nPrivate A/C car\nBottled water'}
+                  value={includedEnText}
+                  onChange={e => setIncludedEnText(e.target.value)}
+                />
               </label>
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Không bao gồm (VI)' : 'Excluded (VI)'}
-                <textarea rows={2} className={fieldCls} value={excludedViText} onChange={e => setExcludedViText(e.target.value)} />
+                {vi ? 'Không bao gồm (VI)' : 'Excluded (VI)'}
+                <textarea
+                  rows={2}
+                  className={fieldCls}
+                  placeholder={vi ? 'VD: Chi phí cá nhân, bữa trưa' : 'e.g. Personal expenses'}
+                  value={excludedViText}
+                  onChange={e => setExcludedViText(e.target.value)}
+                />
               </label>
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Không bao gồm (EN)' : 'Excluded (EN)'}
-                <textarea rows={2} className={fieldCls} value={excludedEnText} onChange={e => setExcludedEnText(e.target.value)} />
+                {vi ? 'Không bao gồm (EN)' : 'Excluded (EN)'}
+                <textarea
+                  rows={2}
+                  className={fieldCls}
+                  placeholder="e.g. Personal expenses, lunch"
+                  value={excludedEnText}
+                  onChange={e => setExcludedEnText(e.target.value)}
+                />
               </label>
               <label className="text-sm font-medium sm:col-span-2">
-                {lang === 'vi' ? 'Tiêu đề SEO' : 'SEO Title'}
-                <input className={fieldCls} value={editing.seo.title} onChange={e => setEditing({ ...editing, seo: { ...editing.seo, title: e.target.value } })} />
+                {vi ? 'Tiêu đề SEO' : 'SEO Title'}
+                <input
+                  className={fieldCls}
+                  placeholder={vi ? 'Tự động lấy theo tên tour nếu để trống' : 'Defaults to tour title'}
+                  value={editing.seo.title}
+                  onChange={e => setEditing({ ...editing, seo: { ...editing.seo, title: e.target.value } })}
+                />
               </label>
               <label className="text-sm font-medium sm:col-span-2">
-                {lang === 'vi' ? 'Mô tả SEO' : 'SEO Meta Description'}
-                <textarea rows={2} className={fieldCls} value={editing.seo.description} onChange={e => setEditing({ ...editing, seo: { ...editing.seo, description: e.target.value } })} />
+                {vi ? 'Mô tả SEO' : 'SEO Meta Description'}
+                <textarea
+                  rows={2}
+                  className={fieldCls}
+                  placeholder={vi ? 'Tự động lấy theo phần tóm tắt nếu để trống' : 'Defaults to tour summary'}
+                  value={editing.seo.description}
+                  onChange={e => setEditing({ ...editing, seo: { ...editing.seo, description: e.target.value } })}
+                />
               </label>
               <label className="flex items-center gap-2 text-sm font-medium">
                 <input type="checkbox" checked={editing.active !== false} onChange={e => setEditing({ ...editing, active: e.target.checked })} />
-                {lang === 'vi' ? 'Hiển thị trên website' : 'Published on website'}
+                {vi ? 'Hiển thị trên website' : 'Published on website'}
               </label>
               <label className="flex items-center gap-2 text-sm font-medium">
                 <input type="checkbox" checked={Boolean(editing.featured)} onChange={e => setEditing({ ...editing, featured: e.target.checked })} />
-                {lang === 'vi' ? 'Đánh dấu tour nổi bật' : 'Mark as featured'}
+                {vi ? 'Đánh dấu tour nổi bật' : 'Mark as featured'}
               </label>
             </div>
             <div className="flex justify-end gap-2 border-t border-sand pt-4">
-              <button type="button" onClick={() => setEditing(null)} className="rounded-full border border-sand px-5 py-2 text-sm font-semibold">
-                {lang === 'vi' ? 'Hủy' : 'Cancel'}
+              <button type="button" onClick={requestClose} className="rounded-full border border-sand px-5 py-2 text-sm font-semibold">
+                {vi ? 'Hủy' : 'Cancel'}
               </button>
               <button type="submit" className="rounded-full bg-teal px-6 py-2 text-sm font-bold text-white hover:bg-teal-dark">
-                {lang === 'vi' ? 'Lưu Tour' : 'Save Tour'}
+                {isNew ? (vi ? 'Thêm tour' : 'Add Tour') : (vi ? 'Lưu Tour' : 'Save Tour')}
               </button>
             </div>
           </form>
@@ -313,6 +593,42 @@ export function ToursManager({
           onClose={() => setShowPicker(false)}
         />
       )}
+
+      <ConfirmModal
+        open={Boolean(confirmDelete)}
+        title={vi ? 'Xác nhận xóa tour' : 'Confirm delete tour'}
+        message={
+          confirmDelete
+            ? vi
+              ? `Bạn có chắc chắn muốn xóa tour "${confirmDelete.nameVi || confirmDelete.name}"? Thao tác không thể hoàn tác.`
+              : `Delete tour "${confirmDelete.name || confirmDelete.nameVi}"? This cannot be undone.`
+            : ''
+        }
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={() => {
+          if (confirmDelete) onDelete(confirmDelete.id)
+          setConfirmDelete(null)
+        }}
+      />
+
+      <ConfirmModal
+        open={confirmDiscard}
+        variant="warning"
+        title={vi ? 'Bỏ thay đổi chưa lưu?' : 'Discard unsaved changes?'}
+        message={
+          vi
+            ? 'Bạn đang nhập dở dữ liệu tour. Đóng cửa sổ sẽ làm mất các thay đổi chưa lưu.'
+            : 'You have unsaved tour changes. Closing now will discard them.'
+        }
+        confirmLabel={vi ? 'Đóng & bỏ thay đổi' : 'Discard & close'}
+        cancelLabel={vi ? 'Tiếp tục nhập' : 'Keep editing'}
+        onCancel={() => setConfirmDiscard(false)}
+        onConfirm={() => {
+          setConfirmDiscard(false)
+          setEditing(null)
+          setIsNew(false)
+        }}
+      />
     </div>
   )
 }
@@ -328,24 +644,54 @@ export function VehiclesManager({
   onDelete: (id: string) => void
 }) {
   const { lang } = useI18n()
+  const vi = lang === 'vi'
   const [editing, setEditing] = useState<Vehicle | null>(null)
+  const [initialSnapshot, setInitialSnapshot] = useState('')
   const [isNew, setIsNew] = useState(false)
+  const [nameLang, setNameLang] = useState<'vi' | 'en'>('vi')
+  const [singleName, setSingleName] = useState('')
+  const [saving, setSaving] = useState(false)
   const [showPicker, setShowPicker] = useState(false)
   const [featuresEn, setFeaturesEn] = useState('')
   const [featuresVi, setFeaturesVi] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState<Vehicle | null>(null)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const pager = usePagination(vehicles, 6)
 
-  const openEdit = (v: Vehicle) => {
+  const currentSnapshot = useMemo(
+    () => JSON.stringify({ editing, singleName, nameLang, featuresEn, featuresVi }),
+    [editing, singleName, nameLang, featuresEn, featuresVi]
+  )
+
+  const requestClose = () => {
+    if (editing && currentSnapshot !== initialSnapshot) {
+      setConfirmDiscard(true)
+      return
+    }
+    setEditing(null)
     setIsNew(false)
-    setEditing({ ...v })
-    setFeaturesEn(v.featuresEn.join('\n'))
-    setFeaturesVi(v.featuresVi.join('\n'))
+  }
+
+  const openEdit = (v: Vehicle) => {
+    const inferred: 'vi' | 'en' = vi ? 'vi' : 'en'
+    const nextName = inferred === 'vi' ? v.nameVi || v.nameEn : v.nameEn || v.nameVi
+    const nextFEn = v.featuresEn.join('\n')
+    const nextFVi = v.featuresVi.join('\n')
+    const clone = { ...v }
+    setIsNew(false)
+    setEditing(clone)
+    setNameLang(inferred)
+    setSingleName(nextName)
+    setFeaturesEn(nextFEn)
+    setFeaturesVi(nextFVi)
+    setInitialSnapshot(
+      JSON.stringify({ editing: clone, singleName: nextName, nameLang: inferred, featuresEn: nextFEn, featuresVi: nextFVi })
+    )
   }
 
   const openNew = () => {
     const id = `car-${Date.now().toString(36)}`
-    setIsNew(true)
-    setEditing({
+    const blank: Vehicle = {
       id,
       slug: id,
       seats: 4,
@@ -364,23 +710,49 @@ export function VehiclesManager({
       image: '',
       imageAlt: '',
       pricing: { mode: 'contact', unit: 'per_vehicle', needsConfirmation: true },
-    })
+    }
+    const defaultLang: 'vi' | 'en' = vi ? 'vi' : 'en'
+    setIsNew(true)
+    setEditing(blank)
+    setNameLang(defaultLang)
+    setSingleName('')
     setFeaturesEn('')
     setFeaturesVi('')
+    setInitialSnapshot(
+      JSON.stringify({ editing: blank, singleName: '', nameLang: defaultLang, featuresEn: '', featuresVi: '' })
+    )
   }
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!editing) return
-    onSave({
-      ...editing,
-      image: editing.image.trim() || '/images/fleet-cars.webp',
-      imageAlt: editing.imageAlt.trim() || editing.nameEn.trim() || editing.nameVi.trim() || 'Private car DAD Explore',
-      featuresEn: featuresEn.split('\n').map(x => x.trim()).filter(Boolean),
-      featuresVi: featuresVi.split('\n').map(x => x.trim()).filter(Boolean),
-    })
-    setEditing(null)
-    setIsNew(false)
+    const rawName = singleName.trim()
+    if (!rawName) return
+    setSaving(true)
+    try {
+      let nameVi = rawName
+      let nameEn = rawName
+      if (nameLang === 'vi') {
+        nameVi = rawName
+        nameEn = await translateText(rawName, 'vi', 'en')
+      } else {
+        nameEn = rawName
+        nameVi = await translateText(rawName, 'en', 'vi')
+      }
+      onSave({
+        ...editing,
+        nameVi: nameVi || rawName,
+        nameEn: nameEn || rawName,
+        image: editing.image.trim() || '/images/fleet-cars.webp',
+        imageAlt: editing.imageAlt.trim() || nameEn || nameVi || 'Private car DAD Explore',
+        featuresEn: featuresEn.split('\n').map(x => x.trim()).filter(Boolean),
+        featuresVi: featuresVi.split('\n').map(x => x.trim()).filter(Boolean),
+      })
+      setEditing(null)
+      setIsNew(false)
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -388,12 +760,12 @@ export function VehiclesManager({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
-            {lang === 'vi' ? 'Quản lý loại xe' : 'Vehicles Management'}
+            {vi ? 'Quản lý loại xe' : 'Vehicles Management'}
           </h1>
           <p className="mt-1 text-sm font-medium text-ink/80">
-            {lang === 'vi'
-              ? 'Quản lý danh sách xe riêng (4, 7, 9, 16 chỗ) hiển thị trên website.'
-              : 'Manage private vehicle types (4, 7, 9, 16 seats) displayed on the website.'}
+            {vi
+              ? 'Quản lý danh sách xe riêng (4, 7, 9, 16 chỗ). Tên xe chỉ cần nhập 1 ngôn ngữ, hệ thống tự động dịch chuẩn.'
+              : 'Manage private vehicle types (4, 7, 9, 16 seats). Enter vehicle name once; it auto-translates across languages.'}
           </p>
         </div>
         <button
@@ -401,26 +773,26 @@ export function VehiclesManager({
           onClick={openNew}
           className="rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark"
         >
-          {lang === 'vi' ? 'Thêm xe mới' : 'Add Vehicle'}
+          {vi ? 'Thêm xe mới' : 'Add Vehicle'}
         </button>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         {pager.pageItems.map(v => (
           <div key={v.id} className="flex gap-4 rounded-2xl border border-sand bg-white p-4 shadow-sm transition hover:shadow-md">
-            <img src={v.image} alt={lang === 'vi' ? v.nameVi : v.nameEn} className="h-24 w-28 shrink-0 rounded-xl bg-sand object-cover" />
+            <img src={v.image} alt={vi ? v.nameVi : v.nameEn} className="h-24 w-28 shrink-0 rounded-xl bg-sand object-cover" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="rounded-md bg-ink px-2.5 py-0.5 text-xs font-bold text-ivory">
-                  {v.seats} {lang === 'vi' ? 'chỗ' : 'seats'}
+                  {v.seats} {vi ? 'chỗ' : 'seats'}
                 </span>
                 <PriceDisplay price={v.pricing} variant="inline" />
               </div>
               <h3 className="mt-1.5 font-serif text-lg font-bold text-ink">
-                {lang === 'vi' ? v.nameVi : v.nameEn}
+                {vi ? v.nameVi : v.nameEn}
               </h3>
               <p className="text-sm text-ink/65">
-                {lang === 'vi' ? `${v.passengersLabelVi} - ${v.luggageVi}` : `${v.passengersLabel} - ${v.luggageEn}`}
+                {vi ? `${v.passengersLabelVi} - ${v.luggageVi}` : `${v.passengersLabel} - ${v.luggageEn}`}
               </p>
               <div className="mt-3 flex gap-2">
                 <button
@@ -428,17 +800,14 @@ export function VehiclesManager({
                   onClick={() => openEdit(v)}
                   className="rounded-full border border-teal bg-teal/5 px-3.5 py-1.5 text-sm font-semibold text-teal-dark hover:bg-teal hover:text-white"
                 >
-                  {lang === 'vi' ? 'Sửa' : 'Edit'}
+                  {vi ? 'Sửa' : 'Edit'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    const msg = lang === 'vi' ? `Xóa xe "${v.nameVi}"?` : `Delete vehicle "${v.nameEn}"?`
-                    if (window.confirm(msg)) onDelete(v.id)
-                  }}
+                  onClick={() => setConfirmDelete(v)}
                   className="rounded-full border border-red-200 bg-red-50/60 px-3.5 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-100"
                 >
-                  {lang === 'vi' ? 'Xóa' : 'Delete'}
+                  {vi ? 'Xóa' : 'Delete'}
                 </button>
               </div>
             </div>
@@ -455,59 +824,59 @@ export function VehiclesManager({
       />
 
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={() => setEditing(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={requestClose}>
           <form onSubmit={submit} onClick={e => e.stopPropagation()} className="max-h-[90vh] w-full max-w-xl space-y-3 overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
-            <h3 className="font-serif text-xl font-bold text-teal-dark">
-              {isNew
-                ? lang === 'vi'
-                  ? 'Thêm xe mới'
-                  : 'Add New Vehicle'
-                : lang === 'vi'
-                  ? 'Chỉnh sửa thông tin xe'
-                  : 'Edit Vehicle'}
-            </h3>
+            <div className="flex items-center justify-between border-b border-sand pb-3">
+              <h3 className="font-serif text-xl font-bold text-teal-dark">
+                {isNew
+                  ? vi ? 'Thêm xe mới' : 'Add New Vehicle'
+                  : vi ? 'Chỉnh sửa thông tin xe' : 'Edit Vehicle'}
+              </h3>
+              <button type="button" onClick={requestClose} className="flex h-8 w-8 items-center justify-center rounded-full border border-sand text-lg hover:border-teal">×</button>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Tên xe (VI)' : 'Vehicle Name (VI)'}
-                <input
-                  required
-                  className={fieldCls}
-                  placeholder={lang === 'vi' ? 'VD: Xe 7 chỗ SUV / MPV' : 'e.g. Xe 7 chỗ SUV / MPV'}
-                  value={editing.nameVi}
-                  onChange={e => setEditing({ ...editing, nameVi: e.target.value })}
-                />
+              <label className="text-sm font-medium sm:col-span-2">
+                {vi ? 'Tên xe (tự động dịch sang ngôn ngữ còn lại)' : 'Vehicle Name (auto-translated)'}
+                <div className="mt-1 flex gap-2">
+                  <input
+                    required
+                    className={`${fieldCls} mt-0 flex-1`}
+                    placeholder={vi ? 'VD: Xe 7 chỗ SUV / MPV' : 'e.g. 7-Seat SUV / MPV'}
+                    value={singleName}
+                    onChange={e => setSingleName(e.target.value)}
+                  />
+                  <select
+                    aria-label={vi ? 'Ngôn ngữ nhập tên xe' : 'Name language'}
+                    value={nameLang}
+                    onChange={e => setNameLang(e.target.value as 'vi' | 'en')}
+                    className="min-h-[2.6rem] rounded-xl border border-sand bg-ivory px-3 text-sm font-semibold text-teal-dark focus:border-teal focus:outline-none"
+                  >
+                    <option value="vi">VI</option>
+                    <option value="en">EN</option>
+                  </select>
+                </div>
               </label>
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Tên xe (EN)' : 'Vehicle Name (EN)'}
-                <input
-                  required
-                  className={fieldCls}
-                  placeholder="e.g. 7-Seat SUV / MPV"
-                  value={editing.nameEn}
-                  onChange={e => setEditing({ ...editing, nameEn: e.target.value })}
-                />
-              </label>
-              <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Số chỗ' : 'Seats'}
+                {vi ? 'Số chỗ' : 'Seats'}
                 <select
                   className={fieldCls}
                   value={editing.seats}
                   onChange={e => setEditing({ ...editing, seats: Number(e.target.value) as Vehicle['seats'] })}
                 >
-                  <option value={4}>4 {lang === 'vi' ? 'chỗ' : 'seats'}</option>
-                  <option value={7}>7 {lang === 'vi' ? 'chỗ' : 'seats'}</option>
-                  <option value={9}>9 {lang === 'vi' ? 'chỗ' : 'seats'}</option>
-                  <option value={16}>16 {lang === 'vi' ? 'chỗ' : 'seats'}</option>
+                  <option value={4}>4 {vi ? 'chỗ' : 'seats'}</option>
+                  <option value={7}>7 {vi ? 'chỗ' : 'seats'}</option>
+                  <option value={9}>9 {vi ? 'chỗ' : 'seats'}</option>
+                  <option value={16}>16 {vi ? 'chỗ' : 'seats'}</option>
                 </select>
               </label>
               <div>
                 <label className="block text-sm font-medium">
-                  {lang === 'vi' ? 'Ảnh xe' : 'Vehicle Image'}
+                  {vi ? 'Ảnh xe' : 'Vehicle Image'}
                 </label>
                 <div className="mt-1 flex gap-2">
                   <input
                     className={`${fieldCls} mt-0 flex-1`}
-                    placeholder="/images/fleet-cars.webp"
+                    placeholder={vi ? 'Chọn ảnh hoặc dán link...' : 'Pick or paste URL...'}
                     value={editing.image}
                     onChange={e => setEditing({ ...editing, image: e.target.value })}
                   />
@@ -516,40 +885,49 @@ export function VehiclesManager({
                     onClick={() => setShowPicker(true)}
                     className="shrink-0 rounded-xl border border-teal bg-teal/5 px-3 py-2 text-xs font-semibold text-teal-dark hover:bg-teal hover:text-white"
                   >
-                    {lang === 'vi' ? 'Chọn ảnh' : 'Pick'}
+                    {vi ? 'Chọn ảnh' : 'Pick'}
                   </button>
                 </div>
               </div>
+              {editing.image.trim() && (
+                <div className="sm:col-span-2">
+                  <img
+                    src={editing.image.trim()}
+                    alt={vi ? 'Xem trước ảnh xe' : 'Vehicle preview'}
+                    className="h-28 w-44 rounded-xl border border-sand bg-ivory object-cover"
+                  />
+                </div>
+              )}
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Sức chứa (VI)' : 'Capacity (VI)'}
+                {vi ? 'Sức chứa (VI)' : 'Capacity (VI)'}
                 <input
                   className={fieldCls}
-                  placeholder={lang === 'vi' ? 'VD: Tối đa 6 khách' : 'e.g. Tối đa 6 khách'}
+                  placeholder={vi ? 'VD: Tối đa 6 khách' : 'e.g. Tối đa 6 khách'}
                   value={editing.passengersLabelVi}
                   onChange={e => setEditing({ ...editing, passengersLabelVi: e.target.value })}
                 />
               </label>
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Hành lý (VI)' : 'Luggage (VI)'}
+                {vi ? 'Hành lý (VI)' : 'Luggage (VI)'}
                 <input
                   className={fieldCls}
-                  placeholder={lang === 'vi' ? 'VD: 4 vali tiêu chuẩn' : 'e.g. 4 vali tiêu chuẩn'}
+                  placeholder={vi ? 'VD: 4 vali tiêu chuẩn' : 'e.g. 4 vali tiêu chuẩn'}
                   value={editing.luggageVi}
                   onChange={e => setEditing({ ...editing, luggageVi: e.target.value })}
                 />
               </label>
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Tiện ích (VI, mỗi dòng 1 mục)' : 'Features (VI, one per line)'}
+                {vi ? 'Tiện ích (VI, mỗi dòng 1 mục)' : 'Features (VI, one per line)'}
                 <textarea
                   rows={3}
                   className={fieldCls}
-                  placeholder={lang === 'vi' ? 'VD:\nĐiều hòa mát lạnh\nNước suối miễn phí' : 'e.g.\nĐiều hòa mát lạnh\nNước suối miễn phí'}
+                  placeholder={vi ? 'VD:\nĐiều hòa mát lạnh\nNước suối miễn phí' : 'e.g.\nĐiều hòa mát lạnh'}
                   value={featuresVi}
                   onChange={e => setFeaturesVi(e.target.value)}
                 />
               </label>
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Tiện ích (EN)' : 'Features (EN)'}
+                {vi ? 'Tiện ích (EN)' : 'Features (EN)'}
                 <textarea
                   rows={3}
                   className={fieldCls}
@@ -560,17 +938,13 @@ export function VehiclesManager({
               </label>
             </div>
             <div className="flex justify-end gap-2 pt-3">
-              <button type="button" onClick={() => setEditing(null)} className="rounded-full border border-sand px-5 py-2 text-sm font-semibold">
-                {lang === 'vi' ? 'Hủy' : 'Cancel'}
+              <button type="button" disabled={saving} onClick={requestClose} className="rounded-full border border-sand px-5 py-2 text-sm font-semibold disabled:opacity-50">
+                {vi ? 'Hủy' : 'Cancel'}
               </button>
-              <button type="submit" className="rounded-full bg-teal px-6 py-2 text-sm font-bold text-white">
-                {isNew
-                  ? lang === 'vi'
-                    ? 'Thêm xe'
-                    : 'Add Vehicle'
-                  : lang === 'vi'
-                    ? 'Lưu xe'
-                    : 'Save Vehicle'}
+              <button type="submit" disabled={saving} className="rounded-full bg-teal px-6 py-2 text-sm font-bold text-white disabled:opacity-60">
+                {saving
+                  ? vi ? 'Đang dịch & lưu...' : 'Translating & saving...'
+                  : isNew ? (vi ? 'Thêm xe' : 'Add Vehicle') : (vi ? 'Lưu xe' : 'Save Vehicle')}
               </button>
             </div>
           </form>
@@ -583,6 +957,42 @@ export function VehiclesManager({
           onClose={() => setShowPicker(false)}
         />
       )}
+
+      <ConfirmModal
+        open={Boolean(confirmDelete)}
+        title={vi ? 'Xác nhận xóa xe' : 'Confirm delete vehicle'}
+        message={
+          confirmDelete
+            ? vi
+              ? `Bạn có chắc chắn muốn xóa xe "${confirmDelete.nameVi || confirmDelete.nameEn}"?`
+              : `Delete vehicle "${confirmDelete.nameEn || confirmDelete.nameVi}"?`
+            : ''
+        }
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={() => {
+          if (confirmDelete) onDelete(confirmDelete.id)
+          setConfirmDelete(null)
+        }}
+      />
+
+      <ConfirmModal
+        open={confirmDiscard}
+        variant="warning"
+        title={vi ? 'Bỏ thay đổi chưa lưu?' : 'Discard unsaved changes?'}
+        message={
+          vi
+            ? 'Bạn đang nhập dở thông tin xe. Đóng cửa sổ sẽ làm mất các thay đổi chưa lưu.'
+            : 'You have unsaved vehicle changes. Closing now will discard them.'
+        }
+        confirmLabel={vi ? 'Đóng & bỏ thay đổi' : 'Discard & close'}
+        cancelLabel={vi ? 'Tiếp tục nhập' : 'Keep editing'}
+        onCancel={() => setConfirmDiscard(false)}
+        onConfirm={() => {
+          setConfirmDiscard(false)
+          setEditing(null)
+          setIsNew(false)
+        }}
+      />
     </div>
   )
 }
@@ -598,11 +1008,33 @@ export function ReviewsManager({
   onDelete: (id: string) => void
 }) {
   const { lang } = useI18n()
+  const vi = lang === 'vi'
   const [editing, setEditing] = useState<(Review & { published?: boolean }) | null>(null)
+  const [initialSnapshot, setInitialSnapshot] = useState('')
   const [reviewLang, setReviewLang] = useState<'en' | 'vi' | 'other'>('en')
   const [singleText, setSingleText] = useState('')
   const [saving, setSaving] = useState(false)
+  const [showPicker, setShowPicker] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState<(Review & { published?: boolean }) | null>(null)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [showGenerator, setShowGenerator] = useState(false)
+  const [genCount, setGenCount] = useState(3)
+  const [genLang, setGenLang] = useState<'mix' | 'vi' | 'en'>('mix')
+  const [genDrafts, setGenDrafts] = useState<(Review & { published?: boolean })[]>([])
   const pager = usePagination(reviews, 6)
+
+  const currentSnapshot = useMemo(
+    () => JSON.stringify({ editing, reviewLang, singleText }),
+    [editing, reviewLang, singleText]
+  )
+
+  const requestClose = () => {
+    if (editing && currentSnapshot !== initialSnapshot) {
+      setConfirmDiscard(true)
+      return
+    }
+    setEditing(null)
+  }
 
   const openEditor = (review: Review & { published?: boolean }, defaultLang?: 'en' | 'vi' | 'other') => {
     const inferred: 'en' | 'vi' | 'other' =
@@ -616,38 +1048,75 @@ export function ReviewsManager({
             : review.textVi?.trim()
               ? 'vi'
               : 'en')
+    const nextText = inferred === 'vi' ? review.textVi || review.text || '' : review.text || review.textVi || ''
+    const clone: Review & { published?: boolean } = {
+      ...review,
+      rating: review.rating || 5,
+      isHighlight: Boolean(review.isHighlight),
+    }
     setReviewLang(inferred)
-    setSingleText(inferred === 'vi' ? review.textVi || review.text || '' : review.text || review.textVi || '')
-    setEditing({ ...review })
+    setSingleText(nextText)
+    setEditing(clone)
+    setInitialSnapshot(JSON.stringify({ editing: clone, reviewLang: inferred, singleText: nextText }))
+  }
+
+  const generateDrafts = (count: number, languageMode: 'mix' | 'vi' | 'en') => {
+    const filtered =
+      languageMode === 'mix'
+        ? GENERATED_POOL
+        : GENERATED_POOL.filter(x => x.sourceLang === languageMode)
+    const pool = filtered.length > 0 ? filtered : GENERATED_POOL
+    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(count, pool.length))
+    const ts = Date.now().toString(36)
+    setGenDrafts(
+      shuffled.map((item, idx) => ({
+        id: `rev-gen-${ts}-${idx}`,
+        name: item.name,
+        country: item.country,
+        category: item.category,
+        channel: item.channel,
+        rating: item.rating,
+        text: item.textEn,
+        textVi: item.textVi,
+        sourceLang: item.sourceLang,
+        isHighlight: false,
+        isSample: false,
+        published: true,
+      }))
+    )
   }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!editing) return
     const raw = singleText.trim()
-    if (!raw) return
+    if (!raw && !editing.imageUrl?.trim()) return
     setSaving(true)
     try {
       let textEn = raw
       let textVi = raw
-      if (reviewLang === 'vi') {
-        textVi = raw
-        textEn = await translateText(raw, 'vi', 'en')
-      } else if (reviewLang === 'en') {
-        textEn = raw
-        textVi = await translateText(raw, 'en', 'vi')
-      } else {
-        // Other language: keep original text in EN slot (or show everywhere) and translate to VI & EN
-        const [trEn, trVi] = await Promise.all([
-          translateText(raw, 'other', 'en'),
-          translateText(raw, 'other', 'vi'),
-        ])
-        textEn = trEn || raw
-        textVi = trVi || raw
+      if (raw) {
+        if (reviewLang === 'vi') {
+          textVi = raw
+          textEn = await translateText(raw, 'vi', 'en')
+        } else if (reviewLang === 'en') {
+          textEn = raw
+          textVi = await translateText(raw, 'en', 'vi')
+        } else {
+          const [trEn, trVi] = await Promise.all([
+            translateText(raw, 'other', 'en'),
+            translateText(raw, 'other', 'vi'),
+          ])
+          textEn = trEn || raw
+          textVi = trVi || raw
+        }
       }
       onSave({
         ...editing,
         sourceLang: reviewLang,
+        rating: Math.min(5, Math.max(1, Number(editing.rating) || 5)),
+        imageUrl: editing.imageUrl?.trim() || undefined,
+        isHighlight: Boolean(editing.isHighlight),
         text: textEn,
         textVi,
       })
@@ -662,90 +1131,144 @@ export function ReviewsManager({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
-            {lang === 'vi' ? 'Quản lý đánh giá' : 'Guest Reviews'}
+            {vi ? 'Quản lý đánh giá' : 'Guest Reviews'}
           </h1>
           <p className="mt-1 text-sm font-medium text-ink/80">
-            {lang === 'vi'
-              ? 'Chỉ cần nhập đánh giá bằng 1 ngôn ngữ gốc, hệ thống sẽ tự động dịch khi chuyển ngôn ngữ và vẫn hiển thị đầy đủ trên cả bản tiếng Việt lẫn tiếng Anh.'
-              : 'Enter each review in a single language; the site automatically translates it when switching languages and displays all guest reviews.'}
+            {vi
+              ? 'Chỉ cần nhập 1 ngôn ngữ gốc (hệ thống tự dịch), đính kèm ảnh chụp tin nhắn / bài báo và bật Highlight để hiển thị nổi bật.'
+              : 'Enter reviews in one language (auto-translated), attach screenshots or press clippings, and toggle Highlight for featured display.'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() =>
-            openEditor(
-              {
-                id: `rev-${Date.now().toString(36)}`,
-                name: '',
-                country: '',
-                category: 'City Tours',
-                text: '',
-                textVi: '',
-                sourceLang: 'en',
-                isSample: false,
-                published: true,
-              },
-              'en'
-            )
-          }
-          className="rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark"
-        >
-          {lang === 'vi' ? 'Thêm đánh giá' : 'Add Review'}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              generateDrafts(genCount, genLang)
+              setShowGenerator(true)
+            }}
+            className="rounded-full border border-teal bg-white px-4 py-2.5 text-sm font-bold text-teal-dark shadow-sm transition hover:bg-teal/5"
+          >
+            {vi ? 'Tạo mẫu tin nhắn khách' : 'Generate messages'}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              openEditor(
+                {
+                  id: `rev-${Date.now().toString(36)}`,
+                  name: '',
+                  country: '',
+                  category: 'City Tours',
+                  channel: 'WhatsApp',
+                  rating: 5,
+                  text: '',
+                  textVi: '',
+                  imageUrl: '',
+                  isHighlight: false,
+                  sourceLang: vi ? 'vi' : 'en',
+                  isSample: false,
+                  published: true,
+                },
+                vi ? 'vi' : 'en'
+              )
+            }
+            className="rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark"
+          >
+            {vi ? 'Thêm đánh giá' : 'Add Review'}
+          </button>
+        </div>
       </div>
 
-      <div className="space-y-3">
+      <div className="grid gap-4 md:grid-cols-2">
         {pager.pageItems.map(r => (
-          <div key={r.id} className="rounded-2xl border border-sand bg-white p-4 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
+          <div
+            key={r.id}
+            className={`rounded-2xl border bg-white p-4 shadow-sm ${
+              r.isHighlight ? 'border-2 border-amber/70' : 'border-sand'
+            }`}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
                 <p className="text-base font-bold text-ink">
                   {r.name}{' '}
                   <span className="font-normal text-ink/65">
-                    ({r.country}) - {lang === 'vi' ? categoryLabelsVi[r.category] : r.category}
+                    ({r.country}) - {vi ? categoryLabelsVi[r.category] : r.category}
                   </span>
                 </p>
-                <div className="mt-1 flex gap-1.5">
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <StarDisplay count={r.rating} />
+                  {r.isHighlight && (
+                    <span className="rounded bg-amber px-2 py-0.5 text-xs font-bold text-ink">
+                      {vi ? 'Highlight / Nổi bật' : 'Highlight'}
+                    </span>
+                  )}
+                  {r.channel && (
+                    <span className="rounded bg-teal/10 px-2 py-0.5 text-xs font-semibold text-teal-dark">
+                      {r.channel}
+                    </span>
+                  )}
                   {r.isSample && (
                     <span className="rounded bg-amber-soft px-2 py-0.5 text-xs font-bold text-ink">
-                      {lang === 'vi' ? 'Đánh giá mẫu' : 'Sample'}
+                      {vi ? 'Đánh giá mẫu' : 'Sample'}
                     </span>
                   )}
                   {r.published === false && (
                     <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">
-                      {lang === 'vi' ? 'Đang ẩn' : 'Hidden'}
+                      {vi ? 'Đang ẩn' : 'Hidden'}
                     </span>
                   )}
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onSave({ ...r, isHighlight: !r.isHighlight })}
+                  className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
+                    r.isHighlight
+                      ? 'border-amber bg-amber/25 text-ink hover:bg-amber/40'
+                      : 'border-sand bg-ivory text-ink/75 hover:border-amber'
+                  }`}
+                >
+                  {r.isHighlight ? (vi ? 'Bỏ Highlight' : 'Unpin') : 'Highlight'}
+                </button>
                 <button
                   type="button"
                   onClick={() => onSave({ ...r, published: r.published === false })}
-                  className="rounded-full border border-sand bg-ivory px-3.5 py-1.5 text-sm font-semibold hover:border-teal"
+                  className="rounded-full border border-sand bg-ivory px-3 py-1 text-xs font-semibold hover:border-teal"
                 >
-                  {r.published === false
-                    ? lang === 'vi' ? 'Hiện' : 'Show'
-                    : lang === 'vi' ? 'Ẩn' : 'Hide'}
+                  {r.published === false ? (vi ? 'Hiện' : 'Show') : (vi ? 'Ẩn' : 'Hide')}
                 </button>
                 <button
                   type="button"
                   onClick={() => openEditor(r)}
-                  className="rounded-full border border-teal bg-teal/5 px-3.5 py-1.5 text-sm font-semibold text-teal-dark hover:bg-teal hover:text-white"
+                  className="rounded-full border border-teal bg-teal/5 px-3 py-1 text-xs font-semibold text-teal-dark hover:bg-teal hover:text-white"
                 >
-                  {lang === 'vi' ? 'Sửa' : 'Edit'}
+                  {vi ? 'Sửa' : 'Edit'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => onDelete(r.id)}
-                  className="rounded-full border border-red-200 bg-red-50/60 px-3.5 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-100"
+                  onClick={() => setConfirmDelete(r)}
+                  className="rounded-full border border-red-200 bg-red-50/60 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
                 >
-                  {lang === 'vi' ? 'Xóa' : 'Delete'}
+                  {vi ? 'Xóa' : 'Delete'}
                 </button>
               </div>
             </div>
-            <p className="mt-2.5 text-sm leading-relaxed text-ink/90">{lang === 'vi' ? r.textVi : r.text}</p>
-            <p className="mt-1 text-xs italic text-ink/60">{lang === 'vi' ? r.text : r.textVi}</p>
+            {r.imageUrl && (
+              <img
+                src={r.imageUrl}
+                alt={r.name}
+                className="mt-3 max-h-48 w-full rounded-xl border border-sand bg-ivory object-cover object-top"
+              />
+            )}
+            {(r.textVi || r.text) && (
+              <>
+                <p className="mt-2.5 text-sm leading-relaxed text-ink/90">{vi ? r.textVi || r.text : r.text || r.textVi}</p>
+                {r.text && r.textVi && r.text !== r.textVi && (
+                  <p className="mt-1 text-xs italic text-ink/60">{vi ? r.text : r.textVi}</p>
+                )}
+              </>
+            )}
           </div>
         ))}
       </div>
@@ -759,79 +1282,322 @@ export function ReviewsManager({
       />
 
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={() => setEditing(null)}>
-          <form onSubmit={submit} onClick={e => e.stopPropagation()} className="w-full max-w-lg space-y-3 rounded-2xl bg-white p-6 shadow-2xl">
-            <h3 className="font-serif text-xl font-bold text-teal-dark">
-              {lang === 'vi' ? 'Thêm / Sửa đánh giá' : 'Add / Edit Review'}
-            </h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={requestClose}>
+          <form onSubmit={submit} onClick={e => e.stopPropagation()} className="max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-sand pb-3">
+              <h3 className="font-serif text-xl font-bold text-teal-dark">
+                {vi ? 'Thêm / Sửa đánh giá' : 'Add / Edit Review'}
+              </h3>
+              <button type="button" onClick={requestClose} className="flex h-8 w-8 items-center justify-center rounded-full border border-sand text-lg hover:border-teal">×</button>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Tên khách' : 'Guest Name'}
-                <input required className={fieldCls} value={editing.name} onChange={e => setEditing({ ...editing, name: e.target.value })} />
+                {vi ? 'Tên khách / Nguồn' : 'Guest Name / Outlet'}
+                <input
+                  required
+                  className={fieldCls}
+                  placeholder={vi ? 'VD: Gia đình anh Minh / Báo Kosmo!' : 'e.g. Anna & Jakub / Kosmo!'}
+                  value={editing.name}
+                  onChange={e => setEditing({ ...editing, name: e.target.value })}
+                />
               </label>
               <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Quốc gia' : 'Country'}
-                <input required className={fieldCls} value={editing.country} onChange={e => setEditing({ ...editing, country: e.target.value })} />
+                {vi ? 'Quốc gia' : 'Country'}
+                <input
+                  required
+                  className={fieldCls}
+                  placeholder={vi ? 'VD: Malaysia, Poland...' : 'e.g. Malaysia, Poland'}
+                  value={editing.country}
+                  onChange={e => setEditing({ ...editing, country: e.target.value })}
+                />
               </label>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-sm font-medium">
-                {lang === 'vi' ? 'Nhóm tour' : 'Tour Category'}
+                {vi ? 'Nhóm tour' : 'Tour Category'}
                 <select className={fieldCls} value={editing.category} onChange={e => setEditing({ ...editing, category: e.target.value as Category })}>
                   {categories.map(c => (
-                    <option key={c} value={c}>{lang === 'vi' ? categoryLabelsVi[c] : c}</option>
+                    <option key={c} value={c}>{vi ? categoryLabelsVi[c] : c}</option>
                   ))}
                 </select>
               </label>
               <label className="block text-sm font-medium">
-                {lang === 'vi' ? 'Ngôn ngữ đánh giá' : 'Review Language'}
+                {vi ? 'Kênh đánh giá' : 'Channel'}
+                <select
+                  className={fieldCls}
+                  value={editing.channel || 'WhatsApp'}
+                  onChange={e => setEditing({ ...editing, channel: e.target.value })}
+                >
+                  {REVIEW_CHANNELS.map(ch => (
+                    <option key={ch} value={ch}>{ch}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+              <div>
+                <span className="block text-sm font-medium">{vi ? 'Số sao đánh giá' : 'Star Rating'}</span>
+                <div className="mt-1.5 flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map(star => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setEditing({ ...editing, rating: star })}
+                      aria-label={`${star} stars`}
+                      className="rounded p-1 transition hover:scale-110"
+                    >
+                      <svg
+                        className={`h-6 w-6 ${star <= (editing.rating || 5) ? 'fill-amber text-amber' : 'fill-sand text-sand'}`}
+                        viewBox="0 0 24 24"
+                      >
+                        <path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 7.1-1.01L12 2z" />
+                      </svg>
+                    </button>
+                  ))}
+                  <span className="ml-1 text-xs font-bold text-ink/70">{editing.rating || 5}/5</span>
+                </div>
+              </div>
+              <label className="block text-sm font-medium">
+                {vi ? 'Ngôn ngữ nội dung' : 'Review Language'}
                 <select
                   className={fieldCls}
                   value={reviewLang}
                   onChange={e => setReviewLang(e.target.value as 'en' | 'vi' | 'other')}
                 >
-                  <option value="en">{lang === 'vi' ? 'Tiếng Anh (EN)' : 'English (EN)'}</option>
-                  <option value="vi">{lang === 'vi' ? 'Tiếng Việt (VI)' : 'Vietnamese (VI)'}</option>
-                  <option value="other">{lang === 'vi' ? 'Ngôn ngữ khác (tự động nhận diện)' : 'Other language (auto-detect)'}</option>
+                  <option value="vi">{vi ? 'Tiếng Việt (VI)' : 'Vietnamese (VI)'}</option>
+                  <option value="en">{vi ? 'Tiếng Anh (EN)' : 'English (EN)'}</option>
+                  <option value="other">{vi ? 'Ngôn ngữ khác (tự dịch)' : 'Other (auto-translate)'}</option>
                 </select>
               </label>
             </div>
+            <div>
+              <label className="block text-sm font-medium">
+                {vi ? 'Ảnh chụp tin nhắn / bài báo (tùy chọn)' : 'Screenshot / Press image (optional)'}
+              </label>
+              <div className="mt-1 flex gap-2">
+                <input
+                  className={`${fieldCls} mt-0 flex-1`}
+                  placeholder={vi ? 'Dán link ảnh hoặc bấm Chọn / Tải ảnh' : 'Paste URL or click Pick / Upload'}
+                  value={editing.imageUrl || ''}
+                  onChange={e => setEditing({ ...editing, imageUrl: e.target.value })}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPicker(true)}
+                  className="shrink-0 rounded-xl border border-teal bg-teal/5 px-3 py-2 text-xs font-semibold text-teal-dark hover:bg-teal hover:text-white"
+                >
+                  {vi ? 'Chọn / Tải ảnh' : 'Pick / Upload'}
+                </button>
+              </div>
+              {editing.imageUrl?.trim() && (
+                <img
+                  src={editing.imageUrl.trim()}
+                  alt={vi ? 'Xem trước ảnh đánh giá' : 'Review image preview'}
+                  className="mt-2 max-h-40 w-full rounded-xl border border-sand bg-ivory object-contain"
+                />
+              )}
+            </div>
             <label className="block text-sm font-medium">
-              {lang === 'vi' ? 'Nội dung đánh giá' : 'Review Text'}
+              {vi ? 'Nội dung đánh giá' : 'Review Text'}
               <textarea
-                required
                 rows={4}
                 className={fieldCls}
                 placeholder={
-                  lang === 'vi'
-                    ? 'Nhập nội dung đánh giá gốc của khách (sẽ tự động dịch khi đổi ngôn ngữ trên website)...'
-                    : 'Enter the original guest review (auto-translated across site languages)...'
+                  vi
+                    ? 'Nhập nội dung đánh giá gốc của khách (có thể để trống nếu chỉ đăng ảnh bài báo / tin nhắn)...'
+                    : 'Enter original guest review (optional when uploading screenshot/press clipping)...'
                 }
                 value={singleText}
                 onChange={e => setSingleText(e.target.value)}
               />
             </label>
-            <div className="flex gap-4 text-sm">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={editing.published !== false} onChange={e => setEditing({ ...editing, published: e.target.checked })} />
-                {lang === 'vi' ? 'Công khai' : 'Published'}
+            <div className="flex flex-wrap gap-4 text-sm">
+              <label className="flex items-center gap-2 font-semibold text-teal-dark">
+                <input
+                  type="checkbox"
+                  checked={Boolean(editing.isHighlight)}
+                  onChange={e => setEditing({ ...editing, isHighlight: e.target.checked })}
+                />
+                {vi ? 'Highlight (hiển thị nổi bật)' : 'Highlight (featured)'}
               </label>
               <label className="flex items-center gap-2">
-                <input type="checkbox" checked={Boolean(editing.isSample)} onChange={e => setEditing({ ...editing, isSample: e.target.checked })} />
-                {lang === 'vi' ? 'Là đánh giá mẫu' : 'Mark as sample'}
+                <input
+                  type="checkbox"
+                  checked={editing.published !== false}
+                  onChange={e => setEditing({ ...editing, published: e.target.checked })}
+                />
+                {vi ? 'Công khai' : 'Published'}
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={Boolean(editing.isSample)}
+                  onChange={e => setEditing({ ...editing, isSample: e.target.checked })}
+                />
+                {vi ? 'Là đánh giá mẫu' : 'Mark as sample'}
               </label>
             </div>
             <div className="flex justify-end gap-2 pt-3">
-              <button type="button" disabled={saving} onClick={() => setEditing(null)} className="rounded-full border border-sand px-5 py-2 text-sm font-semibold disabled:opacity-50">
-                {lang === 'vi' ? 'Hủy' : 'Cancel'}
+              <button type="button" disabled={saving} onClick={requestClose} className="rounded-full border border-sand px-5 py-2 text-sm font-semibold disabled:opacity-50">
+                {vi ? 'Hủy' : 'Cancel'}
               </button>
               <button type="submit" disabled={saving} className="rounded-full bg-teal px-6 py-2 text-sm font-bold text-white disabled:opacity-60">
-                {saving ? (lang === 'vi' ? 'Đang dịch & lưu...' : 'Translating & saving...') : (lang === 'vi' ? 'Lưu' : 'Save')}
+                {saving ? (vi ? 'Đang dịch & lưu...' : 'Translating & saving...') : (vi ? 'Lưu' : 'Save')}
               </button>
             </div>
           </form>
         </div>
       )}
+
+      {/* Generate Guest Message Drafts Modal */}
+      {showGenerator && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={() => setShowGenerator(false)}>
+          <div
+            onClick={e => e.stopPropagation()}
+            className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-sand pb-3">
+              <h3 className="font-serif text-xl font-bold text-teal-dark">
+                {vi ? 'Tạo mẫu tin nhắn khách kèm sao' : 'Generate guest message cards'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowGenerator(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-sand text-lg hover:border-teal"
+              >
+                ×
+              </button>
+            </div>
+            <div className="mt-4 flex flex-wrap items-end gap-3">
+              <label className="text-xs font-semibold text-ink">
+                {vi ? 'Số lượng' : 'Count'}
+                <select
+                  value={genCount}
+                  onChange={e => {
+                    const n = Number(e.target.value)
+                    setGenCount(n)
+                    generateDrafts(n, genLang)
+                  }}
+                  className="mt-1 block rounded-xl border border-sand bg-ivory px-3 py-2 text-sm font-semibold"
+                >
+                  <option value={3}>3</option>
+                  <option value={5}>5</option>
+                  <option value={8}>8</option>
+                </select>
+              </label>
+              <label className="text-xs font-semibold text-ink">
+                {vi ? 'Ngôn ngữ' : 'Language'}
+                <select
+                  value={genLang}
+                  onChange={e => {
+                    const mode = e.target.value as 'mix' | 'vi' | 'en'
+                    setGenLang(mode)
+                    generateDrafts(genCount, mode)
+                  }}
+                  className="mt-1 block rounded-xl border border-sand bg-ivory px-3 py-2 text-sm font-semibold"
+                >
+                  <option value="mix">{vi ? 'Hỗn hợp (VI + EN)' : 'Mixed (VI + EN)'}</option>
+                  <option value="vi">{vi ? 'Tiếng Việt' : 'Vietnamese'}</option>
+                  <option value="en">{vi ? 'Tiếng Anh' : 'English'}</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={() => generateDrafts(genCount, genLang)}
+                className="rounded-full border border-teal px-4 py-2 text-xs font-bold text-teal-dark hover:bg-teal/5"
+              >
+                {vi ? 'Đổi mẫu khác' : 'Shuffle drafts'}
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-2.5">
+              {genDrafts.map(d => (
+                <div key={d.id} className="rounded-xl border border-sand bg-ivory/60 p-3.5 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-ink">{d.name}</span>
+                      <span className="text-xs text-ink/65">({d.country})</span>
+                      {d.channel && <span className="rounded bg-teal/10 px-2 py-0.5 text-[11px] font-semibold text-teal-dark">{d.channel}</span>}
+                      <StarDisplay count={d.rating} />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setGenDrafts(prev => prev.filter(x => x.id !== d.id))}
+                      className="text-xs font-semibold text-red-700 hover:underline"
+                    >
+                      {vi ? 'Bỏ' : 'Remove'}
+                    </button>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink/85">{vi ? d.textVi : d.text}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2 border-t border-sand pt-4">
+              <button
+                type="button"
+                onClick={() => setShowGenerator(false)}
+                className="rounded-full border border-sand px-5 py-2 text-sm font-semibold"
+              >
+                {vi ? 'Đóng' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                disabled={genDrafts.length === 0}
+                onClick={() => {
+                  genDrafts.forEach(item => onSave(item))
+                  setShowGenerator(false)
+                }}
+                className="rounded-full bg-teal px-6 py-2 text-sm font-bold text-white hover:bg-teal-dark disabled:opacity-50"
+              >
+                {vi ? `Thêm ${genDrafts.length} tin nhắn` : `Add ${genDrafts.length} messages`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showPicker && editing && (
+        <MediaPickerModal
+          onSelect={url => setEditing(prev => (prev ? { ...prev, imageUrl: url } : null))}
+          onClose={() => setShowPicker(false)}
+        />
+      )}
+
+      <ConfirmModal
+        open={Boolean(confirmDelete)}
+        title={vi ? 'Xác nhận xóa đánh giá' : 'Confirm delete review'}
+        message={
+          confirmDelete
+            ? vi
+              ? `Bạn có chắc chắn muốn xóa đánh giá của "${confirmDelete.name}"?`
+              : `Delete review by "${confirmDelete.name}"?`
+            : ''
+        }
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={() => {
+          if (confirmDelete) onDelete(confirmDelete.id)
+          setConfirmDelete(null)
+        }}
+      />
+
+      <ConfirmModal
+        open={confirmDiscard}
+        variant="warning"
+        title={vi ? 'Bỏ thay đổi chưa lưu?' : 'Discard unsaved changes?'}
+        message={
+          vi
+            ? 'Bạn đang nhập dở đánh giá. Đóng cửa sổ sẽ làm mất các thay đổi chưa lưu.'
+            : 'You have unsaved review changes. Closing now will discard them.'
+        }
+        confirmLabel={vi ? 'Đóng & bỏ thay đổi' : 'Discard & close'}
+        cancelLabel={vi ? 'Tiếp tục nhập' : 'Keep editing'}
+        onCancel={() => setConfirmDiscard(false)}
+        onConfirm={() => {
+          setConfirmDiscard(false)
+          setEditing(null)
+        }}
+      />
     </div>
   )
 }
@@ -847,14 +1613,35 @@ export function FaqsManager({
   onDelete: (id: string) => void
 }) {
   const { lang } = useI18n()
+  const vi = lang === 'vi'
   const [editing, setEditing] = useState<(FaqItem & { published?: boolean }) | null>(null)
+  const [initialSnapshot, setInitialSnapshot] = useState('')
+  const [isNew, setIsNew] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState<(FaqItem & { published?: boolean }) | null>(null)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const pager = usePagination(faqs, 6)
+
+  const requestClose = () => {
+    if (editing && JSON.stringify(editing) !== initialSnapshot) {
+      setConfirmDiscard(true)
+      return
+    }
+    setEditing(null)
+    setIsNew(false)
+  }
+
+  const openFaq = (item: FaqItem & { published?: boolean }, creating: boolean) => {
+    setIsNew(creating)
+    setEditing({ ...item })
+    setInitialSnapshot(JSON.stringify(item))
+  }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!editing) return
     onSave(editing)
     setEditing(null)
+    setIsNew(false)
   }
 
   return (
@@ -862,10 +1649,10 @@ export function FaqsManager({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
-            {lang === 'vi' ? 'Quản lý câu hỏi thường gặp' : 'FAQs Management'}
+            {vi ? 'Quản lý câu hỏi thường gặp' : 'FAQs Management'}
           </h1>
           <p className="mt-1 text-sm font-medium text-ink/80">
-            {lang === 'vi'
+            {vi
               ? 'Quản lý câu hỏi thường gặp (tự động đồng bộ Schema.org FAQPage SEO trên Google).'
               : 'Manage frequently asked questions synced automatically with Google FAQPage Schema.'}
           </p>
@@ -873,19 +1660,22 @@ export function FaqsManager({
         <button
           type="button"
           onClick={() =>
-            setEditing({
-              id: `faq-${Date.now().toString(36)}`,
-              topic: 'Booking',
-              qEn: '',
-              qVi: '',
-              aEn: '',
-              aVi: '',
-              published: true,
-            })
+            openFaq(
+              {
+                id: `faq-${Date.now().toString(36)}`,
+                topic: 'Booking',
+                qEn: '',
+                qVi: '',
+                aEn: '',
+                aVi: '',
+                published: true,
+              },
+              true
+            )
           }
           className="rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark"
         >
-          {lang === 'vi' ? 'Thêm câu hỏi' : 'Add FAQ'}
+          {vi ? 'Thêm câu hỏi' : 'Add FAQ'}
         </button>
       </div>
 
@@ -900,28 +1690,26 @@ export function FaqsManager({
                   onClick={() => onSave({ ...f, published: f.published === false })}
                   className="rounded-full border border-sand bg-ivory px-3.5 py-1.5 text-sm font-semibold hover:border-teal"
                 >
-                  {f.published === false
-                    ? lang === 'vi' ? 'Hiện' : 'Show'
-                    : lang === 'vi' ? 'Ẩn' : 'Hide'}
+                  {f.published === false ? (vi ? 'Hiện' : 'Show') : (vi ? 'Ẩn' : 'Hide')}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setEditing({ ...f })}
+                  onClick={() => openFaq(f, false)}
                   className="rounded-full border border-teal bg-teal/5 px-3.5 py-1.5 text-sm font-semibold text-teal-dark hover:bg-teal hover:text-white"
                 >
-                  {lang === 'vi' ? 'Sửa' : 'Edit'}
+                  {vi ? 'Sửa' : 'Edit'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => onDelete(f.id)}
+                  onClick={() => setConfirmDelete(f)}
                   className="rounded-full border border-red-200 bg-red-50/60 px-3.5 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-100"
                 >
-                  {lang === 'vi' ? 'Xóa' : 'Delete'}
+                  {vi ? 'Xóa' : 'Delete'}
                 </button>
               </div>
             </div>
-            <p className="mt-2.5 text-base font-bold text-ink">{lang === 'vi' ? f.qVi : f.qEn}</p>
-            <p className="mt-1 text-sm leading-relaxed text-ink/85">{lang === 'vi' ? f.aVi : f.aEn}</p>
+            <p className="mt-2.5 text-base font-bold text-ink">{vi ? f.qVi : f.qEn}</p>
+            <p className="mt-1 text-sm leading-relaxed text-ink/85">{vi ? f.aVi : f.aEn}</p>
           </div>
         ))}
       </div>
@@ -935,46 +1723,85 @@ export function FaqsManager({
       />
 
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={() => setEditing(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={requestClose}>
           <form onSubmit={submit} onClick={e => e.stopPropagation()} className="w-full max-w-lg space-y-3 rounded-2xl bg-white p-6 shadow-2xl">
-            <h3 className="font-serif text-xl font-bold text-teal-dark">
-              {lang === 'vi' ? 'Thêm / Sửa câu hỏi' : 'Add / Edit FAQ'}
-            </h3>
+            <div className="flex items-center justify-between border-b border-sand pb-3">
+              <h3 className="font-serif text-xl font-bold text-teal-dark">
+                {isNew ? (vi ? 'Thêm câu hỏi mới' : 'Add New FAQ') : (vi ? 'Sửa câu hỏi' : 'Edit FAQ')}
+              </h3>
+              <button type="button" onClick={requestClose} className="flex h-8 w-8 items-center justify-center rounded-full border border-sand text-lg hover:border-teal">×</button>
+            </div>
             <label className="block text-sm font-medium">
-              {lang === 'vi' ? 'Chủ đề (Đặt chỗ / Giá / Xe riêng / Thời tiết...)' : 'Topic (Booking / Pricing / Cars / Weather...)'}
+              {vi ? 'Chủ đề (Đặt chỗ / Giá / Xe riêng / Thời tiết...)' : 'Topic (Booking / Pricing / Cars / Weather...)'}
               <input required className={fieldCls} value={editing.topic} onChange={e => setEditing({ ...editing, topic: e.target.value })} />
             </label>
             <label className="block text-sm font-medium">
-              {lang === 'vi' ? 'Câu hỏi (VI)' : 'Question (VI)'}
+              {vi ? 'Câu hỏi (VI)' : 'Question (VI)'}
               <input required className={fieldCls} value={editing.qVi} onChange={e => setEditing({ ...editing, qVi: e.target.value })} />
             </label>
             <label className="block text-sm font-medium">
-              {lang === 'vi' ? 'Trả lời (VI)' : 'Answer (VI)'}
+              {vi ? 'Trả lời (VI)' : 'Answer (VI)'}
               <textarea required rows={3} className={fieldCls} value={editing.aVi} onChange={e => setEditing({ ...editing, aVi: e.target.value })} />
             </label>
             <label className="block text-sm font-medium">
-              {lang === 'vi' ? 'Câu hỏi (EN)' : 'Question (EN)'}
+              {vi ? 'Câu hỏi (EN)' : 'Question (EN)'}
               <input required className={fieldCls} value={editing.qEn} onChange={e => setEditing({ ...editing, qEn: e.target.value })} />
             </label>
             <label className="block text-sm font-medium">
-              {lang === 'vi' ? 'Trả lời (EN)' : 'Answer (EN)'}
+              {vi ? 'Trả lời (EN)' : 'Answer (EN)'}
               <textarea required rows={3} className={fieldCls} value={editing.aEn} onChange={e => setEditing({ ...editing, aEn: e.target.value })} />
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={editing.published !== false} onChange={e => setEditing({ ...editing, published: e.target.checked })} />
-              {lang === 'vi' ? 'Hiển thị trên website' : 'Show on website'}
+              {vi ? 'Hiển thị trên website' : 'Show on website'}
             </label>
             <div className="flex justify-end gap-2 pt-3">
-              <button type="button" onClick={() => setEditing(null)} className="rounded-full border border-sand px-5 py-2 text-sm font-semibold">
-                {lang === 'vi' ? 'Hủy' : 'Cancel'}
+              <button type="button" onClick={requestClose} className="rounded-full border border-sand px-5 py-2 text-sm font-semibold">
+                {vi ? 'Hủy' : 'Cancel'}
               </button>
               <button type="submit" className="rounded-full bg-teal px-6 py-2 text-sm font-bold text-white">
-                {lang === 'vi' ? 'Lưu câu hỏi' : 'Save FAQ'}
+                {isNew ? (vi ? 'Thêm câu hỏi' : 'Add FAQ') : (vi ? 'Lưu câu hỏi' : 'Save FAQ')}
               </button>
             </div>
           </form>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(confirmDelete)}
+        title={vi ? 'Xác nhận xóa câu hỏi' : 'Confirm delete FAQ'}
+        message={
+          confirmDelete
+            ? vi
+              ? `Bạn có chắc chắn muốn xóa câu hỏi "${confirmDelete.qVi || confirmDelete.qEn}"?`
+              : `Delete FAQ "${confirmDelete.qEn || confirmDelete.qVi}"?`
+            : ''
+        }
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={() => {
+          if (confirmDelete) onDelete(confirmDelete.id)
+          setConfirmDelete(null)
+        }}
+      />
+
+      <ConfirmModal
+        open={confirmDiscard}
+        variant="warning"
+        title={vi ? 'Bỏ thay đổi chưa lưu?' : 'Discard unsaved changes?'}
+        message={
+          vi
+            ? 'Bạn đang nhập dở câu hỏi. Đóng cửa sổ sẽ làm mất các thay đổi chưa lưu.'
+            : 'You have unsaved FAQ changes. Closing now will discard them.'
+        }
+        confirmLabel={vi ? 'Đóng & bỏ thay đổi' : 'Discard & close'}
+        cancelLabel={vi ? 'Tiếp tục nhập' : 'Keep editing'}
+        onCancel={() => setConfirmDiscard(false)}
+        onConfirm={() => {
+          setConfirmDiscard(false)
+          setEditing(null)
+          setIsNew(false)
+        }}
+      />
     </div>
   )
 }

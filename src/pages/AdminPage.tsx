@@ -12,6 +12,8 @@ import {
   PressTab,
   ReportsTab,
 } from '../components/admin/ExtendedTabs'
+import { ConfirmModal } from '../components/admin/ConfirmModal'
+import { MediaPickerModal } from '../components/admin/MediaPickerModal'
 import { Pagination, usePagination } from '../components/admin/Pagination'
 import { PasswordField } from '../components/LoginModal'
 import PriceDisplay from '../components/PriceDisplay'
@@ -109,6 +111,7 @@ import {
 
 interface AdminPageProps {
   initialUser?: AdminUser | null
+  logoUrl?: string
   onBack: () => void
   onDataChanged: () => void
   onLoggedOut?: () => void
@@ -195,7 +198,21 @@ function clearLastActivity() {
   }
 }
 
-export default function AdminPage({ initialUser = null, onBack, onDataChanged, onLoggedOut }: AdminPageProps) {
+const ADMIN_TAB_KEY = 'dad_admin_active_tab'
+
+function readInitialAdminTab(): AdminTab {
+  try {
+    const hash = window.location.hash.replace(/^#/, '') as AdminTab
+    if (NAV_IDS.includes(hash)) return hash
+    const saved = window.sessionStorage.getItem(ADMIN_TAB_KEY) as AdminTab | null
+    if (saved && NAV_IDS.includes(saved)) return saved
+  } catch {
+    // ignore storage errors
+  }
+  return 'dashboard'
+}
+
+export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataChanged, onLoggedOut }: AdminPageProps) {
   const { lang, setLang } = useI18n()
   const vi = lang === 'vi'
   const minDate = todayIsoLocal()
@@ -209,7 +226,25 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
   const [authError, setAuthError] = useState('')
   const [loggingIn, setLoggingIn] = useState(false)
 
-  const [tab, setTab] = useState<AdminTab>('dashboard')
+  const [tab, setTabState] = useState<AdminTab>(() => readInitialAdminTab())
+  const setTab = useCallback((next: AdminTab) => {
+    setTabState(next)
+    try {
+      window.sessionStorage.setItem(ADMIN_TAB_KEY, next)
+      const nextUrl = `${window.location.pathname}#${next}`
+      if (window.location.hash !== `#${next}`) {
+        window.history.replaceState(null, '', nextUrl)
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [])
+  const [showLogoPicker, setShowLogoPicker] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<{
+    title: string
+    message: string
+    onConfirm: () => Promise<void> | void
+  } | null>(null)
   const [notice, setNotice] = useState<{ text: string; isError?: boolean } | null>(null)
 
   // Data state strictly from Cloudflare D1 API
@@ -313,12 +348,12 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
     setUser(null)
     setAuthError(
       vi
-        ? 'Phiên đăng nhập đã hết hạn sau 30 phút không hoạt động. Vui lòng đăng nhập lại.'
-        : 'Your session expired after 30 minutes of inactivity. Please sign in again.'
+        ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+        : 'Your session has expired. Please sign in again.'
     )
     onLoggedOut?.()
     setTab('dashboard')
-  }, [onLoggedOut, vi])
+  }, [onLoggedOut, vi, setTab])
 
   // Track user activity & auto-logout ONLY after 30 minutes of inactivity
   useEffect(() => {
@@ -492,8 +527,8 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
           clearLastActivity()
           setAuthError(
             vi
-              ? 'Phiên đăng nhập đã hết hạn sau 30 phút không hoạt động. Vui lòng đăng nhập lại.'
-              : 'Session expired after 30 minutes of inactivity. Please sign in again.'
+              ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+              : 'Session expired. Please sign in again.'
           )
         } else {
           writeLastActivity()
@@ -543,6 +578,11 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
     await adminLogout()
     setUser(null)
     onLoggedOut?.()
+    try {
+      window.sessionStorage.removeItem(ADMIN_TAB_KEY)
+    } catch {
+      // ignore
+    }
     setTab('dashboard')
   }
 
@@ -604,7 +644,7 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
           </button>
           <div className="mb-4">
             <img
-              src="/images/dad-logo.png"
+              src={settings.logo_url || logoUrl || '/images/dad-logo.png'}
               alt="DAD Explore"
               width={480}
               height={406}
@@ -694,14 +734,13 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
             title="DAD Explore"
           >
             <img
-              src="/images/dad-logo.png"
+              src={settings.logo_url || logoUrl || '/images/dad-logo.png'}
               alt="DAD Explore"
               width={480}
               height={406}
               referrerPolicy="no-referrer"
-              className="h-10 w-auto shrink-0 object-contain"
+              className="h-11 w-auto shrink-0 object-contain"
             />
-            <span className="h-6 w-px bg-sand" aria-hidden="true" />
             <span className="whitespace-nowrap font-serif text-lg font-bold tracking-tight text-teal-dark sm:text-xl">
               {vi ? 'Trang Quản trị' : 'Admin Portal'}
             </span>
@@ -893,7 +932,13 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
         )}
 
         {/* DASHBOARD WITH SELECTABLE TIME RANGE */}
-        {tab === 'dashboard' && <DashboardTab dashboard={dashboard} bookings={bookings} />}
+        {tab === 'dashboard' && (
+          <DashboardTab
+            dashboard={dashboard}
+            bookings={bookings}
+            onNavigateTab={t => setTab(t as AdminTab)}
+          />
+        )}
 
         {/* REPORTS */}
         {tab === 'reports' && <ReportsTab reports={reports} onReload={() => loadTabData('reports')} />}
@@ -1148,12 +1193,17 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
                         </button>
                         <button
                           type="button"
-                          onClick={async () => {
-                            if (!window.confirm(vi ? `Xóa khách hàng "${c.name}"?` : `Delete "${c.name}"?`)) return
-                            const res = await deleteAdminCustomer(c.id)
-                            if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`, true)
-                            loadTabData('customers')
-                          }}
+                          onClick={() =>
+                            setPendingDelete({
+                              title: vi ? 'Xác nhận xóa khách hàng' : 'Confirm delete customer',
+                              message: vi ? `Xóa khách hàng "${c.name}"? Thao tác không thể hoàn tác.` : `Delete "${c.name}"? This cannot be undone.`,
+                              onConfirm: async () => {
+                                const res = await deleteAdminCustomer(c.id)
+                                if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`, true)
+                                loadTabData('customers')
+                              },
+                            })
+                          }
                           className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
                         >
                           {vi ? 'Xóa' : 'Delete'}
@@ -1479,10 +1529,16 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
                         </button>
                         <button
                           type="button"
-                          onClick={async () => {
-                            await deleteAdminSubscriber(s.id)
-                            loadTabData('newsletter')
-                          }}
+                          onClick={() =>
+                            setPendingDelete({
+                              title: vi ? 'Xác nhận xóa email đăng ký' : 'Confirm delete subscriber',
+                              message: vi ? `Xóa email "${s.email}" khỏi danh sách bản tin?` : `Remove "${s.email}" from newsletter list?`,
+                              onConfirm: async () => {
+                                await deleteAdminSubscriber(s.id)
+                                loadTabData('newsletter')
+                              },
+                            })
+                          }
                           className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
                         >
                           {vi ? 'Xóa' : 'Delete'}
@@ -1527,6 +1583,51 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
               }}
               className="grid gap-4 rounded-2xl border border-sand bg-white p-5 shadow-sm sm:grid-cols-2"
             >
+              {/* Brand Logo Editor */}
+              <div className="rounded-xl border border-sand bg-ivory/70 p-4 sm:col-span-2">
+                <p className="text-sm font-bold text-ink">{vi ? 'Logo website' : 'Website Logo'}</p>
+                <p className="mt-0.5 text-xs text-ink/70">
+                  {vi
+                    ? 'Logo hiển thị trên thanh điều hướng trang chủ, chân trang, trang quản trị và thẻ chia sẻ.'
+                    : 'Shown across the site header, footer, admin portal, and share metadata.'}
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-4">
+                  <div className="flex h-20 w-36 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-sand bg-white p-2 shadow-sm">
+                    <img
+                      src={settings.logo_url || logoUrl || '/images/dad-logo.png'}
+                      alt="Logo preview"
+                      referrerPolicy="no-referrer"
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  </div>
+                  <div className="min-w-[220px] flex-1 space-y-2">
+                    <input
+                      className={`${fieldCls} mt-0`}
+                      placeholder={vi ? 'Dán đường dẫn ảnh logo hoặc bấm Chọn / Tải logo' : 'Paste logo URL or click Pick / Upload logo'}
+                      value={settings.logo_url ?? ''}
+                      onChange={e => setSettings(prev => ({ ...prev, logo_url: e.target.value }))}
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowLogoPicker(true)}
+                        className="rounded-full border border-teal bg-teal/5 px-4 py-1.5 text-xs font-bold text-teal-dark transition hover:bg-teal hover:text-white"
+                      >
+                        {vi ? 'Chọn / Tải logo mới' : 'Pick / Upload logo'}
+                      </button>
+                      {settings.logo_url && (
+                        <button
+                          type="button"
+                          onClick={() => setSettings(prev => ({ ...prev, logo_url: '' }))}
+                          className="rounded-full border border-sand bg-white px-4 py-1.5 text-xs font-semibold text-ink/80 hover:border-teal"
+                        >
+                          {vi ? 'Khôi phục logo mặc định' : 'Reset default logo'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
               {(
                 [
                   ['site_name', vi ? 'Tên doanh nghiệp' : 'Business name'],
@@ -1749,12 +1850,17 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
                               </button>
                               <button
                                 type="button"
-                                onClick={async () => {
-                                  if (!window.confirm(vi ? `Xóa tài khoản ${u.email}?` : `Delete account ${u.email}?`)) return
-                                  const res = await deleteAdminUser(u.id)
-                                  if (!res.ok) return flash(vi ? `Lỗi: ${res.error}` : `Error: ${res.error}`, true)
-                                  loadTabData('staff')
-                                }}
+                                onClick={() =>
+                                  setPendingDelete({
+                                    title: vi ? 'Xác nhận xóa tài khoản' : 'Confirm delete account',
+                                    message: vi ? `Xóa tài khoản ${u.email}? Thao tác không thể hoàn tác.` : `Delete account ${u.email}?`,
+                                    onConfirm: async () => {
+                                      const res = await deleteAdminUser(u.id)
+                                      if (!res.ok) return flash(vi ? `Lỗi: ${res.error}` : `Error: ${res.error}`, true)
+                                      loadTabData('staff')
+                                    },
+                                  })
+                                }
                                 className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
                               >
                                 {vi ? 'Xóa' : 'Delete'}
@@ -2031,6 +2137,24 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
           flash={m => flash(m)}
         />
       )}
+      {showLogoPicker && (
+        <MediaPickerModal
+          onSelect={url => setSettings(prev => ({ ...prev, logo_url: url }))}
+          onClose={() => setShowLogoPicker(false)}
+        />
+      )}
+
+      <ConfirmModal
+        open={Boolean(pendingDelete)}
+        title={pendingDelete?.title || (vi ? 'Xác nhận xóa' : 'Confirm delete')}
+        message={pendingDelete?.message || ''}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={async () => {
+          const action = pendingDelete?.onConfirm
+          setPendingDelete(null)
+          if (action) await action()
+        }}
+      />
     </div>
   )
 }

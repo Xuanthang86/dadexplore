@@ -83,7 +83,7 @@ export function MediaPickerModal({
                   : 'Upload from device'}
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/avif"
+                accept="image/jpeg,image/png,image/webp,image/avif,.jfif"
                 className="hidden"
                 disabled={uploading}
                 onChange={e => {

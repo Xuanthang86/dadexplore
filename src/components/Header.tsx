@@ -10,9 +10,10 @@ interface HeaderProps {
   onNavigate: (path: string, hash?: string) => void
   onPick: (c: 'All' | Category) => void
   whatsappNumber?: string
+  logoUrl?: string
 }
 
-export default function Header({ route, onNavigate, onPick, whatsappNumber }: HeaderProps) {
+export default function Header({ route, onNavigate, onPick, whatsappNumber, logoUrl }: HeaderProps) {
   const { t, lang, setLang, currency } = useI18n()
   const [open, setOpen] = useState(false)
   const link =
@@ -44,7 +45,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
 
   return (
     <header className="sticky top-0 z-30 border-b border-sand bg-ivory/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <a
           href="/"
           onClick={e => {
@@ -55,12 +56,12 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
           aria-label="DAD Explore"
         >
           <img
-            src="/images/dad-logo.png"
+            src={logoUrl || '/images/dad-logo.png'}
             alt="DAD Explore"
             width={480}
             height={406}
             referrerPolicy="no-referrer"
-            className="h-11 w-auto object-contain sm:h-12"
+            className="h-12 w-auto object-contain sm:h-14"
           />
           <span className="sr-only">DAD Explore</span>
         </a>

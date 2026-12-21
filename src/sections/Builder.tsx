@@ -1,5 +1,6 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import PriceDisplay from '../components/PriceDisplay'
+import { ComboboxOption, SearchableCombobox } from '../components/SearchableCombobox'
 import { SITE } from '../config'
 import { Tour } from '../data/tours'
 import { Vehicle } from '../data/vehicles'
@@ -36,6 +37,124 @@ const INTEREST_OPTIONS: { id: string; vi: string; en: string }[] = [
   { id: 'Halal / local food', vi: 'Ẩm thực bản địa / Halal', en: 'Halal / local food' },
 ]
 
+const SUGGESTED_ADDONS: { en: string; vi: string; noteVi: string; noteEn: string }[] = [
+  {
+    en: 'English-speaking local guide',
+    vi: 'Hướng dẫn viên tiếng Anh bản địa',
+    noteVi: 'Thuyết minh sâu văn hóa & hỗ trợ chụp ảnh',
+    noteEn: 'Local stories, culture & photo support',
+  },
+  {
+    en: 'Child safety seat',
+    vi: 'Ghế an toàn cho trẻ em',
+    noteVi: 'Phù hợp bé từ 1–6 tuổi',
+    noteEn: 'Suitable for kids ages 1–6',
+  },
+  {
+    en: 'Priority ticket assistance',
+    vi: 'Hỗ trợ mua vé cáp treo / tham quan trước',
+    noteVi: 'Tiết kiệm thời gian xếp hàng',
+    noteEn: 'Skip ticket counter queues',
+  },
+  {
+    en: 'Local / Halal lunch stop',
+    vi: 'Bố trí quán ăn đặc sản / Halal',
+    noteVi: 'Gợi ý quán ngon giá hợp lý theo yêu cầu',
+    noteEn: 'Curated local or Halal dining stop',
+  },
+  {
+    en: 'Photo & short video assistance',
+    vi: 'Hỗ trợ chụp ảnh & quay video kỷ niệm',
+    noteVi: 'Gợi ý góc chụp đẹp tại các điểm dừng',
+    noteEn: 'Help with scenic photo spots along the way',
+  },
+  {
+    en: '4G Vietnam eSIM / SIM card',
+    vi: 'Hỗ trợ SIM / eSIM 4G du lịch',
+    noteVi: 'Kết nối internet ngay khi đến Đà Nẵng',
+    noteEn: 'Stay connected on arrival in Da Nang',
+  },
+  {
+    en: 'Airport pickup / drop-off combo',
+    vi: 'Kết hợp đón hoặc tiễn sân bay',
+    noteVi: 'Tiện lợi cho ngày đến hoặc ngày về',
+    noteEn: 'Convenient for arrival or departure day',
+  },
+  {
+    en: 'Wheelchair / senior-friendly pace',
+    vi: 'Hỗ trợ xe lăn / lịch trình nhẹ nhàng cho người lớn tuổi',
+    noteVi: 'Điểm dừng dễ di chuyển, hạn chế leo dốc',
+    noteEn: 'Accessible stops and relaxed timing',
+  },
+]
+
+const LOCATION_DATA: { vi: string; en: string; subVi: string; subEn: string; kw: string }[] = [
+  { vi: 'Sân bay Quốc tế Đà Nẵng (DAD)', en: 'Da Nang International Airport (DAD)', subVi: 'Sân bay Đà Nẵng • Đón/tiễn tận sảnh', subEn: 'Arrival/Departure gate pickup', kw: 'san bay dad airport flight' },
+  { vi: 'Khu vực biển Mỹ Khê, Đà Nẵng', en: 'My Khe Beach Area, Da Nang', subVi: 'Khách sạn & resort ven biển Mỹ Khê', subEn: 'Beachfront hotels & resorts', kw: 'my khe beach bien khach san' },
+  { vi: 'Khu phố du lịch An Thượng, Đà Nẵng', en: 'An Thuong Tourist Area, Da Nang', subVi: 'Gần biển Mỹ Khê, nhiều khách sạn & nhà hàng', subEn: 'Popular expat & hotel zone', kw: 'an thuong my khe' },
+  { vi: 'Trung tâm TP. Đà Nẵng (Sông Hàn / Cầu Rồng)', en: 'Da Nang City Center (Han River / Dragon Bridge)', subVi: 'Quận Hải Châu, gần chợ Hàn', subEn: 'Hai Chau District, near Han Market', kw: 'trung tam song han cau rong hai chau cho han' },
+  { vi: 'Phố cổ Hội An', en: 'Hoi An Ancient Town', subVi: 'Quảng Nam • Đón trả tận khách sạn', subEn: 'Quang Nam • Hotel pickup/drop-off', kw: 'hoi an ancient town pho co' },
+  { vi: 'Biển An Bàng, Hội An', en: 'An Bang Beach, Hoi An', subVi: 'Khu resort & villa ven biển Hội An', subEn: 'Beach resorts & villas near Hoi An', kw: 'an bang hoi an beach' },
+  { vi: 'Bãi biển Cửa Đại, Hội An', en: 'Cua Dai Beach, Hoi An', subVi: 'Gần bến tàu đi Cù Lao Chàm', subEn: 'Near Cham Islands pier', kw: 'cua dai ben tau cu lao cham' },
+  { vi: 'Sun World Bà Nà Hills', en: 'Sun World Ba Na Hills', subVi: 'Cổng cáp treo • Cầu Vàng', subEn: 'Cable car station • Golden Bridge', kw: 'ba na hills cau vang golden bridge' },
+  { vi: 'Ngũ Hành Sơn (Marble Mountains)', en: 'Marble Mountains', subVi: 'Quận Ngũ Hành Sơn, Đà Nẵng', subEn: 'Da Nang • Scenic caves & pagodas', kw: 'ngu hanh son marble mountains' },
+  { vi: 'Bán đảo Sơn Trà / Chùa Linh Ứng', en: 'Son Tra Peninsula / Linh Ung Pagoda', subVi: 'Đường Hoàng Sa, Đà Nẵng', subEn: 'Hoang Sa road, Da Nang', kw: 'son tra linh ung intercontinental' },
+  { vi: 'InterContinental Danang Sun Peninsula', en: 'InterContinental Danang Sun Peninsula', subVi: 'Resort 5 sao • Bán đảo Sơn Trà', subEn: '5-star resort • Son Tra Peninsula', kw: 'intercontinental son tra resort' },
+  { vi: 'Furama Resort Đà Nẵng', en: 'Furama Resort Da Nang', subVi: 'Đường Võ Nguyên Giáp, Mỹ Khê', subEn: 'Vo Nguyen Giap, My Khe Beach', kw: 'furama resort vo nguyen giap' },
+  { vi: 'Hyatt Regency Danang Resort & Spa', en: 'Hyatt Regency Danang Resort & Spa', subVi: 'Biển Non Nước, Ngũ Hành Sơn', subEn: 'Non Nuoc Beach, Da Nang', kw: 'hyatt regency non nuoc resort' },
+  { vi: 'Pullman Danang Beach Resort', en: 'Pullman Danang Beach Resort', subVi: 'Đường Võ Nguyên Giáp, Đà Nẵng', subEn: 'Vo Nguyen Giap, Da Nang', kw: 'pullman beach resort' },
+  { vi: 'Vinpearl Resort & Golf Nam Hội An', en: 'Vinpearl Resort & Golf Nam Hoi An', subVi: 'Bình Minh, Thăng Bình, Quảng Nam', subEn: 'Nam Hoi An area, Quang Nam', kw: 'vinpearl vinwonders nam hoi an' },
+  { vi: 'Ga Đà Nẵng', en: 'Da Nang Railway Station', subVi: '791 Hải Phòng, Thanh Khê', subEn: '791 Hai Phong, Thanh Khe', kw: 'ga da nang tau hoa train station' },
+  { vi: 'Trung tâm TP. Huế / Đại Nội', en: 'Hue City Center / Imperial City', subVi: 'Thừa Thiên Huế', subEn: 'Thua Thien Hue', kw: 'hue dai noi imperial city' },
+  { vi: 'Sân bay Phú Bài (HUI), Huế', en: 'Phu Bai Airport (HUI), Hue', subVi: 'Sân bay Quốc tế Phú Bài', subEn: 'Hue International Airport', kw: 'phu bai hui airport hue' },
+  { vi: 'Vịnh Lăng Cô / Đầm Lập An', en: 'Lang Co Bay / Lap An Lagoon', subVi: 'Chân đèo Hải Vân, Huế', subEn: 'Foot of Hai Van Pass, Hue', kw: 'lang co lap an hai van' },
+  { vi: 'Thánh địa Mỹ Sơn', en: 'My Son Sanctuary', subVi: 'Duy Xuyên, Quảng Nam', subEn: 'Duy Xuyen, Quang Nam', kw: 'my son sanctuary' },
+  { vi: 'Cảng Tiên Sa (Tàu du lịch biển)', en: 'Tien Sa Cruise Port, Da Nang', subVi: 'Đón khách tàu biển quốc tế', subEn: 'Cruise ship terminal pickup', kw: 'tien sa port cruise cang' },
+  { vi: 'Cảng Chân Mây (Huế)', en: 'Chan May Cruise Port, Hue', subVi: 'Đón khách tàu biển quốc tế', subEn: 'Hue cruise terminal pickup', kw: 'chan may port cruise cang hue' },
+]
+
+const COUNTRY_DATA: { vi: string; en: string; kw: string }[] = [
+  { vi: 'Việt Nam', en: 'Vietnam', kw: 'vn vietnam viet nam' },
+  { vi: 'Úc', en: 'Australia', kw: 'au australia uc' },
+  { vi: 'Singapore', en: 'Singapore', kw: 'sg singapore' },
+  { vi: 'Malaysia', en: 'Malaysia', kw: 'my malaysia malay' },
+  { vi: 'Hàn Quốc', en: 'South Korea', kw: 'kr korea han quoc' },
+  { vi: 'Nhật Bản', en: 'Japan', kw: 'jp japan nhat ban' },
+  { vi: 'Trung Quốc', en: 'China', kw: 'cn china trung quoc' },
+  { vi: 'Đài Loan', en: 'Taiwan', kw: 'tw taiwan dai loan' },
+  { vi: 'Hồng Kông', en: 'Hong Kong', kw: 'hk hong kong' },
+  { vi: 'Thái Lan', en: 'Thailand', kw: 'th thailand thai lan' },
+  { vi: 'Indonesia', en: 'Indonesia', kw: 'id indonesia indo' },
+  { vi: 'Philippines', en: 'Philippines', kw: 'ph philippines pinoy' },
+  { vi: 'Ấn Độ', en: 'India', kw: 'in india an do' },
+  { vi: 'Anh', en: 'United Kingdom', kw: 'uk gb england britain anh' },
+  { vi: 'Hoa Kỳ (Mỹ)', en: 'United States', kw: 'us usa america my hoa ky' },
+  { vi: 'Canada', en: 'Canada', kw: 'ca canada' },
+  { vi: 'New Zealand', en: 'New Zealand', kw: 'nz new zealand' },
+  { vi: 'Pháp', en: 'France', kw: 'fr france phap' },
+  { vi: 'Đức', en: 'Germany', kw: 'de germany duc' },
+  { vi: 'Tây Ban Nha', en: 'Spain', kw: 'es spain tay ban nha' },
+  { vi: 'Ý', en: 'Italy', kw: 'it italy y' },
+  { vi: 'Hà Lan', en: 'Netherlands', kw: 'nl netherlands holland ha lan' },
+  { vi: 'Ba Lan', en: 'Poland', kw: 'pl poland ba lan' },
+  { vi: 'Thụy Sĩ', en: 'Switzerland', kw: 'ch switzerland thuy si' },
+  { vi: 'Thụy Điển', en: 'Sweden', kw: 'se sweden thuy dien' },
+  { vi: 'Na Uy', en: 'Norway', kw: 'no norway na uy' },
+  { vi: 'Đan Mạch', en: 'Denmark', kw: 'dk denmark dan mach' },
+  { vi: 'Bỉ', en: 'Belgium', kw: 'be belgium bi' },
+  { vi: 'Áo', en: 'Austria', kw: 'at austria ao' },
+  { vi: 'Ireland', en: 'Ireland', kw: 'ie ireland' },
+  { vi: 'Nga', en: 'Russia', kw: 'ru russia nga' },
+  { vi: 'UAE', en: 'United Arab Emirates', kw: 'ae uae dubai abu dhabi' },
+  { vi: 'Ả Rập Xê Út', en: 'Saudi Arabia', kw: 'sa saudi arabia' },
+  { vi: 'Brunei', en: 'Brunei', kw: 'bn brunei' },
+  { vi: 'Campuchia', en: 'Cambodia', kw: 'kh cambodia campuchia' },
+  { vi: 'Lào', en: 'Laos', kw: 'la laos lao' },
+  { vi: 'Brazil', en: 'Brazil', kw: 'br brazil' },
+  { vi: 'Mexico', en: 'Mexico', kw: 'mx mexico' },
+  { vi: 'Nam Phi', en: 'South Africa', kw: 'za south africa nam phi' },
+]
+
 function parseSeatCount(label: string): number {
   const m = label.match(/\d+/)
   return m ? Number(m[0]) : 4
@@ -59,6 +178,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
   const [arrivalTime, setArrivalTime] = useState('')
   const [luggageCount, setLuggageCount] = useState(2)
   const [optionalServices, setOptionalServices] = useState<string[]>([])
+  const [addonsOpen, setAddonsOpen] = useState(false)
   const [interests, setInterests] = useState<string[]>([])
   const [customerName, setCustomerName] = useState('')
   const [customerEmail, setCustomerEmail] = useState('')
@@ -79,6 +199,50 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
     note: string
   } | null>(null)
   const [copied, setCopied] = useState(false)
+  const addonsRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (addonsRef.current && !addonsRef.current.contains(e.target as Node)) {
+        setAddonsOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onDocClick)
+    return () => document.removeEventListener('mousedown', onDocClick)
+  }, [])
+
+  useEffect(() => {
+    if (!reviewing && !confirmation) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) {
+        setReviewing(false)
+        setConfirmation(null)
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [reviewing, confirmation, submitting])
+
+  const locationOptions = useMemo<ComboboxOption[]>(
+    () =>
+      LOCATION_DATA.map(loc => ({
+        value: lang === 'vi' ? loc.vi : loc.en,
+        label: lang === 'vi' ? loc.vi : loc.en,
+        sublabel: lang === 'vi' ? loc.subVi : loc.subEn,
+        keywords: `${loc.en} ${loc.vi} ${loc.kw}`,
+      })),
+    [lang]
+  )
+
+  const countryOptions = useMemo<ComboboxOption[]>(
+    () =>
+      COUNTRY_DATA.map(c => ({
+        value: lang === 'vi' ? c.vi : c.en,
+        label: lang === 'vi' ? `${c.vi} (${c.en})` : c.en,
+        keywords: `${c.en} ${c.vi} ${c.kw}`,
+      })),
+    [lang]
+  )
 
   const seatOptions = useMemo(() => {
     const nums = vehicles.map(v => v.seats)
@@ -149,14 +313,34 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
     [activePrice, adults, children, isWeekend, isHoliday, currency, activeRate]
   )
 
-  const selectedAddonLabels = useMemo(() => {
-    if (!selectedTour) return optionalServices
-    return optionalServices.map(en => {
-      const opt = selectedTour.optionalServices.find(o => o.nameEn === en)
-      if (!opt) return en
-      return lang === 'vi' ? opt.nameVi : opt.nameEn
-    })
-  }, [selectedTour, optionalServices, lang])
+  const tourAddons = useMemo(() => {
+    if (serviceType !== 'tour' || !selectedTour) return []
+    return selectedTour.optionalServices.map(opt => ({
+      en: opt.nameEn,
+      vi: opt.nameVi,
+      noteVi: '',
+      noteEn: '',
+    }))
+  }, [serviceType, selectedTour])
+
+  const extraSuggestedAddons = useMemo(() => {
+    const existingKeys = new Set(tourAddons.map(a => a.en.toLowerCase()))
+    return SUGGESTED_ADDONS.filter(s => !existingKeys.has(s.en.toLowerCase()))
+  }, [tourAddons])
+
+  const allAddonLookup = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const opt of tourAddons) map.set(opt.en, lang === 'vi' ? opt.vi : opt.en)
+    for (const opt of SUGGESTED_ADDONS) {
+      if (!map.has(opt.en)) map.set(opt.en, lang === 'vi' ? opt.vi : opt.en)
+    }
+    return map
+  }, [tourAddons, lang])
+
+  const selectedAddonLabels = useMemo(
+    () => optionalServices.map(en => allAddonLookup.get(en) ?? en),
+    [optionalServices, allAddonLookup]
+  )
 
   const selectedInterestLabels = useMemo(
     () =>
@@ -183,7 +367,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
         serviceType === 'airport_transfer' && flightNumber ? `Chuyến bay: ${flightNumber}` : '',
         serviceType === 'airport_transfer' && arrivalTime ? `Giờ đón: ${arrivalTime}` : '',
         serviceType === 'airport_transfer' ? `Hành lý: ${luggageCount} kiện` : '',
-        selectedAddonLabels.length > 0 ? `Dịch vụ thêm: ${selectedAddonLabels.join(', ')}` : '',
+        selectedAddonLabels.length > 0 ? `Dịch vụ bổ sung: ${selectedAddonLabels.join(', ')}` : '',
         serviceType === 'custom' && selectedInterestLabels.length > 0
           ? `Quan tâm: ${selectedInterestLabels.join(', ')}`
           : '',
@@ -192,7 +376,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
           : `Ước tính khởi điểm: ${estimate.formattedTotal} (${currency}) - xác nhận lại trước khi chốt`,
         `Họ tên: ${customerName || '-'}`,
         `Điện thoại / WhatsApp: ${customerPhone || '-'}`,
-        customerEmail ? `Email: ${customerEmail}` : '',
+        customerEmail ? `Thư điện tử: ${customerEmail}` : '',
         customerCountry ? `Quốc gia: ${customerCountry}` : '',
         budget ? `Ngân sách: ${budget}` : '',
         notes ? `Ghi chú: ${notes}` : '',
@@ -236,7 +420,6 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
 
   const toggleItem = (list: string[], setter: (v: string[]) => void, value: string) => {
     setter(list.includes(value) ? list.filter(item => item !== value) : [...list, value])
-    setReviewing(false)
   }
 
   const handleStepOne = (e: FormEvent) => {
@@ -338,14 +521,14 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
       message: buildMessage(),
       note:
         lang === 'vi'
-          ? 'Môi trường xem trước này chưa kết nối máy chủ đặt tour. Chưa có dữ liệu giả nào được lưu - hãy bấm gửi WhatsApp hoặc thư điện tử bên dưới để gửi yêu cầu trực tiếp.'
-          : 'This static preview is not yet connected to the live booking database. Nothing was faked - click WhatsApp or Email below to send your request directly.',
+          ? 'Môi trường xem trước này chưa kết nối máy chủ đặt tour. Chưa có dữ liệu giả nào được lưu — hãy bấm gửi WhatsApp hoặc thư điện tử bên dưới để gửi yêu cầu trực tiếp.'
+          : 'This static preview is not yet connected to the live booking database. Nothing was faked — click WhatsApp or Email below to send your request directly.',
     })
   }
 
-  const copyMsg = async () => {
+  const copyMsg = async (text?: string) => {
     try {
-      await navigator.clipboard.writeText(previewMsg)
+      await navigator.clipboard.writeText(text ?? previewMsg)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2500)
     } catch {
@@ -354,7 +537,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
   }
 
   const input =
-    'mt-1 block min-h-[2.625rem] w-full min-w-0 rounded-lg border border-ink/15 bg-white px-3 py-2 text-left text-sm text-ink leading-normal transition focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20'
+    'mt-1 block min-h-[2.75rem] w-full min-w-0 rounded-lg border border-ink/15 bg-white px-3.5 py-2 text-left text-sm text-ink leading-normal transition focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20'
   const tabs: { value: ServiceType; en: string; vi: string }[] = [
     { value: 'tour', en: 'Combo Tour', vi: 'Đặt Tour' },
     { value: 'private_car', en: 'Private Car', vi: 'Thuê xe riêng' },
@@ -363,24 +546,24 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
   ]
 
   return (
-    <section id="booking" className="bg-sand py-8 md:py-12">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
+    <section id="booking" className="bg-sand py-10 md:py-14">
+      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
+        <div className="max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
             {lang === 'vi' ? 'Đặt dịch vụ & Báo giá' : 'Booking Engine & Trip Builder'}
           </p>
           <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">
             {lang === 'vi' ? 'Đặt tour, xe riêng hoặc đón tiễn sân bay' : 'Book a Tour, Private Car, or Custom Trip'}
           </h2>
-          <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80">
+          <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80 md:text-base">
             {lang === 'vi'
-              ? 'Chọn dịch vụ, kiểm tra mức giá cụ thể (hoặc Liên hệ cho gói thiết kế riêng), xác nhận thông tin và gửi yêu cầu - hệ thống tạo mã tham chiếu và soạn sẵn tin nhắn WhatsApp.'
+              ? 'Chọn dịch vụ, kiểm tra mức giá cụ thể (hoặc Liên hệ cho gói thiết kế riêng), xác nhận thông tin và gửi yêu cầu — hệ thống tạo mã tham chiếu và soạn sẵn tin nhắn WhatsApp.'
               : 'Pick your service, review the transparent estimate (or Contact quote for custom routes), confirm your details, and submit to generate a booking reference and ready-to-send WhatsApp message.'}
           </p>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2.5">
-          <label htmlFor="booking-service-select" className="text-xs font-semibold uppercase tracking-wide text-teal-dark">
+        <div className="mt-5 flex flex-wrap items-center gap-2.5">
+          <label htmlFor="booking-service-select" className="text-sm font-semibold text-teal-dark">
             {lang === 'vi' ? 'Loại dịch vụ:' : 'Service type:'}
           </label>
           <div className="relative w-full max-w-xs">
@@ -411,11 +594,11 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
           </div>
         </div>
 
-        <div className="mt-5 grid gap-5 lg:grid-cols-12">
-          <form onSubmit={handleStepOne} className="space-y-4 rounded-2xl border border-ink/10 bg-ivory p-5 shadow-sm lg:col-span-7">
+        <div className="mt-5 grid gap-6 lg:grid-cols-12">
+          <form onSubmit={handleStepOne} className="space-y-5 rounded-2xl border border-ink/10 bg-ivory p-5 shadow-sm sm:p-6 lg:col-span-6">
             <div className="grid gap-4 sm:grid-cols-2">
               {serviceType === 'tour' && (
-                <label className="text-sm font-medium sm:col-span-2">
+                <label className="text-sm font-semibold text-ink sm:col-span-2">
                   {lang === 'vi' ? 'Chọn tour' : 'Select tour'}
                   <select
                     className={input}
@@ -435,7 +618,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                 </label>
               )}
 
-              <label className="block min-w-0 text-sm font-medium">
+              <label className="block min-w-0 text-sm font-semibold text-ink">
                 {lang === 'vi' ? 'Ngày đi dự kiến' : 'Preferred date'}
                 <input
                   type="date"
@@ -446,7 +629,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                 />
               </label>
 
-              <label className="text-sm font-medium">
+              <label className="text-sm font-semibold text-ink">
                 {lang === 'vi' ? 'Loại xe riêng' : 'Vehicle size'}
                 <select
                   className={input}
@@ -461,7 +644,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                 </select>
               </label>
 
-              <label className="text-sm font-medium">
+              <label className="text-sm font-semibold text-ink">
                 {lang === 'vi' ? 'Người lớn' : 'Adults'}
                 <input
                   type="number"
@@ -473,7 +656,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                 />
               </label>
 
-              <label className="text-sm font-medium">
+              <label className="text-sm font-semibold text-ink">
                 {lang === 'vi' ? 'Trẻ em' : 'Children'}
                 <input
                   type="number"
@@ -485,29 +668,49 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                 />
               </label>
 
-              <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Điểm đón / khách sạn' : 'Pickup location / hotel'}
-                <input
-                  className={input}
-                  placeholder={lang === 'vi' ? 'Sân bay Đà Nẵng, biển Mỹ Khê...' : 'Da Nang Airport, My Khe Beach...'}
+              <div className="text-sm font-semibold text-ink">
+                <label htmlFor="pickup-location">
+                  {lang === 'vi' ? 'Điểm đón / khách sạn' : 'Pickup location / hotel'}
+                </label>
+                <SearchableCombobox
+                  id="pickup-location"
                   value={pickupLocation}
-                  onChange={e => setPickupLocation(e.target.value)}
+                  onChange={setPickupLocation}
+                  options={locationOptions}
+                  inputClassName={input}
+                  suggestedLabel={lang === 'vi' ? 'Điểm đón gợi ý' : 'Suggested pickups'}
+                  emptyText={
+                    lang === 'vi'
+                      ? 'Không có gợi ý trùng khớp — giữ nguyên địa chỉ bạn vừa nhập.'
+                      : 'No preset match — your custom location will be used.'
+                  }
+                  placeholder={lang === 'vi' ? 'Gõ tên khách sạn, sân bay...' : 'Type hotel, airport...'}
                 />
-              </label>
+              </div>
 
-              <label className="text-sm font-medium">
-                {lang === 'vi' ? 'Điểm trả (tùy chọn)' : 'Drop-off location (optional)'}
-                <input
-                  className={input}
-                  placeholder={lang === 'vi' ? 'Hội An, Huế hoặc khách sạn cũ' : 'Hoi An, Hue, or same hotel'}
+              <div className="text-sm font-semibold text-ink">
+                <label htmlFor="dropoff-location">
+                  {lang === 'vi' ? 'Điểm trả' : 'Drop-off location'}
+                </label>
+                <SearchableCombobox
+                  id="dropoff-location"
                   value={dropoffLocation}
-                  onChange={e => setDropoffLocation(e.target.value)}
+                  onChange={setDropoffLocation}
+                  options={locationOptions}
+                  inputClassName={input}
+                  suggestedLabel={lang === 'vi' ? 'Điểm trả gợi ý' : 'Suggested drop-offs'}
+                  emptyText={
+                    lang === 'vi'
+                      ? 'Không có gợi ý trùng khớp — giữ nguyên địa chỉ bạn vừa nhập.'
+                      : 'No preset match — your custom location will be used.'
+                  }
+                  placeholder={lang === 'vi' ? 'Gõ Hội An, Huế, sân bay...' : 'Type Hoi An, Hue, airport...'}
                 />
-              </label>
+              </div>
 
               {serviceType === 'airport_transfer' && (
                 <>
-                  <label className="text-sm font-medium">
+                  <label className="text-sm font-semibold text-ink">
                     {lang === 'vi' ? 'Số hiệu chuyến bay' : 'Flight number'}
                     <input
                       className={input}
@@ -516,7 +719,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                       onChange={e => setFlightNumber(e.target.value)}
                     />
                   </label>
-                  <label className="block min-w-0 text-sm font-medium">
+                  <label className="block min-w-0 text-sm font-semibold text-ink">
                     {lang === 'vi' ? 'Giờ hạ cánh / đón' : 'Arrival / pickup time'}
                     <input
                       type="time"
@@ -525,7 +728,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                       onChange={e => setArrivalTime(e.target.value)}
                     />
                   </label>
-                  <label className="text-sm font-medium sm:col-span-2">
+                  <label className="text-sm font-semibold text-ink sm:col-span-2">
                     {lang === 'vi' ? 'Số kiện hành lý' : 'Luggage pieces'}
                     <input
                       type="number"
@@ -540,36 +743,129 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
               )}
             </div>
 
-            {serviceType === 'tour' && selectedTour && selectedTour.optionalServices.length > 0 && (
-              <fieldset>
-                <legend className="text-sm font-medium">
-                  {lang === 'vi' ? 'Dịch vụ bổ sung' : 'Optional services'}
-                </legend>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {selectedTour.optionalServices.map(opt => {
-                    const label = lang === 'vi' ? opt.nameVi : opt.nameEn
-                    const checked = optionalServices.includes(opt.nameEn)
+            {/* Optional Services — Searchable/Expandable Dropdown List */}
+            <div ref={addonsRef} className="relative">
+              <p className="text-sm font-semibold text-ink">
+                {lang === 'vi' ? 'Dịch vụ bổ sung' : 'Optional services'}
+              </p>
+              <button
+                type="button"
+                aria-expanded={addonsOpen}
+                onClick={() => setAddonsOpen(prev => !prev)}
+                className={`${input} flex items-center justify-between gap-2 text-left`}
+              >
+                <span className={`truncate ${selectedAddonLabels.length === 0 ? 'text-ink/50 font-normal' : 'font-medium text-ink'}`}>
+                  {selectedAddonLabels.length > 0
+                    ? lang === 'vi'
+                      ? `Đã chọn ${selectedAddonLabels.length} dịch vụ bổ sung`
+                      : `${selectedAddonLabels.length} add-on(s) selected`
+                    : lang === 'vi'
+                      ? 'Chọn dịch vụ bổ sung (hướng dẫn viên, ghế trẻ em...)'
+                      : 'Select add-on services (guide, child seat...)'}
+                </span>
+                <svg
+                  className={`h-5 w-5 shrink-0 text-teal-dark transition-transform ${addonsOpen ? 'rotate-180' : ''}`}
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M6 9l6 6 6-6H6z" />
+                </svg>
+              </button>
+
+              {selectedAddonLabels.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {optionalServices.map(key => {
+                    const label = allAddonLookup.get(key) ?? key
                     return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        aria-pressed={checked}
-                        onClick={() => toggleItem(optionalServices, setOptionalServices, opt.nameEn)}
-                        className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                          checked ? 'border-teal bg-teal text-white' : 'border-sand bg-white hover:border-teal'
-                        }`}
+                      <span
+                        key={key}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-teal/15 px-3 py-1 text-xs font-semibold text-teal-dark"
                       >
                         {label}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleItem(optionalServices, setOptionalServices, key)}
+                          aria-label={lang === 'vi' ? `Bỏ ${label}` : `Remove ${label}`}
+                          className="rounded-full text-teal-dark hover:text-red-600"
+                        >
+                          ×
+                        </button>
+                      </span>
                     )
                   })}
                 </div>
-              </fieldset>
-            )}
+              )}
+
+              {addonsOpen && (
+                <div className="absolute left-0 right-0 z-30 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-sand bg-white p-2 shadow-xl">
+                  {tourAddons.length > 0 && (
+                    <div className="mb-2">
+                      <p className="px-2.5 pb-1 pt-1 text-[11px] font-bold uppercase tracking-wide text-teal-dark">
+                        {lang === 'vi' ? 'Đi kèm tour này' : 'Included options for this tour'}
+                      </p>
+                      <div className="space-y-1">
+                        {tourAddons.map(opt => {
+                          const checked = optionalServices.includes(opt.en)
+                          return (
+                            <label
+                              key={opt.en}
+                              className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition ${
+                                checked ? 'bg-teal/10 font-semibold text-teal-dark' : 'hover:bg-ivory'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleItem(optionalServices, setOptionalServices, opt.en)}
+                                className="h-4 w-4 rounded border-ink/30 text-teal focus:ring-teal"
+                              />
+                              <span>{lang === 'vi' ? opt.vi : opt.en}</span>
+                            </label>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <p className="px-2.5 pb-1 pt-1 text-[11px] font-bold uppercase tracking-wide text-ink/55">
+                      {lang === 'vi' ? 'Gợi ý dịch vụ phù hợp khác' : 'Recommended extra services'}
+                    </p>
+                    <div className="space-y-1">
+                      {extraSuggestedAddons.map(opt => {
+                        const checked = optionalServices.includes(opt.en)
+                        return (
+                          <label
+                            key={opt.en}
+                            className={`flex cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2 text-sm transition ${
+                              checked ? 'bg-teal/10 font-semibold text-teal-dark' : 'hover:bg-ivory'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleItem(optionalServices, setOptionalServices, opt.en)}
+                              className="mt-0.5 h-4 w-4 rounded border-ink/30 text-teal focus:ring-teal"
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="block">{lang === 'vi' ? opt.vi : opt.en}</span>
+                              <span className="block text-xs font-normal text-ink/60">
+                                {lang === 'vi' ? opt.noteVi : opt.noteEn}
+                              </span>
+                            </span>
+                          </label>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
 
             {serviceType === 'custom' && (
               <fieldset>
-                <legend className="text-sm font-medium">
+                <legend className="text-sm font-semibold text-ink">
                   {lang === 'vi' ? 'Điểm đến & trải nghiệm bạn quan tâm' : 'Interests & stops'}
                 </legend>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -579,7 +875,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                       type="button"
                       aria-pressed={interests.includes(item.id)}
                       onClick={() => toggleItem(interests, setInterests, item.id)}
-                      className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                      className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                         interests.includes(item.id)
                           ? 'border-teal bg-teal text-white'
                           : 'border-sand bg-white hover:border-teal'
@@ -597,7 +893,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                 {lang === 'vi' ? 'Thông tin liên hệ' : 'Contact details'}
               </h3>
               <div className="mt-3 grid gap-4 sm:grid-cols-2">
-                <label className="text-sm font-medium">
+                <label className="text-sm font-semibold text-ink">
                   {lang === 'vi' ? 'Họ và tên *' : 'Full name *'}
                   <input
                     required
@@ -607,7 +903,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                     onChange={e => setCustomerName(e.target.value)}
                   />
                 </label>
-                <label className="text-sm font-medium">
+                <label className="text-sm font-semibold text-ink">
                   {lang === 'vi' ? 'WhatsApp / Số điện thoại *' : 'Phone / WhatsApp *'}
                   <input
                     required
@@ -617,8 +913,8 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                     onChange={e => setCustomerPhone(e.target.value)}
                   />
                 </label>
-                <label className="text-sm font-medium">
-                  {lang === 'vi' ? 'Thư điện tử (tùy chọn)' : 'Email (optional)'}
+                <label className="text-sm font-semibold text-ink">
+                  {lang === 'vi' ? 'Thư điện tử' : 'Email'}
                   <input
                     type="email"
                     className={input}
@@ -627,17 +923,28 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                     onChange={e => setCustomerEmail(e.target.value)}
                   />
                 </label>
-                <label className="text-sm font-medium">
-                  {lang === 'vi' ? 'Quốc gia' : 'Country'}
-                  <input
-                    className={input}
-                    placeholder={lang === 'vi' ? 'Việt Nam, Úc, Singapore...' : 'Australia, UK, Singapore...'}
+                <div className="text-sm font-semibold text-ink">
+                  <label htmlFor="customer-country">
+                    {lang === 'vi' ? 'Quốc gia' : 'Country'}
+                  </label>
+                  <SearchableCombobox
+                    id="customer-country"
                     value={customerCountry}
-                    onChange={e => setCustomerCountry(e.target.value)}
+                    onChange={setCustomerCountry}
+                    options={countryOptions}
+                    maxItems={10}
+                    inputClassName={input}
+                    suggestedLabel={lang === 'vi' ? 'Chọn hoặc gõ tên quốc gia' : 'Select or type country'}
+                    emptyText={
+                      lang === 'vi'
+                        ? 'Không có trong danh sách — hệ thống sẽ dùng tên bạn vừa nhập.'
+                        : 'Not in preset list — your entry will be kept.'
+                    }
+                    placeholder={lang === 'vi' ? 'Tìm kiếm Việt Nam, Úc, Singapore...' : 'Search Australia, UK, Singapore...'}
                   />
-                </label>
+                </div>
                 {serviceType === 'custom' && (
-                  <label className="text-sm font-medium sm:col-span-2">
+                  <label className="text-sm font-semibold text-ink sm:col-span-2">
                     {lang === 'vi' ? 'Ngân sách dự kiến (tùy chọn)' : 'Budget note (optional)'}
                     <input
                       className={input}
@@ -648,7 +955,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                   </label>
                 )}
               </div>
-              <label className="mt-4 block text-sm font-medium">
+              <label className="mt-4 block text-sm font-semibold text-ink">
                 {lang === 'vi' ? 'Ghi chú (ghế trẻ em, đồ ăn Halal, giờ đón...)' : 'Notes (child seat, Halal food, luggage...)'}
                 <textarea
                   rows={3}
@@ -659,7 +966,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
               </label>
 
               {activePrice.mode === 'fixed' && (activePrice.holidaySurchargePct ?? 0) > 0 && (
-                <label className="mt-3 flex items-center gap-2 text-xs text-ink/80">
+                <label className="mt-3 flex items-center gap-2 text-sm text-ink/80">
                   <input
                     type="checkbox"
                     checked={isHoliday}
@@ -673,85 +980,35 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
             </div>
 
             {error && (
-              <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+              <p role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-800">
                 {error}
               </p>
             )}
 
-            {reviewing ? (
-              <div className="space-y-3 rounded-xl border-2 border-teal bg-teal/5 p-4">
-                <p className="text-xs font-bold uppercase tracking-wide text-teal-dark">
-                  {lang === 'vi' ? 'Kiểm tra trước khi gửi' : 'Review Before Submitting'}
-                </p>
-                <div className="grid gap-1 text-xs text-ink/90 sm:grid-cols-2">
-                  <p>
-                    <span className="font-semibold">{lang === 'vi' ? 'Dịch vụ:' : 'Service:'}</span>{' '}
-                    {activeServiceName}
-                  </p>
-                  <p>
-                    <span className="font-semibold">{lang === 'vi' ? 'Ngày đi:' : 'Date:'}</span>{' '}
-                    {travelDate || (lang === 'vi' ? 'Linh hoạt' : 'Flexible')}
-                  </p>
-                  <p>
-                    <span className="font-semibold">{lang === 'vi' ? 'Khách:' : 'Guests:'}</span>{' '}
-                    {lang === 'vi'
-                      ? `${adults} lớn${children > 0 ? `, ${children} trẻ em` : ''}`
-                      : `${adults} adult(s)${children > 0 ? `, ${children} child(ren)` : ''}`}
-                  </p>
-                  <p>
-                    <span className="font-semibold">{lang === 'vi' ? 'Liên hệ:' : 'Contact:'}</span>{' '}
-                    {customerName} - {customerPhone}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={handleConfirmSubmit}
-                    className="flex-1 rounded-full bg-teal px-5 py-3 text-center text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark disabled:opacity-60"
-                  >
-                    {submitting
-                      ? t('sending')
-                      : lang === 'vi'
-                        ? 'Xác nhận & Gửi yêu cầu'
-                        : 'Confirm & Submit Request'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => setReviewing(false)}
-                    className="rounded-full border border-ink/20 bg-white px-4 py-3 text-xs font-semibold text-ink hover:border-teal"
-                  >
-                    {lang === 'vi' ? 'Chỉnh sửa' : 'Edit'}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full rounded-full bg-teal px-6 py-3.5 text-center text-sm font-bold leading-snug text-white shadow-sm transition hover:bg-teal-dark disabled:opacity-60"
-              >
-                {lang === 'vi'
-                  ? 'Kiểm tra & Gửi yêu cầu đặt dịch vụ'
-                  : 'Review & Submit Booking Request'}
-              </button>
-            )}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full rounded-full bg-teal px-6 py-3.5 text-center text-base font-bold leading-snug text-white shadow-sm transition hover:bg-teal-dark disabled:opacity-60"
+            >
+              {lang === 'vi'
+                ? 'Kiểm tra & Gửi yêu cầu đặt dịch vụ'
+                : 'Review & Submit Booking Request'}
+            </button>
           </form>
 
-          <aside className="space-y-4 lg:col-span-5">
-            <div className="rounded-2xl border border-ink/10 bg-white p-5 shadow-sm">
-              <h3 className="font-serif text-xl font-bold text-teal-dark">
+          <aside className="space-y-5 lg:col-span-6">
+            <div className="rounded-2xl border border-ink/10 bg-white p-6 shadow-sm">
+              <h3 className="font-serif text-2xl font-bold text-teal-dark">
                 {lang === 'vi' ? 'Tóm tắt chi phí' : 'Pricing Summary'}
               </h3>
-              <p className="mt-1 text-xs font-medium text-ink/65">{activeServiceName}</p>
+              <p className="mt-1 text-sm font-medium text-ink/70">{activeServiceName}</p>
 
               <div className="mt-4 rounded-xl bg-ivory p-4">
                 <PriceDisplay price={activePrice} variant="large" usdToVnd={activeRate} />
               </div>
 
               {!estimate.isContact && estimate.items.length > 0 && (
-                <div className="mt-4 space-y-2 border-t border-sand pt-4 text-sm">
+                <div className="mt-4 space-y-2.5 border-t border-sand pt-4 text-sm md:text-base">
                   {estimate.items.map(item => (
                     <div key={item.key} className="flex justify-between gap-2 text-ink/85">
                       <span>{lang === 'vi' ? item.labelVi : item.labelEn}</span>
@@ -765,105 +1022,290 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                     <span>{lang === 'vi' ? 'Ước tính tổng' : 'Estimated total'}</span>
                     <div className="text-right">
                       {estimate.formattedOriginalTotal && (
-                        <span className="mr-2 text-xs font-normal text-ink/45 line-through">
+                        <span className="mr-2 text-sm font-normal text-ink/45 line-through">
                           {estimate.formattedOriginalTotal}
                         </span>
                       )}
-                      <span className="text-lg">{estimate.formattedTotal}</span>
+                      <span className="text-xl">{estimate.formattedTotal}</span>
                     </div>
                   </div>
                 </div>
               )}
 
               {estimate.isContact && (
-                <p className="mt-3 text-justify text-xs leading-relaxed text-ink/75">
+                <p className="mt-3 text-justify text-sm leading-relaxed text-ink/75">
                   {lang === 'vi'
-                    ? 'Dịch vụ này đang để chế độ Liên hệ - chúng tôi không tự ý điền giá cứng. Gửi thông tin để nhận báo giá minh bạch bằng văn bản trước khi xác nhận.'
-                    : 'This service uses Contact pricing - no preset price is applied. Send your details and we will reply with an honest itemized quote before confirmation.'}
+                    ? 'Dịch vụ này đang để chế độ Liên hệ — chúng tôi không tự ý điền giá cứng. Gửi thông tin để nhận báo giá minh bạch bằng văn bản trước khi xác nhận.'
+                    : 'This service uses Contact pricing — no preset price is applied. Send your details and we will reply with an honest itemized quote before confirmation.'}
                 </p>
               )}
             </div>
 
-            {confirmation && (
-              <div className="rounded-2xl border-2 border-teal bg-teal/5 p-5">
-                <p className="text-xs font-bold uppercase tracking-wide text-teal-dark">
-                  {confirmation.savedToDb
-                    ? lang === 'vi'
-                      ? 'Đã lưu yêu cầu'
-                      : 'Booking Saved'
-                    : lang === 'vi'
-                      ? 'Bản nháp sẵn sàng gửi'
-                      : 'Draft Ready to Send'}
+            <div className="rounded-2xl border border-sand bg-white p-6 shadow-sm">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-bold uppercase tracking-wide text-ink/75">
+                  {lang === 'vi' ? 'Nội dung gửi WhatsApp' : 'WhatsApp message preview'}
                 </p>
-                <p className="mt-1 font-serif text-2xl font-bold text-ink">
-                  {confirmation.bookingCode}
+                <button
+                  type="button"
+                  onClick={() => copyMsg(previewMsg)}
+                  className="rounded-full border border-teal/30 bg-teal/5 px-3.5 py-1 text-sm font-semibold text-teal-dark transition hover:bg-teal hover:text-white"
+                >
+                  {copied ? (lang === 'vi' ? 'Đã chép' : 'Copied') : lang === 'vi' ? 'Sao chép' : 'Copy'}
+                </button>
+              </div>
+              <pre className="mt-3 max-h-[26rem] overflow-y-auto whitespace-pre-wrap rounded-xl bg-ivory p-4 font-sans text-[15px] leading-relaxed text-ink/90">
+                {previewMsg}
+              </pre>
+              <a
+                href={wa(previewMsg, activeWa)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() =>
+                  trackEvent('contact_whatsapp', { source: 'builder_preview', service: activeServiceName })
+                }
+                className="mt-4 block rounded-full bg-amber px-6 py-3.5 text-center text-base font-bold leading-snug text-ink shadow-sm transition hover:brightness-95"
+              >
+                {t('send')}
+              </a>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      {/* Centered Review & Confirmation Modal with blurred backdrop */}
+      {(reviewing || confirmation) && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={
+            confirmation
+              ? lang === 'vi' ? 'Xác nhận đã gửi yêu cầu' : 'Booking request submitted'
+              : lang === 'vi' ? 'Kiểm tra & Xác nhận đặt dịch vụ' : 'Review & Confirm Booking'
+          }
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4 backdrop-blur-md"
+          onClick={() => {
+            if (!submitting) {
+              setReviewing(false)
+              if (confirmation) setConfirmation(null)
+            }
+          }}
+        >
+          <div
+            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-sand bg-ivory shadow-2xl"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-sand bg-white px-6 py-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-teal-dark">
+                  {confirmation
+                    ? confirmation.savedToDb
+                      ? lang === 'vi' ? 'Đã lưu yêu cầu' : 'Booking Saved'
+                      : lang === 'vi' ? 'Bản nháp sẵn sàng gửi' : 'Draft Ready to Send'
+                    : lang === 'vi' ? 'Bước xác nhận cuối' : 'Final confirmation'}
                 </p>
-                <p className="mt-2 text-justify text-xs leading-relaxed text-ink/85">{confirmation.note}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <a
-                    href={wa(confirmation.message, activeWa)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex-1 rounded-full bg-teal px-4 py-2.5 text-center text-xs font-bold text-white hover:bg-teal-dark"
-                  >
-                    {t('send')}
-                  </a>
+                <h3 className="mt-0.5 font-serif text-2xl font-bold text-ink">
+                  {confirmation
+                    ? confirmation.bookingCode
+                    : lang === 'vi' ? 'Kiểm tra & Xác nhận đặt dịch vụ' : 'Review & Confirm Booking'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={submitting}
+                aria-label={lang === 'vi' ? 'Đóng' : 'Close'}
+                onClick={() => {
+                  setReviewing(false)
+                  setConfirmation(null)
+                }}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-sand bg-ivory text-xl leading-none text-ink transition hover:border-teal hover:bg-sand/60"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+              {confirmation ? (
+                <>
+                  <p className="text-base leading-relaxed text-ink/90">{confirmation.note}</p>
+                  <div className="rounded-2xl border border-sand bg-white p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-bold uppercase tracking-wide text-ink/70">
+                        {lang === 'vi' ? 'Nội dung gửi WhatsApp' : 'WhatsApp message'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => copyMsg(confirmation.message)}
+                        className="rounded-full border border-teal/30 bg-teal/5 px-3 py-1 text-sm font-semibold text-teal-dark hover:bg-teal hover:text-white"
+                      >
+                        {copied ? (lang === 'vi' ? 'Đã chép' : 'Copied') : lang === 'vi' ? 'Sao chép' : 'Copy'}
+                      </button>
+                    </div>
+                    <pre className="mt-2.5 max-h-72 overflow-y-auto whitespace-pre-wrap rounded-xl bg-ivory p-3.5 font-sans text-[15px] leading-relaxed text-ink/90">
+                      {confirmation.message}
+                    </pre>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="grid gap-3 rounded-2xl border border-sand bg-white p-5 text-[15px] leading-relaxed sm:grid-cols-2">
+                    <p>
+                      <span className="font-semibold text-ink/65">{lang === 'vi' ? 'Dịch vụ:' : 'Service:'}</span>{' '}
+                      <strong className="text-ink">{activeServiceName}</strong>
+                    </p>
+                    <p>
+                      <span className="font-semibold text-ink/65">{lang === 'vi' ? 'Ngày đi:' : 'Date:'}</span>{' '}
+                      <strong className="text-ink">{travelDate || (lang === 'vi' ? 'Linh hoạt' : 'Flexible')}</strong>
+                    </p>
+                    <p>
+                      <span className="font-semibold text-ink/65">{lang === 'vi' ? 'Số khách:' : 'Guests:'}</span>{' '}
+                      <strong className="text-ink">
+                        {lang === 'vi'
+                          ? `${adults} người lớn${children > 0 ? `, ${children} trẻ em` : ''}`
+                          : `${adults} adult(s)${children > 0 ? `, ${children} child(ren)` : ''}`}
+                      </strong>
+                    </p>
+                    <p>
+                      <span className="font-semibold text-ink/65">{lang === 'vi' ? 'Loại xe:' : 'Vehicle:'}</span>{' '}
+                      <strong className="text-ink">{vehicleType}</strong>
+                    </p>
+                    {pickupLocation && (
+                      <p>
+                        <span className="font-semibold text-ink/65">{lang === 'vi' ? 'Điểm đón:' : 'Pickup:'}</span>{' '}
+                        <span className="text-ink">{pickupLocation}</span>
+                      </p>
+                    )}
+                    {dropoffLocation && (
+                      <p>
+                        <span className="font-semibold text-ink/65">{lang === 'vi' ? 'Điểm trả:' : 'Drop-off:'}</span>{' '}
+                        <span className="text-ink">{dropoffLocation}</span>
+                      </p>
+                    )}
+                    {selectedAddonLabels.length > 0 && (
+                      <p className="sm:col-span-2">
+                        <span className="font-semibold text-ink/65">{lang === 'vi' ? 'Dịch vụ bổ sung:' : 'Add-ons:'}</span>{' '}
+                        <span className="text-ink">{selectedAddonLabels.join(', ')}</span>
+                      </p>
+                    )}
+                    <p>
+                      <span className="font-semibold text-ink/65">{lang === 'vi' ? 'Họ tên:' : 'Name:'}</span>{' '}
+                      <strong className="text-ink">{customerName}</strong>
+                    </p>
+                    <p>
+                      <span className="font-semibold text-ink/65">{lang === 'vi' ? 'Điện thoại:' : 'Phone:'}</span>{' '}
+                      <strong className="text-ink">{customerPhone}</strong>
+                    </p>
+                    {customerEmail && (
+                      <p>
+                        <span className="font-semibold text-ink/65">{lang === 'vi' ? 'Thư điện tử:' : 'Email:'}</span>{' '}
+                        <span className="text-ink">{customerEmail}</span>
+                      </p>
+                    )}
+                    {customerCountry && (
+                      <p>
+                        <span className="font-semibold text-ink/65">{lang === 'vi' ? 'Quốc gia:' : 'Country:'}</span>{' '}
+                        <span className="text-ink">{customerCountry}</span>
+                      </p>
+                    )}
+                    {notes && (
+                      <p className="sm:col-span-2">
+                        <span className="font-semibold text-ink/65">{lang === 'vi' ? 'Ghi chú:' : 'Notes:'}</span>{' '}
+                        <span className="text-ink">{notes}</span>
+                      </p>
+                    )}
+                    <p className="border-t border-sand pt-2.5 text-base sm:col-span-2">
+                      <span className="font-semibold text-ink/65">{lang === 'vi' ? 'Ước tính chi phí:' : 'Estimated total:'}</span>{' '}
+                      <strong className="text-teal-dark">
+                        {estimate.isContact
+                          ? lang === 'vi' ? 'Liên hệ báo giá' : 'Contact for quote'
+                          : `${estimate.formattedTotal} (${currency})`}
+                      </strong>
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl border border-sand bg-white p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-bold uppercase tracking-wide text-ink/70">
+                        {lang === 'vi' ? 'Nội dung gửi WhatsApp' : 'WhatsApp message preview'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => copyMsg(previewMsg)}
+                        className="rounded-full border border-teal/30 bg-teal/5 px-3 py-1 text-sm font-semibold text-teal-dark hover:bg-teal hover:text-white"
+                      >
+                        {copied ? (lang === 'vi' ? 'Đã chép' : 'Copied') : lang === 'vi' ? 'Sao chép' : 'Copy'}
+                      </button>
+                    </div>
+                    <pre className="mt-2.5 max-h-60 overflow-y-auto whitespace-pre-wrap rounded-xl bg-ivory p-3.5 font-sans text-[15px] leading-relaxed text-ink/90">
+                      {previewMsg}
+                    </pre>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-sand bg-white px-6 py-4">
+              {confirmation ? (
+                <>
+                  {confirmation.savedToDb && onNavigate && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmation(null)
+                        onNavigate('/track-booking')
+                      }}
+                      className="rounded-full border border-sand bg-ivory px-4 py-2.5 text-sm font-semibold text-teal-dark hover:border-teal"
+                    >
+                      {lang === 'vi' ? 'Tra cứu trạng thái →' : 'Track status →'}
+                    </button>
+                  )}
                   <a
                     href={`mailto:${activeEmail}?subject=${encodeURIComponent(
                       lang === 'vi'
                         ? `Đặt dịch vụ ${confirmation.bookingCode} - ${activeServiceName}`
                         : `Booking ${confirmation.bookingCode} - ${activeServiceName}`
                     )}&body=${encodeURIComponent(confirmation.message)}`}
-                    className="flex-1 rounded-full border border-teal bg-white px-4 py-2.5 text-center text-xs font-bold text-teal hover:bg-teal hover:text-white"
+                    className="rounded-full border border-teal bg-white px-5 py-2.5 text-sm font-bold text-teal-dark hover:bg-teal hover:text-white"
                   >
                     {t('email')}
                   </a>
-                </div>
-                {confirmation.savedToDb && onNavigate && (
+                  <a
+                    href={wa(confirmation.message, activeWa)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-full bg-amber px-6 py-2.5 text-sm font-bold text-ink shadow-sm hover:brightness-95"
+                  >
+                    {t('send')}
+                  </a>
+                </>
+              ) : (
+                <>
                   <button
                     type="button"
-                    onClick={() => onNavigate('/track-booking')}
-                    className="mt-3 w-full text-center text-xs font-semibold text-teal-dark hover:underline"
+                    disabled={submitting}
+                    onClick={() => setReviewing(false)}
+                    className="rounded-full border border-ink/20 bg-white px-5 py-3 text-sm font-semibold text-ink hover:border-teal"
                   >
-                    {lang === 'vi' ? 'Tra cứu trạng thái booking này →' : 'Track this booking status →'}
+                    {lang === 'vi' ? 'Quay lại chỉnh sửa' : 'Back to edit'}
                   </button>
-                )}
-              </div>
-            )}
-
-            <div className="rounded-2xl border border-sand bg-white/80 p-5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-ink/65">
-                  {lang === 'vi' ? 'Nội dung gửi WhatsApp' : 'WhatsApp message preview'}
-                </p>
-                <button
-                  type="button"
-                  onClick={copyMsg}
-                  className="text-xs font-semibold text-teal hover:underline"
-                >
-                  {copied ? (lang === 'vi' ? 'Đã chép' : 'Copied') : lang === 'vi' ? 'Sao chép' : 'Copy'}
-                </button>
-              </div>
-              <pre className="mt-2 max-h-52 overflow-y-auto whitespace-pre-wrap font-sans text-xs leading-relaxed text-ink/80">
-                {previewMsg}
-              </pre>
-              {!confirmation && (
-                <a
-                  href={wa(previewMsg, activeWa)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() =>
-                    trackEvent('contact_whatsapp', { source: 'builder_preview', service: activeServiceName })
-                  }
-                  className="mt-3 block rounded-full bg-amber px-5 py-2.5 text-center text-xs font-bold leading-snug text-ink hover:brightness-95"
-                >
-                  {t('send')}
-                </a>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={handleConfirmSubmit}
+                    className="rounded-full bg-teal px-7 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark disabled:opacity-60"
+                  >
+                    {submitting
+                      ? t('sending')
+                      : lang === 'vi'
+                        ? 'Xác nhận & Gửi yêu cầu'
+                        : 'Confirm & Submit Request'}
+                  </button>
+                </>
               )}
             </div>
-          </aside>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   )
 }

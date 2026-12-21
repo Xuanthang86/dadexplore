@@ -69,26 +69,41 @@ export default function Gallery() {
           </div>
         </div>
 
-        <div className="mt-5 grid gap-3.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-          {items.map(item => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActive(item)}
-              className="group relative overflow-hidden rounded-xl border border-sand bg-white text-left"
+        {items.length > 0 && (
+          <div className="relative mt-5 overflow-hidden py-1">
+            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-sand/70 to-transparent" aria-hidden="true" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-sand/70 to-transparent" aria-hidden="true" />
+            <div
+              className={
+                items.length >= 2
+                  ? 'animate-marquee gap-4'
+                  : 'flex gap-4'
+              }
+              style={items.length >= 2 ? { animationDuration: `${Math.max(28, items.length * 4.5)}s` } : undefined}
             >
-              <img
-                src={item.src}
-                alt={lang === 'vi' ? item.altVi : item.altEn}
-                loading="lazy"
-                className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105"
-              />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 to-transparent p-3 text-xs font-medium text-ivory">
-                {lang === 'vi' ? item.captionVi : item.captionEn}
-              </div>
-            </button>
-          ))}
-        </div>
+              {(items.length >= 2 ? [...items, ...items] : items).map((item, idx) => (
+                <button
+                  key={`${item.id}-${idx}`}
+                  type="button"
+                  onClick={() => setActive(item)}
+                  aria-hidden={items.length >= 2 && idx >= items.length ? true : undefined}
+                  tabIndex={items.length >= 2 && idx >= items.length ? -1 : undefined}
+                  className="group relative w-64 shrink-0 overflow-hidden rounded-xl border border-sand bg-white text-left shadow-sm transition hover:border-teal hover:shadow-md sm:w-72 md:w-80"
+                >
+                  <img
+                    src={item.src}
+                    alt={lang === 'vi' ? item.altVi : item.altEn}
+                    loading="lazy"
+                    className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/85 via-ink/35 to-transparent p-3 text-xs font-medium text-ivory">
+                    {lang === 'vi' ? item.captionVi : item.captionEn}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {active && (
           <div

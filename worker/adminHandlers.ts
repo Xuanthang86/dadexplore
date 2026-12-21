@@ -553,7 +553,10 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
   if (path === '/api/admin/reviews' && method === 'GET') {
     const deny = requirePerm(ctx, 'cms:read')
     if (deny) return deny
-    const rows = await db.prepare('SELECT * FROM reviews ORDER BY created_at DESC').all<Record<string, unknown>>()
+    const rows = await db
+      .prepare('SELECT * FROM reviews ORDER BY is_highlight DESC, created_at DESC')
+      .all<Record<string, unknown>>()
+      .catch(() => db.prepare('SELECT * FROM reviews ORDER BY created_at DESC').all<Record<string, unknown>>())
     return ctx.json({
       reviews: (rows.results ?? []).map(r => ({
         id: r.id,
@@ -564,6 +567,11 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
         textVi: r.text_vi,
         isSample: Boolean(r.is_sample),
         published: Boolean(r.published),
+        rating: Number(r.rating) >= 1 && Number(r.rating) <= 5 ? Number(r.rating) : 5,
+        imageUrl: typeof r.image_url === 'string' && r.image_url.trim() ? r.image_url : undefined,
+        isHighlight: Boolean(r.is_highlight),
+        channel: typeof r.channel === 'string' && r.channel.trim() ? r.channel : undefined,
+        sourceLang: typeof r.source_lang === 'string' && r.source_lang.trim() ? r.source_lang : undefined,
       })),
     })
   }
@@ -574,26 +582,60 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     const body = await ctx.readJson<Record<string, unknown>>(50_000)
     if (!body || !String(body.name || '').trim()) return ctx.json({ error: 'Reviewer name required' }, 400)
     const id = String(body.id || '').trim() || `rev-${crypto.randomUUID().slice(0, 8)}`
-    await db
-      .prepare(
-        `INSERT INTO reviews (id, name, country, category, text_en, text_vi, is_sample, published)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(id) DO UPDATE SET
-           name = excluded.name, country = excluded.country, category = excluded.category,
-           text_en = excluded.text_en, text_vi = excluded.text_vi, is_sample = excluded.is_sample, published = excluded.published`
-      )
-      .bind(
-        id,
-        String(body.name).trim(),
-        String(body.country || 'International').trim(),
-        String(body.category || 'City Tours').trim(),
-        String(body.text || ''),
-        String(body.textVi || body.text || ''),
-        body.isSample ? 1 : 0,
-        body.published === false ? 0 : 1
-      )
-      .run()
-    await ctx.audit('SAVE_REVIEW', 'review', id, { name: body.name })
+    const ratingNum = Math.min(5, Math.max(1, Math.round(Number(body.rating) || 5)))
+    const imageUrl = typeof body.imageUrl === 'string' && body.imageUrl.trim() ? body.imageUrl.trim().slice(0, 1000) : null
+    const isHighlight = body.isHighlight ? 1 : 0
+    const channel = typeof body.channel === 'string' && body.channel.trim() ? body.channel.trim().slice(0, 60) : null
+    const sourceLang = typeof body.sourceLang === 'string' && body.sourceLang.trim() ? body.sourceLang.trim().slice(0, 16) : null
+    try {
+      await db
+        .prepare(
+          `INSERT INTO reviews (id, name, country, category, text_en, text_vi, is_sample, published, rating, image_url, is_highlight, channel, source_lang)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+             name = excluded.name, country = excluded.country, category = excluded.category,
+             text_en = excluded.text_en, text_vi = excluded.text_vi, is_sample = excluded.is_sample, published = excluded.published,
+             rating = excluded.rating, image_url = excluded.image_url, is_highlight = excluded.is_highlight,
+             channel = excluded.channel, source_lang = excluded.source_lang`
+        )
+        .bind(
+          id,
+          String(body.name).trim(),
+          String(body.country || 'International').trim(),
+          String(body.category || 'City Tours').trim(),
+          String(body.text || ''),
+          String(body.textVi || body.text || ''),
+          body.isSample ? 1 : 0,
+          body.published === false ? 0 : 1,
+          ratingNum,
+          imageUrl,
+          isHighlight,
+          channel,
+          sourceLang
+        )
+        .run()
+    } catch {
+      await db
+        .prepare(
+          `INSERT INTO reviews (id, name, country, category, text_en, text_vi, is_sample, published)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+             name = excluded.name, country = excluded.country, category = excluded.category,
+             text_en = excluded.text_en, text_vi = excluded.text_vi, is_sample = excluded.is_sample, published = excluded.published`
+        )
+        .bind(
+          id,
+          String(body.name).trim(),
+          String(body.country || 'International').trim(),
+          String(body.category || 'City Tours').trim(),
+          String(body.text || ''),
+          String(body.textVi || body.text || ''),
+          body.isSample ? 1 : 0,
+          body.published === false ? 0 : 1
+        )
+        .run()
+    }
+    await ctx.audit('SAVE_REVIEW', 'review', id, { name: body.name, isHighlight: Boolean(isHighlight) })
     return ctx.json({ ok: true, id })
   }
 

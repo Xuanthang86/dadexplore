@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { auditActionLabel, todayIsoLocal } from '../../lib/adminI18n'
+import { todayIsoLocal } from '../../lib/adminI18n'
 import { useI18n } from '../../lib/i18n'
 import { BOOKING_STATUSES, BookingRecord, DashboardMetrics } from '../../lib/types'
 
@@ -28,9 +28,11 @@ function bookingValueUsd(b: BookingRecord): number {
 export function DashboardTab({
   dashboard,
   bookings,
+  onNavigateTab,
 }: {
   dashboard: DashboardMetrics | null
   bookings: BookingRecord[]
+  onNavigateTab?: (tab: string) => void
 }) {
   const { lang } = useI18n()
   const vi = lang === 'vi'
@@ -201,7 +203,7 @@ export function DashboardTab({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
-            {vi ? 'Tổng quan vận hành' : 'Operations Overview'}
+            {vi ? 'Tổng quan' : 'Overview'}
           </h1>
           <p className="mt-1 text-sm font-medium text-ink/80">
             {vi
@@ -229,7 +231,7 @@ export function DashboardTab({
               ))}
             </select>
             <svg
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-teal-dark"
+              className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark"
               viewBox="0 0 24 24"
               fill="currentColor"
               aria-hidden="true"
@@ -450,20 +452,42 @@ export function DashboardTab({
             </div>
             <div className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
               <h2 className="font-serif text-lg font-bold text-ink">
-                {vi ? 'Hoạt động gần đây' : 'Recent activity'}
+                {vi ? 'Kênh khách hàng & Truy cập nhanh' : 'Lead sources & Quick actions'}
               </h2>
-              <ul className="mt-3 divide-y divide-sand text-sm">
-                {dashboard.recentActivities.slice(0, 8).map(act => (
-                  <li key={act.id} className="py-2.5">
-                    <strong className="text-teal-dark">{auditActionLabel(act.action, lang)}</strong> - {act.entityType} (
-                    {act.userEmail || (vi ? 'hệ thống' : 'system')})
-                    <span className="block text-xs text-ink/60">{act.createdAt}</span>
-                  </li>
+              {(dashboard.sourceBreakdown?.length ?? 0) > 0 && (
+                <div className="mt-3 space-y-2 border-b border-sand pb-3.5">
+                  {dashboard.sourceBreakdown!.slice(0, 5).map(src => (
+                    <div key={src.source} className="flex items-center justify-between text-sm">
+                      <span className="font-medium capitalize text-ink/85">{src.source || (vi ? 'Trực tiếp' : 'Direct')}</span>
+                      <span className="rounded-full bg-amber/25 px-2.5 py-0.5 text-xs font-bold text-ink">{src.count}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+                {[
+                  { id: 'bookings', viLabel: 'Quản lý đặt chỗ', enLabel: 'Bookings' },
+                  { id: 'tours', viLabel: 'Quản lý Tour', enLabel: 'Tours' },
+                  { id: 'vehicles', viLabel: 'Quản lý loại xe', enLabel: 'Vehicles' },
+                  { id: 'reviews', viLabel: 'Đánh giá khách', enLabel: 'Reviews' },
+                  { id: 'media', viLabel: 'Thư viện ảnh', enLabel: 'Media library' },
+                  { id: 'settings', viLabel: 'Logo & Cài đặt', enLabel: 'Logo & Settings' },
+                ].map(item => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onNavigateTab?.(item.id)}
+                    className="rounded-xl border border-sand bg-ivory px-3 py-2.5 text-left text-xs font-bold text-teal-dark transition hover:border-teal hover:bg-teal hover:text-white"
+                  >
+                    {vi ? item.viLabel : item.enLabel}
+                  </button>
                 ))}
-                {dashboard.recentActivities.length === 0 && (
-                  <li className="py-4 text-ink/65">{vi ? 'Chưa có hoạt động nào.' : 'No activity yet.'}</li>
-                )}
-              </ul>
+              </div>
+              <p className="mt-3 text-xs text-ink/60">
+                {vi
+                  ? `Đang theo dõi ${dashboard.customerCount ?? 0} khách hàng CRM và ${dashboard.subscriberCount ?? 0} email bản tin.`
+                  : `Tracking ${dashboard.customerCount ?? 0} CRM customers and ${dashboard.subscriberCount ?? 0} newsletter subscribers.`}
+              </p>
             </div>
           </div>
         </>

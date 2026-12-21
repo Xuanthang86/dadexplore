@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react'
+import { AutoTextarea } from './AutoTextarea'
 import type { DestinationRegion } from '../../data/destinations'
 import { paymentTypeLabel, todayIsoLocal } from '../../lib/adminI18n'
 import {
@@ -44,6 +45,7 @@ import type {
   PressMediaItem,
   ReportsData,
 } from '../../lib/types'
+import { ConfirmModal } from './ConfirmModal'
 import { MediaPickerModal } from './MediaPickerModal'
 import { Pagination, usePagination } from './Pagination'
 
@@ -266,6 +268,7 @@ export function DestinationsTab({
   const vi = lang === 'vi'
   const [editing, setEditing] = useState<(Partial<DestinationRegion> & { nameEn: string; published?: boolean; sortOrder?: number }) | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState<(DestinationRegion & { published?: boolean; sortOrder?: number }) | null>(null)
   const pg = usePagination(items, 6)
 
   const handleSave = async (e: FormEvent) => {
@@ -321,53 +324,81 @@ export function DestinationsTab({
       </div>
 
       {editing && (
-        <form onSubmit={handleSave} className="grid gap-4 rounded-2xl border border-teal/40 bg-white p-5 shadow-sm sm:grid-cols-2">
-          <label className="text-sm font-semibold text-ink">
-            {vi ? 'Tên tiếng Anh *' : 'English name *'}
-            <input required className={fieldCls} value={editing.nameEn} onChange={e => setEditing({ ...editing, nameEn: e.target.value })} />
-          </label>
-          <label className="text-sm font-semibold text-ink">
-            {vi ? 'Tên tiếng Việt' : 'Vietnamese name'}
-            <input className={fieldCls} value={editing.nameVi || ''} onChange={e => setEditing({ ...editing, nameVi: e.target.value })} />
-          </label>
-          <label className="text-sm font-semibold text-ink">
-            {vi ? 'Mô tả ngắn (EN)' : 'Short subtitle (EN)'}
-            <input className={fieldCls} value={editing.subtitleEn || ''} onChange={e => setEditing({ ...editing, subtitleEn: e.target.value })} />
-          </label>
-          <label className="text-sm font-semibold text-ink">
-            {vi ? 'Mô tả ngắn (VI)' : 'Short subtitle (VI)'}
-            <input className={fieldCls} value={editing.subtitleVi || ''} onChange={e => setEditing({ ...editing, subtitleVi: e.target.value })} />
-          </label>
-          <label className="text-sm font-semibold text-ink sm:col-span-2">
-            {vi ? 'Tóm tắt (EN)' : 'Summary (EN)'}
-            <textarea rows={2} className={fieldCls} value={editing.descriptionEn || ''} onChange={e => setEditing({ ...editing, descriptionEn: e.target.value })} />
-          </label>
-          <label className="text-sm font-semibold text-ink sm:col-span-2">
-            {vi ? 'Tóm tắt (VI)' : 'Summary (VI)'}
-            <textarea rows={2} className={fieldCls} value={editing.descriptionVi || ''} onChange={e => setEditing({ ...editing, descriptionVi: e.target.value })} />
-          </label>
-          <label className="text-sm font-semibold text-ink">
-            {vi ? 'Ảnh đại diện' : 'Cover image URL'}
-            <div className="mt-1.5 flex gap-2">
-              <input className={`${fieldCls} mt-0 flex-1`} value={editing.image || ''} onChange={e => setEditing({ ...editing, image: e.target.value })} />
-              <button type="button" onClick={() => setPickerOpen(true)} className={`${btnSecondary} shrink-0`}>
-                {vi ? 'Chọn ảnh' : 'Pick'}
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-md"
+          onClick={() => setEditing(null)}
+        >
+          <form
+            onSubmit={handleSave}
+            onClick={e => e.stopPropagation()}
+            className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-sand bg-ivory shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-sand bg-white px-6 py-4">
+              <h2 className="font-serif text-xl font-bold text-ink">
+                {items.some(d => d.id === editing.id)
+                  ? vi ? 'Chỉnh sửa điểm đến' : 'Edit destination'
+                  : vi ? 'Thêm điểm đến mới' : 'Add new destination'}
+              </h2>
+              <button
+                type="button"
+                aria-label={vi ? 'Đóng' : 'Close'}
+                onClick={() => setEditing(null)}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-sand bg-ivory text-lg hover:border-teal"
+              >
+                ×
               </button>
             </div>
-          </label>
-          <label className="text-sm font-semibold text-ink">
-            {vi ? 'Đường dẫn tour liên kết (slug)' : 'Related tour slug'}
-            <input className={fieldCls} value={editing.relatedTourSlug || ''} onChange={e => setEditing({ ...editing, relatedTourSlug: e.target.value })} />
-          </label>
-          <label className="flex items-center gap-2 text-sm font-semibold text-ink sm:col-span-2">
-            <input type="checkbox" checked={editing.published !== false} onChange={e => setEditing({ ...editing, published: e.target.checked })} />
-            {vi ? 'Hiển thị trên website' : 'Published on storefront'}
-          </label>
-          <div className="flex gap-2.5 sm:col-span-2">
-            <button type="submit" className={btnPrimary}>{vi ? 'Lưu điểm đến' : 'Save destination'}</button>
-            <button type="button" onClick={() => setEditing(null)} className={btnSecondary}>{vi ? 'Hủy' : 'Cancel'}</button>
-          </div>
-        </form>
+            <div className="grid flex-1 gap-4 overflow-y-auto px-6 py-5 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Tên tiếng Anh *' : 'English name *'}
+                <input required className={fieldCls} value={editing.nameEn} onChange={e => setEditing({ ...editing, nameEn: e.target.value })} />
+              </label>
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Tên tiếng Việt' : 'Vietnamese name'}
+                <input className={fieldCls} value={editing.nameVi || ''} onChange={e => setEditing({ ...editing, nameVi: e.target.value })} />
+              </label>
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Mô tả ngắn (EN)' : 'Short subtitle (EN)'}
+                <AutoTextarea minRows={2} className={fieldCls} value={editing.subtitleEn || ''} onChange={e => setEditing({ ...editing, subtitleEn: e.target.value })} />
+              </label>
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Mô tả ngắn (VI)' : 'Short subtitle (VI)'}
+                <AutoTextarea minRows={2} className={fieldCls} value={editing.subtitleVi || ''} onChange={e => setEditing({ ...editing, subtitleVi: e.target.value })} />
+              </label>
+              <label className="text-sm font-semibold text-ink sm:col-span-2">
+                {vi ? 'Tóm tắt (EN)' : 'Summary (EN)'}
+                <AutoTextarea minRows={3} className={fieldCls} value={editing.descriptionEn || ''} onChange={e => setEditing({ ...editing, descriptionEn: e.target.value })} />
+              </label>
+              <label className="text-sm font-semibold text-ink sm:col-span-2">
+                {vi ? 'Tóm tắt (VI)' : 'Summary (VI)'}
+                <AutoTextarea minRows={3} className={fieldCls} value={editing.descriptionVi || ''} onChange={e => setEditing({ ...editing, descriptionVi: e.target.value })} />
+              </label>
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Ảnh đại diện' : 'Cover image URL'}
+                <div className="mt-1.5 flex gap-2">
+                  <input className={`${fieldCls} mt-0 flex-1`} value={editing.image || ''} onChange={e => setEditing({ ...editing, image: e.target.value })} />
+                  <button type="button" onClick={() => setPickerOpen(true)} className={`${btnSecondary} shrink-0`}>
+                    {vi ? 'Chọn ảnh' : 'Pick'}
+                  </button>
+                </div>
+              </label>
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Đường dẫn tour liên kết (slug)' : 'Related tour slug'}
+                <input className={fieldCls} value={editing.relatedTourSlug || ''} onChange={e => setEditing({ ...editing, relatedTourSlug: e.target.value })} />
+              </label>
+              <label className="flex items-center gap-2 text-sm font-semibold text-ink sm:col-span-2">
+                <input type="checkbox" checked={editing.published !== false} onChange={e => setEditing({ ...editing, published: e.target.checked })} />
+                {vi ? 'Hiển thị trên website' : 'Published on storefront'}
+              </label>
+            </div>
+            <div className="flex justify-end gap-2.5 border-t border-sand bg-white px-6 py-4">
+              <button type="button" onClick={() => setEditing(null)} className={btnSecondary}>{vi ? 'Hủy' : 'Cancel'}</button>
+              <button type="submit" className={btnPrimary}>{vi ? 'Lưu điểm đến' : 'Save destination'}</button>
+            </div>
+          </form>
+        </div>
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -381,7 +412,7 @@ export function DestinationsTab({
                 </span>
               </div>
               <p className="mt-1.5 font-serif text-lg font-bold text-ink">{vi ? (dest.nameVi || dest.nameEn) : dest.nameEn}</p>
-              <p className="truncate text-sm text-ink/70">{vi ? dest.nameEn : (dest.nameVi || dest.nameEn)}</p>
+              <p className="line-clamp-2 text-sm text-ink/70">{vi ? (dest.subtitleVi || dest.subtitleEn) : (dest.subtitleEn || dest.subtitleVi)}</p>
               <div className="mt-3 flex gap-2">
                 <button
                   type="button"
@@ -392,13 +423,7 @@ export function DestinationsTab({
                 </button>
                 <button
                   type="button"
-                  onClick={async () => {
-                    if (!window.confirm(vi ? `Xóa điểm đến "${dest.nameVi || dest.nameEn}"?` : `Delete "${dest.nameEn}"?`)) return
-                    const res = await deleteAdminDestination(dest.id)
-                    if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`)
-                    flash(vi ? 'Đã xóa điểm đến.' : 'Destination deleted.')
-                    onReload()
-                  }}
+                  onClick={() => setConfirmDelete(dest)}
                   className="rounded-full border border-red-200 px-3.5 py-1 text-xs font-bold text-red-700 transition hover:bg-red-50"
                 >
                   {vi ? 'Xóa' : 'Delete'}
@@ -415,6 +440,31 @@ export function DestinationsTab({
       </div>
 
       <Pagination page={pg.page} totalPages={pg.totalPages} total={pg.total} pageSize={pg.pageSize} onChange={pg.setPage} />
+
+      <ConfirmModal
+        open={!!confirmDelete}
+        title={vi ? 'Xóa điểm đến' : 'Delete destination'}
+        message={
+          confirmDelete
+            ? vi
+              ? `Bạn có chắc chắn muốn xóa điểm đến "${confirmDelete.nameVi || confirmDelete.nameEn}"?`
+              : `Delete destination "${confirmDelete.nameEn}"?`
+            : ''
+        }
+        confirmLabel={vi ? 'Xóa' : 'Delete'}
+        cancelLabel={vi ? 'Hủy' : 'Cancel'}
+        variant="danger"
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={async () => {
+          if (!confirmDelete) return
+          const target = confirmDelete
+          setConfirmDelete(null)
+          const res = await deleteAdminDestination(target.id)
+          if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`)
+          flash(vi ? 'Đã xóa điểm đến.' : 'Destination deleted.')
+          onReload()
+        }}
+      />
 
       {pickerOpen && editing && (
         <MediaPickerModal
@@ -440,6 +490,7 @@ export function BlogsTab({
   const vi = lang === 'vi'
   const [editing, setEditing] = useState<(Partial<BlogPost> & { titleEn: string }) | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState<BlogPost | null>(null)
   const pg = usePagination(items, 8)
 
   const handleSave = async (e: FormEvent) => {
@@ -490,53 +541,81 @@ export function BlogsTab({
       </div>
 
       {editing && (
-        <form onSubmit={handleSave} className="grid gap-4 rounded-2xl border border-teal/40 bg-white p-5 shadow-sm sm:grid-cols-2">
-          <label className="text-sm font-semibold text-ink">
-            {vi ? 'Tiêu đề (EN) *' : 'Title (EN) *'}
-            <input required className={fieldCls} value={editing.titleEn} onChange={e => setEditing({ ...editing, titleEn: e.target.value })} />
-          </label>
-          <label className="text-sm font-semibold text-ink">
-            {vi ? 'Tiêu đề (VI)' : 'Title (VI)'}
-            <input className={fieldCls} value={editing.titleVi || ''} onChange={e => setEditing({ ...editing, titleVi: e.target.value })} />
-          </label>
-          <label className="text-sm font-semibold text-ink">
-            {vi ? 'Đường dẫn (để trống tự tạo)' : 'Slug (auto if blank)'}
-            <input className={fieldCls} value={editing.slug || ''} onChange={e => setEditing({ ...editing, slug: e.target.value })} />
-          </label>
-          <label className="text-sm font-semibold text-ink">
-            {vi ? 'Ảnh bìa bài viết' : 'Cover image URL'}
-            <div className="mt-1.5 flex gap-2">
-              <input className={`${fieldCls} mt-0 flex-1`} value={editing.coverImage || ''} onChange={e => setEditing({ ...editing, coverImage: e.target.value })} />
-              <button type="button" onClick={() => setPickerOpen(true)} className={`${btnSecondary} shrink-0`}>
-                {vi ? 'Chọn ảnh' : 'Pick'}
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-md"
+          onClick={() => setEditing(null)}
+        >
+          <form
+            onSubmit={handleSave}
+            onClick={e => e.stopPropagation()}
+            className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-sand bg-ivory shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-sand bg-white px-6 py-4">
+              <h2 className="font-serif text-xl font-bold text-ink">
+                {items.some(p => p.id === editing.id)
+                  ? vi ? 'Chỉnh sửa bài viết' : 'Edit article'
+                  : vi ? 'Viết bài mới' : 'New article'}
+              </h2>
+              <button
+                type="button"
+                aria-label={vi ? 'Đóng' : 'Close'}
+                onClick={() => setEditing(null)}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-sand bg-ivory text-lg hover:border-teal"
+              >
+                ×
               </button>
             </div>
-          </label>
-          <label className="text-sm font-semibold text-ink sm:col-span-2">
-            {vi ? 'Tóm tắt (EN)' : 'Excerpt (EN)'}
-            <textarea rows={2} className={fieldCls} value={editing.excerptEn || ''} onChange={e => setEditing({ ...editing, excerptEn: e.target.value })} />
-          </label>
-          <label className="text-sm font-semibold text-ink sm:col-span-2">
-            {vi ? 'Tóm tắt (VI)' : 'Excerpt (VI)'}
-            <textarea rows={2} className={fieldCls} value={editing.excerptVi || ''} onChange={e => setEditing({ ...editing, excerptVi: e.target.value })} />
-          </label>
-          <label className="text-sm font-semibold text-ink sm:col-span-2">
-            {vi ? 'Nội dung (EN)' : 'Content (EN)'}
-            <textarea rows={5} className={fieldCls} value={editing.contentEn || ''} onChange={e => setEditing({ ...editing, contentEn: e.target.value })} />
-          </label>
-          <label className="text-sm font-semibold text-ink sm:col-span-2">
-            {vi ? 'Nội dung (VI)' : 'Content (VI)'}
-            <textarea rows={5} className={fieldCls} value={editing.contentVi || ''} onChange={e => setEditing({ ...editing, contentVi: e.target.value })} />
-          </label>
-          <label className="flex items-center gap-2 text-sm font-semibold text-ink sm:col-span-2">
-            <input type="checkbox" checked={editing.published !== false} onChange={e => setEditing({ ...editing, published: e.target.checked })} />
-            {vi ? 'Xuất bản công khai' : 'Publish publicly'}
-          </label>
-          <div className="flex gap-2.5 sm:col-span-2">
-            <button type="submit" className={btnPrimary}>{vi ? 'Lưu bài viết' : 'Save article'}</button>
-            <button type="button" onClick={() => setEditing(null)} className={btnSecondary}>{vi ? 'Hủy' : 'Cancel'}</button>
-          </div>
-        </form>
+            <div className="grid flex-1 gap-4 overflow-y-auto px-6 py-5 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Tiêu đề (EN) *' : 'Title (EN) *'}
+                <input required className={fieldCls} value={editing.titleEn} onChange={e => setEditing({ ...editing, titleEn: e.target.value })} />
+              </label>
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Tiêu đề (VI)' : 'Title (VI)'}
+                <input className={fieldCls} value={editing.titleVi || ''} onChange={e => setEditing({ ...editing, titleVi: e.target.value })} />
+              </label>
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Đường dẫn (để trống tự tạo)' : 'Slug (auto if blank)'}
+                <input className={fieldCls} value={editing.slug || ''} onChange={e => setEditing({ ...editing, slug: e.target.value })} />
+              </label>
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Ảnh bìa bài viết' : 'Cover image URL'}
+                <div className="mt-1.5 flex gap-2">
+                  <input className={`${fieldCls} mt-0 flex-1`} value={editing.coverImage || ''} onChange={e => setEditing({ ...editing, coverImage: e.target.value })} />
+                  <button type="button" onClick={() => setPickerOpen(true)} className={`${btnSecondary} shrink-0`}>
+                    {vi ? 'Chọn ảnh' : 'Pick'}
+                  </button>
+                </div>
+              </label>
+              <label className="text-sm font-semibold text-ink sm:col-span-2">
+                {vi ? 'Tóm tắt (EN)' : 'Excerpt (EN)'}
+                <AutoTextarea minRows={2} className={fieldCls} value={editing.excerptEn || ''} onChange={e => setEditing({ ...editing, excerptEn: e.target.value })} />
+              </label>
+              <label className="text-sm font-semibold text-ink sm:col-span-2">
+                {vi ? 'Tóm tắt (VI)' : 'Excerpt (VI)'}
+                <AutoTextarea minRows={2} className={fieldCls} value={editing.excerptVi || ''} onChange={e => setEditing({ ...editing, excerptVi: e.target.value })} />
+              </label>
+              <label className="text-sm font-semibold text-ink sm:col-span-2">
+                {vi ? 'Nội dung (EN)' : 'Content (EN)'}
+                <AutoTextarea minRows={5} className={fieldCls} value={editing.contentEn || ''} onChange={e => setEditing({ ...editing, contentEn: e.target.value })} />
+              </label>
+              <label className="text-sm font-semibold text-ink sm:col-span-2">
+                {vi ? 'Nội dung (VI)' : 'Content (VI)'}
+                <AutoTextarea minRows={5} className={fieldCls} value={editing.contentVi || ''} onChange={e => setEditing({ ...editing, contentVi: e.target.value })} />
+              </label>
+              <label className="flex items-center gap-2 text-sm font-semibold text-ink sm:col-span-2">
+                <input type="checkbox" checked={editing.published !== false} onChange={e => setEditing({ ...editing, published: e.target.checked })} />
+                {vi ? 'Xuất bản công khai' : 'Publish publicly'}
+              </label>
+            </div>
+            <div className="flex justify-end gap-2.5 border-t border-sand bg-white px-6 py-4">
+              <button type="button" onClick={() => setEditing(null)} className={btnSecondary}>{vi ? 'Hủy' : 'Cancel'}</button>
+              <button type="submit" className={btnPrimary}>{vi ? 'Lưu bài viết' : 'Save article'}</button>
+            </div>
+          </form>
+        </div>
       )}
 
       <div className="overflow-x-auto rounded-2xl border border-sand bg-white shadow-sm">
@@ -544,7 +623,7 @@ export function BlogsTab({
           <thead className="border-b border-sand bg-ivory/90 text-ink/80">
             <tr>
               <th className="px-4 py-3.5 font-semibold">{vi ? 'Tiêu đề' : 'Title'}</th>
-              <th className="px-4 py-3.5 font-semibold">{vi ? 'Đường dẫn' : 'Slug'}</th>
+              <th className="px-4 py-3.5 font-semibold">{vi ? 'Liên kết' : 'Link'}</th>
               <th className="px-4 py-3.5 font-semibold">{vi ? 'Trạng thái' : 'Status'}</th>
               <th className="px-4 py-3.5 text-right font-semibold">{vi ? 'Thao tác' : 'Actions'}</th>
             </tr>
@@ -553,7 +632,17 @@ export function BlogsTab({
             {pg.pageItems.map(post => (
               <tr key={post.id} className="hover:bg-ivory/40">
                 <td className="px-4 py-3.5 font-semibold text-ink">{vi ? (post.titleVi || post.titleEn) : post.titleEn}</td>
-                <td className="px-4 py-3.5 text-ink/70">/blog/{post.slug}</td>
+                <td className="px-4 py-3.5">
+                  <a
+                    href={`/blog/${post.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={`/blog/${post.slug}`}
+                    className="inline-flex items-center gap-1 font-semibold text-teal-dark hover:underline"
+                  >
+                    {vi ? 'Xem bài viết' : 'View article'} ↗
+                  </a>
+                </td>
                 <td className="px-4 py-3.5">
                   <span className={`rounded-full px-3 py-1 text-xs font-bold ${post.published ? 'bg-teal/15 text-teal-dark' : 'bg-sand text-ink/75'}`}>
                     {post.published ? (vi ? 'Đã xuất bản' : 'Published') : (vi ? 'Bản nháp' : 'Draft')}
@@ -569,13 +658,7 @@ export function BlogsTab({
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
-                      if (!window.confirm(vi ? 'Xóa bài viết này?' : 'Delete this article?')) return
-                      const res = await deleteAdminBlog(post.id)
-                      if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`)
-                      flash(vi ? 'Đã xóa bài viết.' : 'Article deleted.')
-                      onReload()
-                    }}
+                    onClick={() => setConfirmDelete(post)}
                     className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
                   >
                     {vi ? 'Xóa' : 'Delete'}
@@ -593,6 +676,30 @@ export function BlogsTab({
           </tbody>
         </table>
       </div>
+      <ConfirmModal
+        open={!!confirmDelete}
+        title={vi ? 'Xóa bài viết' : 'Delete article'}
+        message={
+          confirmDelete
+            ? vi
+              ? `Bạn có chắc chắn muốn xóa bài viết "${confirmDelete.titleVi || confirmDelete.titleEn}"?`
+              : `Delete article "${confirmDelete.titleEn}"?`
+            : ''
+        }
+        confirmLabel={vi ? 'Xóa' : 'Delete'}
+        cancelLabel={vi ? 'Hủy' : 'Cancel'}
+        variant="danger"
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={async () => {
+          if (!confirmDelete) return
+          const target = confirmDelete
+          setConfirmDelete(null)
+          const res = await deleteAdminBlog(target.id)
+          if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`)
+          flash(vi ? 'Đã xóa bài viết.' : 'Article deleted.')
+          onReload()
+        }}
+      />
 
       <Pagination page={pg.page} totalPages={pg.totalPages} total={pg.total} pageSize={pg.pageSize} onChange={pg.setPage} />
 
@@ -619,6 +726,7 @@ export function PressTab({
   const { lang } = useI18n()
   const vi = lang === 'vi'
   const [editing, setEditing] = useState<(Partial<PressMediaItem> & { outlet: string }) | null>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const pg = usePagination(items, 8)
 
   const handleSave = async (e: FormEvent) => {
@@ -654,32 +762,60 @@ export function PressTab({
       </div>
 
       {editing && (
-        <form onSubmit={handleSave} className="grid gap-4 rounded-2xl border border-teal/40 bg-white p-5 shadow-sm sm:grid-cols-2">
-          <label className="text-sm font-semibold text-ink">
-            {vi ? 'Đơn vị / Kênh *' : 'Outlet / Publication *'}
-            <input required className={fieldCls} value={editing.outlet} onChange={e => setEditing({ ...editing, outlet: e.target.value })} />
-          </label>
-          <label className="text-sm font-semibold text-ink">
-            {vi ? 'Liên kết bài viết' : 'Article URL'}
-            <input className={fieldCls} value={editing.url || ''} onChange={e => setEditing({ ...editing, url: e.target.value })} />
-          </label>
-          <label className="text-sm font-semibold text-ink">
-            {vi ? 'Tiêu đề (EN)' : 'Title (EN)'}
-            <input className={fieldCls} value={editing.titleEn || ''} onChange={e => setEditing({ ...editing, titleEn: e.target.value })} />
-          </label>
-          <label className="text-sm font-semibold text-ink">
-            {vi ? 'Tiêu đề (VI)' : 'Title (VI)'}
-            <input className={fieldCls} value={editing.titleVi || ''} onChange={e => setEditing({ ...editing, titleVi: e.target.value })} />
-          </label>
-          <label className="flex items-center gap-2 text-sm font-semibold text-ink sm:col-span-2">
-            <input type="checkbox" checked={editing.published !== false} onChange={e => setEditing({ ...editing, published: e.target.checked })} />
-            {vi ? 'Hiển thị công khai' : 'Published publicly'}
-          </label>
-          <div className="flex gap-2.5 sm:col-span-2">
-            <button type="submit" className={btnPrimary}>{vi ? 'Lưu mục' : 'Save item'}</button>
-            <button type="button" onClick={() => setEditing(null)} className={btnSecondary}>{vi ? 'Hủy' : 'Cancel'}</button>
-          </div>
-        </form>
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-md"
+          onClick={() => setEditing(null)}
+        >
+          <form
+            onSubmit={handleSave}
+            onClick={e => e.stopPropagation()}
+            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-sand bg-ivory shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-sand bg-white px-6 py-4">
+              <h2 className="font-serif text-xl font-bold text-ink">
+                {editing.id
+                  ? vi ? 'Chỉnh sửa mục báo chí' : 'Edit press item'
+                  : vi ? 'Thêm mục báo chí' : 'Add press item'}
+              </h2>
+              <button
+                type="button"
+                aria-label={vi ? 'Đóng' : 'Close'}
+                onClick={() => setEditing(null)}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-sand bg-ivory text-lg hover:border-teal"
+              >
+                ×
+              </button>
+            </div>
+            <div className="grid flex-1 gap-4 overflow-y-auto px-6 py-5 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Đơn vị / Kênh *' : 'Outlet / Publication *'}
+                <input required className={fieldCls} value={editing.outlet} onChange={e => setEditing({ ...editing, outlet: e.target.value })} />
+              </label>
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Liên kết bài viết' : 'Article URL'}
+                <input className={fieldCls} value={editing.url || ''} onChange={e => setEditing({ ...editing, url: e.target.value })} />
+              </label>
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Tiêu đề (EN)' : 'Title (EN)'}
+                <AutoTextarea minRows={2} className={fieldCls} value={editing.titleEn || ''} onChange={e => setEditing({ ...editing, titleEn: e.target.value })} />
+              </label>
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Tiêu đề (VI)' : 'Title (VI)'}
+                <AutoTextarea minRows={2} className={fieldCls} value={editing.titleVi || ''} onChange={e => setEditing({ ...editing, titleVi: e.target.value })} />
+              </label>
+              <label className="flex items-center gap-2 text-sm font-semibold text-ink sm:col-span-2">
+                <input type="checkbox" checked={editing.published !== false} onChange={e => setEditing({ ...editing, published: e.target.checked })} />
+                {vi ? 'Hiển thị công khai' : 'Published publicly'}
+              </label>
+            </div>
+            <div className="flex justify-end gap-2.5 border-t border-sand bg-white px-6 py-4">
+              <button type="button" onClick={() => setEditing(null)} className={btnSecondary}>{vi ? 'Hủy' : 'Cancel'}</button>
+              <button type="submit" className={btnPrimary}>{vi ? 'Lưu mục' : 'Save item'}</button>
+            </div>
+          </form>
+        </div>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -698,13 +834,7 @@ export function PressTab({
               </button>
               <button
                 type="button"
-                onClick={async () => {
-                  if (!window.confirm(vi ? 'Xóa mục này?' : 'Delete this item?')) return
-                  const res = await deleteAdminPressMedia(it.id)
-                  if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`)
-                  flash(vi ? 'Đã xóa mục báo chí.' : 'Deleted.')
-                  onReload()
-                }}
+                onClick={() => setConfirmDeleteId(it.id)}
                 className="rounded-full border border-red-200 px-3.5 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
               >
                 {vi ? 'Xóa' : 'Delete'}
@@ -720,6 +850,22 @@ export function PressTab({
       </div>
 
       <Pagination page={pg.page} totalPages={pg.totalPages} total={pg.total} pageSize={pg.pageSize} onChange={pg.setPage} />
+
+      <ConfirmModal
+        open={Boolean(confirmDeleteId)}
+        title={vi ? 'Xác nhận xóa mục báo chí' : 'Confirm delete'}
+        message={vi ? 'Bạn có chắc chắn muốn xóa mục báo chí này? Thao tác không thể hoàn tác.' : 'Delete this press item? This action cannot be undone.'}
+        onCancel={() => setConfirmDeleteId(null)}
+        onConfirm={async () => {
+          const id = confirmDeleteId
+          setConfirmDeleteId(null)
+          if (!id) return
+          const res = await deleteAdminPressMedia(id)
+          if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`)
+          flash(vi ? 'Đã xóa mục báo chí.' : 'Deleted.')
+          onReload()
+        }}
+      />
     </div>
   )
 }
@@ -741,6 +887,8 @@ export function MediaLibraryTab({
   const [altEn, setAltEn] = useState('')
   const [showPicker, setShowPicker] = useState(false)
   const [imageKitMissing, setImageKitMissing] = useState(false)
+  const [lastUploaded, setLastUploaded] = useState<{ url: string; name: string; sizeBytes?: number } | null>(null)
+  const [confirmDeleteMediaId, setConfirmDeleteMediaId] = useState<string | null>(null)
   const [sourceTab, setSourceTab] = useState<'uploaded' | 'builtin'>(items.length > 0 ? 'uploaded' : 'builtin')
 
   const pgUploaded = usePagination(items, 18)
@@ -752,7 +900,7 @@ export function MediaLibraryTab({
     setUploading(true)
     const res = await uploadAdminMedia(file, { altVi, altEn, category: 'general' })
     setUploading(false)
-    if (!res.ok) {
+    if (!res.ok || !res.data?.url) {
       if (/imagekit is not configured|imagekit_private_key/i.test(res.error || '')) {
         setImageKitMissing(true)
         return flash(
@@ -763,6 +911,11 @@ export function MediaLibraryTab({
       }
       return flash(vi ? `Tải ảnh thất bại: ${res.error}` : `Upload failed: ${res.error}`)
     }
+    setLastUploaded({
+      url: res.data.url,
+      name: altVi.trim() || altEn.trim() || file.name,
+      sizeBytes: res.data.sizeBytes || file.size,
+    })
     setAltVi('')
     setAltEn('')
     setSourceTab('uploaded')
@@ -837,7 +990,7 @@ export function MediaLibraryTab({
                   : 'Upload from device'}
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/avif"
+                accept="image/jpeg,image/png,image/webp,image/avif,.jfif"
                 className="hidden"
                 disabled={uploading}
                 onChange={e => {
@@ -953,6 +1106,49 @@ export function MediaLibraryTab({
             </div>
           </div>
         )}
+        {lastUploaded && (
+          <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-teal/40 bg-teal/5 p-3.5">
+            <img
+              src={lastUploaded.url}
+              alt={lastUploaded.name}
+              className="h-24 w-32 shrink-0 rounded-lg border border-sand bg-white object-cover shadow-sm"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold uppercase tracking-wide text-teal-dark">
+                {vi ? 'Tải lên thành công — Xem trước ảnh vừa tải' : 'Upload complete — Preview'}
+              </p>
+              <p className="mt-0.5 truncate text-sm font-semibold text-ink">{lastUploaded.name}</p>
+              <p className="truncate text-xs text-ink/65">{lastUploaded.url}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(lastUploaded.url)
+                    flash(vi ? 'Đã sao chép đường dẫn ảnh.' : 'Image URL copied.')
+                  }}
+                  className="rounded-full border border-teal bg-white px-3 py-1 text-xs font-bold text-teal-dark hover:bg-teal hover:text-white"
+                >
+                  {vi ? 'Sao chép link ảnh' : 'Copy image URL'}
+                </button>
+                <a
+                  href={lastUploaded.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-sand bg-white px-3 py-1 text-xs font-semibold text-ink hover:border-teal"
+                >
+                  {vi ? 'Mở ảnh gốc' : 'Open full image'}
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setLastUploaded(null)}
+                  className="rounded-full px-2.5 py-1 text-xs font-semibold text-ink/60 hover:text-ink"
+                >
+                  {vi ? 'Ẩn' : 'Hide'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {sourceTab === 'uploaded' && (
@@ -1000,13 +1196,7 @@ export function MediaLibraryTab({
                         </button>
                         <button
                           type="button"
-                          onClick={async () => {
-                            if (!window.confirm(vi ? 'Xóa ảnh này khỏi thư viện?' : 'Delete this image?')) return
-                            const res = await deleteAdminMedia(asset.id)
-                            if (!res.ok) return flash(vi ? `Không thể xóa: ${res.error}` : `Delete failed: ${res.error}`)
-                            flash(vi ? 'Đã xóa ảnh.' : 'Image deleted.')
-                            onReload()
-                          }}
+                          onClick={() => setConfirmDeleteMediaId(asset.id)}
                           className="rounded-full border border-red-200 px-2 py-0.5 text-[11px] font-bold text-red-700 hover:bg-red-50"
                         >
                           {vi ? 'Xóa' : 'Del'}
@@ -1085,6 +1275,22 @@ export function MediaLibraryTab({
           onClose={() => setShowPicker(false)}
         />
       )}
+
+      <ConfirmModal
+        open={Boolean(confirmDeleteMediaId)}
+        title={vi ? 'Xác nhận xóa ảnh' : 'Confirm delete image'}
+        message={vi ? 'Bạn có chắc chắn muốn xóa ảnh này khỏi thư viện?' : 'Delete this image from the library?'}
+        onCancel={() => setConfirmDeleteMediaId(null)}
+        onConfirm={async () => {
+          const id = confirmDeleteMediaId
+          setConfirmDeleteMediaId(null)
+          if (!id) return
+          const res = await deleteAdminMedia(id)
+          if (!res.ok) return flash(vi ? `Không thể xóa: ${res.error}` : `Delete failed: ${res.error}`)
+          flash(vi ? 'Đã xóa ảnh.' : 'Image deleted.')
+          onReload()
+        }}
+      />
     </div>
   )
 }
@@ -1539,6 +1745,7 @@ export function CustomerDetailPanel({
   const [channel, setChannel] = useState<CustomerInteraction['channel']>('whatsapp')
   const [summary, setSummary] = useState('')
   const [dupId, setDupId] = useState('')
+  const [confirmMerge, setConfirmMerge] = useState(false)
 
   if (!loaded) {
     setLoaded(true)
@@ -1556,7 +1763,7 @@ export function CustomerDetailPanel({
         <div className="flex items-start justify-between border-b border-sand pb-4">
           <div>
             <h3 className="font-serif text-2xl font-bold text-teal-dark">{customer.name}</h3>
-            <p className="mt-0.5 text-sm text-ink/75">{customer.phone} | {customer.email || '-'}</p>
+            <p className="mt-0.5 text-sm text-ink/75">{customer.phone}{customer.email ? ` • ${customer.email}` : ''}</p>
           </div>
           <button
             type="button"
@@ -1642,21 +1849,9 @@ export function CustomerDetailPanel({
             <button
               type="button"
               disabled={!dupId}
-              onClick={async () => {
-                if (
-                  !dupId ||
-                  !window.confirm(
-                    vi
-                      ? 'Gộp toàn bộ đơn đặt chỗ và ghi chú của hồ sơ đã chọn vào khách này?'
-                      : 'Merge all bookings and notes from the selected profile into this customer?'
-                  )
-                )
-                  return
-                const res = await mergeCustomers(customer.id, dupId)
-                if (!res.ok) return flash(vi ? `Lỗi gộp: ${res.error}` : `Merge failed: ${res.error}`)
-                flash(vi ? 'Đã gộp hồ sơ khách hàng.' : 'Customer profiles merged.')
-                onReload()
-                onClose()
+              onClick={() => {
+                if (!dupId) return
+                setConfirmMerge(true)
               }}
               className={`${btnAmber} shrink-0`}
             >
@@ -1664,6 +1859,28 @@ export function CustomerDetailPanel({
             </button>
           </div>
         </div>
+        <ConfirmModal
+          open={confirmMerge}
+          title={vi ? 'Gộp hồ sơ trùng lặp' : 'Merge duplicate profile'}
+          message={
+            vi
+              ? 'Gộp toàn bộ đơn đặt chỗ và ghi chú của hồ sơ đã chọn vào khách này?'
+              : 'Merge all bookings and notes from the selected profile into this customer?'
+          }
+          confirmLabel={vi ? 'Gộp hồ sơ' : 'Merge'}
+          cancelLabel={vi ? 'Hủy' : 'Cancel'}
+          variant="warning"
+          onCancel={() => setConfirmMerge(false)}
+          onConfirm={async () => {
+            if (!dupId) return
+            setConfirmMerge(false)
+            const res = await mergeCustomers(customer.id, dupId)
+            if (!res.ok) return flash(vi ? `Lỗi gộp: ${res.error}` : `Merge failed: ${res.error}`)
+            flash(vi ? 'Đã gộp hồ sơ khách hàng.' : 'Customer profiles merged.')
+            onReload()
+            onClose()
+          }}
+        />
       </div>
     </div>
   )

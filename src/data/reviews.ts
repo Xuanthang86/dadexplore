@@ -9,6 +9,10 @@ export interface Review {
   text: string
   textVi: string
   sourceLang?: string
+  rating?: number
+  imageUrl?: string
+  isHighlight?: boolean
+  channel?: string
   isSample?: boolean
 }
 

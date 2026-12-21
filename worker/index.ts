@@ -414,15 +414,23 @@ export default {
       const contentType = assetRes.headers.get('content-type') || ''
       if (contentType.includes('text/html') && url.origin) {
         const html = await assetRes.text()
-        const rewritten = html
+        let rewritten = html
           .replaceAll('https://dadexplore.xuanthang.io.vn', url.origin)
           .replaceAll('https://dadexplore.com/', `${url.origin}/`)
-        if (rewritten !== html) {
-          const headers = new Headers(assetRes.headers)
-          headers.delete('content-length')
-          return new Response(rewritten, { status: assetRes.status, headers })
+        const customLogoRow = await queryOptional(
+          () => env.DB.prepare("SELECT value FROM site_settings WHERE key = 'logo_url'").first<{ value: string }>(),
+          null
+        )
+        const customLogo = customLogoRow?.value?.trim()
+        if (customLogo && isSafeImageUrl(customLogo)) {
+          const absLogo = customLogo.startsWith('/') ? `${url.origin}${customLogo}` : customLogo
+          rewritten = rewritten.replaceAll(`${url.origin}/images/dad-logo.png`, absLogo)
         }
-        return new Response(html, { status: assetRes.status, headers: assetRes.headers })
+        const headers = new Headers(assetRes.headers)
+        headers.set('content-type', 'text/html; charset=utf-8')
+        headers.delete('content-length')
+        headers.delete('content-encoding')
+        return new Response(rewritten, { status: assetRes.status, headers })
       }
       return assetRes
     }
@@ -497,7 +505,9 @@ export default {
         ] = await Promise.all([
           env.DB.prepare('SELECT key, value FROM site_settings').all<{ key: string; value: string }>(),
           env.DB.prepare('SELECT id, topic, q_en, q_vi, a_en, a_vi FROM faqs WHERE published = 1 ORDER BY sort_order ASC').all<Record<string, unknown>>(),
-          env.DB.prepare('SELECT id, name, country, category, text_en, text_vi, is_sample FROM reviews WHERE published = 1 ORDER BY created_at DESC').all<Record<string, unknown>>(),
+          env.DB.prepare('SELECT * FROM reviews WHERE published = 1 ORDER BY is_highlight DESC, created_at DESC').all<Record<string, unknown>>().catch(() =>
+            env.DB.prepare('SELECT id, name, country, category, text_en, text_vi, is_sample FROM reviews WHERE published = 1 ORDER BY created_at DESC').all<Record<string, unknown>>()
+          ),
           queryOptional(() => env.DB.prepare('SELECT * FROM tours WHERE active = 1 ORDER BY sort_order ASC, created_at ASC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
           queryOptional(() => env.DB.prepare('SELECT * FROM vehicles WHERE active = 1 ORDER BY sort_order ASC, seats ASC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
           queryOptional(() => env.DB.prepare('SELECT * FROM destinations WHERE published = 1 ORDER BY sort_order ASC').all<Record<string, unknown>>(), { results: [] as Record<string, unknown>[] }),
@@ -562,6 +572,11 @@ export default {
               text: r.text_en,
               textVi: r.text_vi,
               isSample: Boolean(r.is_sample),
+              rating: Number(r.rating) >= 1 && Number(r.rating) <= 5 ? Number(r.rating) : 5,
+              imageUrl: typeof r.image_url === 'string' && r.image_url.trim() ? r.image_url : undefined,
+              isHighlight: Boolean(r.is_highlight),
+              channel: typeof r.channel === 'string' && r.channel.trim() ? r.channel : undefined,
+              sourceLang: typeof r.source_lang === 'string' && r.source_lang.trim() ? r.source_lang : undefined,
             })),
           },
           200,

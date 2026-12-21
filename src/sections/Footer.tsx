@@ -78,9 +78,15 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
               e.preventDefault()
               onNavigate('/', '#top')
             }}
-            className="font-serif text-2xl font-bold text-ivory"
+            className="inline-flex items-center gap-3 font-serif text-2xl font-bold text-ivory"
           >
-            {activeShortName}
+            <img
+              src={settings?.logo_url || '/images/dad-logo.png'}
+              alt={activeShortName}
+              referrerPolicy="no-referrer"
+              className="h-10 w-auto rounded bg-ivory/95 px-1.5 py-0.5 object-contain"
+            />
+            <span>{activeShortName}</span>
           </a>
           <p className="mt-2.5 text-justify text-sm leading-relaxed text-ivory/80">{t('footerSummary')}</p>
           <p className="mt-3 text-xs text-ivory/65">{SITE.location} - {activeEmail}</p>
@@ -106,23 +112,39 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
               WhatsApp
             </a>
           </div>
+          <a
+            href="/track-booking"
+            onClick={e => { e.preventDefault(); onNavigate('/track-booking') }}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-amber/50 bg-amber/10 px-3.5 py-1.5 text-xs font-semibold text-amber transition hover:bg-amber hover:text-ink"
+          >
+            <span>{t('trackBooking')}</span>
+            <span aria-hidden="true">→</span>
+          </a>
         </div>
 
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-2.5 text-sm md:col-span-4">
-          <a className={linkCls('/tours', true)} href="/tours" onClick={e => { e.preventDefault(); onNavigate('/tours') }}>{t('tours')}</a>
-          <a className={linkCls('/privacy')} href="/privacy" onClick={e => { e.preventDefault(); onNavigate('/privacy') }}>{t('privacyPolicy')}</a>
-          <a className={linkCls('/cars')} href="/cars" onClick={e => { e.preventDefault(); onNavigate('/cars') }}>{t('privateCars')}</a>
-          <a className={linkCls('/terms')} href="/terms" onClick={e => { e.preventDefault(); onNavigate('/terms') }}>{t('termsConditions')}</a>
-          <a className={linkCls('/about')} href="/about" onClick={e => { e.preventDefault(); onNavigate('/about') }}>{t('about')}</a>
-          <a className={linkCls('/cancellation')} href="/cancellation" onClick={e => { e.preventDefault(); onNavigate('/cancellation') }}>{t('cancellationPolicy')}</a>
-          <a className={linkCls('/faq')} href="/faq" onClick={e => { e.preventDefault(); onNavigate('/faq') }}>{t('faq')}</a>
-          <a className={linkCls('/payment')} href="/payment" onClick={e => { e.preventDefault(); onNavigate('/payment') }}>{t('paymentPolicy')}</a>
-          <a className={linkCls('/contact')} href="/contact" onClick={e => { e.preventDefault(); onNavigate('/contact') }}>{t('contact')}</a>
-          <a className={linkCls('/refund')} href="/refund" onClick={e => { e.preventDefault(); onNavigate('/refund') }}>{t('refundPolicy')}</a>
-          <a className={linkCls('/booking-policy')} href="/booking-policy" onClick={e => { e.preventDefault(); onNavigate('/booking-policy') }}>{t('bookingPolicy')}</a>
-          <a className={linkCls('/track-booking')} href="/track-booking" onClick={e => { e.preventDefault(); onNavigate('/track-booking') }}>{t('trackBooking')}</a>
-          <a className={linkCls('/blog', true)} href="/blog" onClick={e => { e.preventDefault(); onNavigate('/blog') }}>{t('guide')}</a>
-          <a className="text-ivory/65 transition-colors hover:text-amber" href={lang === 'vi' ? '/dang-nhap' : '/login'} onClick={e => { e.preventDefault(); onNavigate(lang === 'vi' ? '/dang-nhap' : '/login') }}>{t('adminPortal')}</a>
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-6 text-sm md:col-span-4">
+          <div className="flex flex-col gap-2.5">
+            <p className="text-xs font-bold uppercase tracking-wider text-ivory/50">
+              {lang === 'vi' ? 'Khám phá' : 'Explore'}
+            </p>
+            <a className={linkCls('/tours', true)} href="/tours" onClick={e => { e.preventDefault(); onNavigate('/tours') }}>{t('tours')}</a>
+            <a className={linkCls('/cars')} href="/cars" onClick={e => { e.preventDefault(); onNavigate('/cars') }}>{t('privateCars')}</a>
+            <a className={linkCls('/about')} href="/about" onClick={e => { e.preventDefault(); onNavigate('/about') }}>{t('about')}</a>
+            <a className={linkCls('/blog', true)} href="/blog" onClick={e => { e.preventDefault(); onNavigate('/blog') }}>{t('guide')}</a>
+            <a className={linkCls('/faq')} href="/faq" onClick={e => { e.preventDefault(); onNavigate('/faq') }}>{t('faq')}</a>
+            <a className={linkCls('/contact')} href="/contact" onClick={e => { e.preventDefault(); onNavigate('/contact') }}>{t('contact')}</a>
+          </div>
+          <div className="flex flex-col gap-2.5">
+            <p className="text-xs font-bold uppercase tracking-wider text-ivory/50">
+              {lang === 'vi' ? 'Chính sách' : 'Policies'}
+            </p>
+            <a className={linkCls('/booking-policy')} href="/booking-policy" onClick={e => { e.preventDefault(); onNavigate('/booking-policy') }}>{t('bookingPolicy')}</a>
+            <a className={linkCls('/payment')} href="/payment" onClick={e => { e.preventDefault(); onNavigate('/payment') }}>{t('paymentPolicy')}</a>
+            <a className={linkCls('/cancellation')} href="/cancellation" onClick={e => { e.preventDefault(); onNavigate('/cancellation') }}>{t('cancellationPolicy')}</a>
+            <a className={linkCls('/refund')} href="/refund" onClick={e => { e.preventDefault(); onNavigate('/refund') }}>{t('refundPolicy')}</a>
+            <a className={linkCls('/terms')} href="/terms" onClick={e => { e.preventDefault(); onNavigate('/terms') }}>{t('termsConditions')}</a>
+            <a className={linkCls('/privacy')} href="/privacy" onClick={e => { e.preventDefault(); onNavigate('/privacy') }}>{t('privacyPolicy')}</a>
+          </div>
         </nav>
 
         <form onSubmit={sub} className="md:col-span-4">
