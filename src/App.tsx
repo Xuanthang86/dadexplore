@@ -5,6 +5,7 @@ import { ContactPage, PolicyKind, PolicyPage } from './components/LegalPages'
 import { SITE } from './config'
 import { DestinationRegion, destinations as defaultDestinations } from './data/destinations'
 import { faqs as defaultFaqs, FaqItem } from './data/faqs'
+import { defaultGuides } from './data/guides'
 import { Review, reviews as defaultReviews } from './data/reviews'
 import { Category, getLocalizedStops, Tour, tours as defaultTours } from './data/tours'
 import { Vehicle, vehicles as defaultVehicles } from './data/vehicles'
@@ -15,6 +16,7 @@ import { getDefaultSettings } from './lib/localStore'
 import { ServicePrice } from './lib/pricing'
 import { canonicalUrl, cleanUrl, wa } from './lib/share'
 import type { BlogPost, PressMediaItem } from './lib/types'
+import { AboutPage, FaqPage, PrivateCarsPage, ToursCatalogPage } from './pages/HubPages'
 import TourDetailPage from './pages/TourDetailPage'
 import About from './sections/About'
 import Builder, { BookingSelection } from './sections/Builder'
@@ -156,6 +158,11 @@ export default function App() {
     [remoteFaqs]
   )
 
+  const liveBlogs: BlogPost[] = useMemo(
+    () => (remoteBlogs.length > 0 ? remoteBlogs : defaultGuides),
+    [remoteBlogs]
+  )
+
   const activeTour = useMemo(() => {
     if (!path.startsWith('/tours/')) return null
     const slug = path.slice('/tours/'.length)
@@ -233,6 +240,36 @@ export default function App() {
           : activeTour.seo?.title || `${activeTour.name} | DAD Explore`
       description = lang === 'vi' ? activeTour.summaryVi : activeTour.seo?.description || activeTour.summary
       trackEvent('view_tour', { tour_id: activeTour.id, tour_name: activeTour.name })
+    } else if (path === '/tours') {
+      title =
+        lang === 'vi'
+          ? 'Danh mục tour riêng Đà Nẵng, Hội An & Huế | DAD Explore'
+          : 'Private Tours Catalog - Da Nang, Hoi An & Hue | DAD Explore'
+      description =
+        lang === 'vi'
+          ? 'Khám phá tất cả tour riêng bằng xe 4-16 chỗ tại Đà Nẵng, Bà Nà Hills, Hội An và Huế với lịch trình linh hoạt và giá công khai.'
+          : 'Explore all private 4-16 seat tours across Da Nang, Ba Na Hills, Hoi An, and Hue with flexible itineraries and transparent pricing.'
+    } else if (path === '/cars') {
+      title =
+        lang === 'vi'
+          ? 'Xe riêng 4-16 chỗ & Đưa đón sân bay DAD | DAD Explore'
+          : 'Private Cars (4-16 Seats) & DAD Airport Transfer | DAD Explore'
+      description =
+        lang === 'vi'
+          ? 'Đội xe riêng 4, 7, 9, 16 chỗ đời mới phục vụ đón tiễn sân bay Đà Nẵng (DAD) và di chuyển Đà Nẵng – Hội An – Huế.'
+          : 'Clean 4, 7, 9, and 16-seat private cars for Da Nang Airport (DAD) transfers and hotel rides between Da Nang, Hoi An, and Hue.'
+    } else if (path === '/about') {
+      title = lang === 'vi' ? 'Về chúng tôi | DAD Explore' : 'About Us | DAD Explore Travel and Tours'
+      description =
+        lang === 'vi'
+          ? 'Câu chuyện thương hiệu gia đình của Hoàng Ngô và đội ngũ tài xế, hướng dẫn viên địa phương tại Đà Nẵng.'
+          : 'Meet Hoang Ngo and our family-run team of local drivers and English-speaking guides in Da Nang.'
+    } else if (path === '/faq') {
+      title = lang === 'vi' ? 'Câu hỏi thường gặp | DAD Explore' : 'Frequently Asked Questions | DAD Explore'
+      description =
+        lang === 'vi'
+          ? 'Giải đáp chi tiết về đặt tour, xe riêng 4-16 chỗ, đón sân bay DAD, thanh toán và chính sách hủy chuyến.'
+          : 'Answers about booking private tours, 4-16 seat cars, DAD airport pickups, payments, and cancellations.'
     } else if (path === '/contact') {
       title = lang === 'vi' ? 'Liên hệ | DAD Explore' : 'Contact | DAD Explore Travel and Tours'
       description =
@@ -242,18 +279,29 @@ export default function App() {
     } else if (path === '/track-booking') {
       title = lang === 'vi' ? 'Tra cứu đặt chỗ | DAD Explore' : 'Track Booking | DAD Explore'
     } else if (activeBlogSlug !== null) {
-      const post = activeBlogSlug ? remoteBlogs.find(b => b.slug === activeBlogSlug) : null
+      const post = activeBlogSlug ? liveBlogs.find(b => b.slug === activeBlogSlug) : null
       title = post
         ? `${lang === 'vi' ? post.titleVi || post.titleEn : post.titleEn} | DAD Explore`
         : lang === 'vi'
-          ? 'Cẩm nang du lịch | DAD Explore'
-          : 'Travel Guide | DAD Explore'
+          ? 'Cẩm nang du lịch miền Trung | DAD Explore'
+          : 'Central Vietnam Travel Guide | DAD Explore'
+      if (post) {
+        description = lang === 'vi' ? post.excerptVi || post.excerptEn : post.excerptEn
+      }
     } else if (path === '/admin') {
       title = lang === 'vi' ? 'Quản trị CMS & CRM | DAD Explore' : 'Admin CMS & CRM | DAD Explore'
     } else if (POLICY_ROUTES[path]) {
+      const policyTitlesVi: Record<PolicyKind, string> = {
+        privacy: 'Chính sách bảo mật',
+        terms: 'Điều khoản & Điều kiện',
+        cancellation: 'Chính sách hủy chuyến',
+        payment: 'Chính sách thanh toán',
+        refund: 'Chính sách hoàn tiền',
+        booking: 'Chính sách đặt dịch vụ',
+      }
       title =
         lang === 'vi'
-          ? `Chính sách | DAD Explore`
+          ? `${policyTitlesVi[POLICY_ROUTES[path]]} | DAD Explore`
           : `${POLICY_ROUTES[path].toUpperCase()} Policy | DAD Explore Travel and Tours`
     }
 
@@ -275,7 +323,7 @@ export default function App() {
     lang,
     activeTour,
     activeBlogSlug,
-    remoteBlogs,
+    liveBlogs,
     liveSettings.default_seo_title,
     liveSettings.default_seo_title_vi,
     liveSettings.default_seo_description,
@@ -345,7 +393,7 @@ export default function App() {
           '@type': 'BreadcrumbList',
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: lang === 'vi' ? 'Trang chủ' : 'Home', item: `${baseUrl}/` },
-            { '@type': 'ListItem', position: 2, name: lang === 'vi' ? 'Tour' : 'Tours', item: `${baseUrl}/#tours` },
+            { '@type': 'ListItem', position: 2, name: lang === 'vi' ? 'Tour' : 'Tours', item: `${baseUrl}/tours` },
             {
               '@type': 'ListItem',
               position: 3,
@@ -368,7 +416,7 @@ export default function App() {
 
   const pickCategory = (c: 'All' | Category) => {
     setFilter(c)
-    navigate('/', '#tours')
+    navigate('/tours')
   }
 
   const handleCustomizeTour = (tour: Tour) => {
@@ -437,7 +485,7 @@ export default function App() {
         ) : activeBlogSlug !== null ? (
           <Suspense fallback={<RouteFallback />}>
             <BlogPage
-              posts={remoteBlogs}
+              posts={liveBlogs}
               activeSlug={activeBlogSlug || undefined}
               onBack={() => navigate('/')}
               onOpenPost={slug => navigate(`/blog/${slug}`)}
@@ -445,6 +493,41 @@ export default function App() {
               onPlanTrip={() => navigate('/', '#booking')}
             />
           </Suspense>
+        ) : path === '/tours' ? (
+          <ToursCatalogPage
+            key={filter}
+            tours={tours}
+            initialFilter={filter}
+            onBack={() => navigate('/')}
+            onNavigate={navigate}
+            onOpenDetail={slug => navigate(`/tours/${slug}`)}
+            onCustomizeTour={handleCustomizeTour}
+            usdToVnd={usdToVnd}
+            whatsappNumber={whatsappNumber}
+          />
+        ) : path === '/cars' ? (
+          <PrivateCarsPage
+            vehicles={vehicles}
+            onBookCar={handleBookCar}
+            onBack={() => navigate('/')}
+            onNavigate={navigate}
+            usdToVnd={usdToVnd}
+            whatsappNumber={whatsappNumber}
+          />
+        ) : path === '/about' ? (
+          <AboutPage
+            destinations={liveDestinations}
+            onBack={() => navigate('/')}
+            onNavigate={navigate}
+            whatsappNumber={whatsappNumber}
+          />
+        ) : path === '/faq' ? (
+          <FaqPage
+            items={liveFaqs}
+            onBack={() => navigate('/')}
+            onNavigate={navigate}
+            whatsappNumber={whatsappNumber}
+          />
         ) : activeTour ? (
           <TourDetailPage
             key={activeTour.id}
@@ -452,15 +535,21 @@ export default function App() {
             allTours={tours}
             reviews={liveReviews}
             onBack={() => navigate('/')}
+            onOpenTours={() => navigate('/tours')}
             onOpenTour={slug => navigate(`/tours/${slug}`)}
             onBookTour={handleCustomizeTour}
             usdToVnd={usdToVnd}
             whatsappNumber={whatsappNumber}
           />
         ) : policyKind ? (
-          <PolicyPage kind={policyKind} onBack={() => navigate('/')} />
+          <PolicyPage
+            kind={policyKind}
+            onBack={() => navigate('/')}
+            onNavigate={navigate}
+            settings={liveSettings}
+          />
         ) : path === '/contact' ? (
-          <ContactPage onBack={() => navigate('/')} settings={liveSettings} />
+          <ContactPage onBack={() => navigate('/')} onNavigate={navigate} settings={liveSettings} />
         ) : (
           <>
             <Hero />
@@ -507,7 +596,7 @@ export default function App() {
         )}
       </main>
 
-      {!isAdminRoute && <Footer onNavigate={navigate} settings={liveSettings} />}
+      {!isAdminRoute && <Footer route={path} onNavigate={navigate} settings={liveSettings} />}
       {!isAdminRoute && (
         <ConsentBanner
           ga4Id={liveSettings.ga4_id}

@@ -6,11 +6,12 @@ import { useI18n } from '../lib/i18n'
 import { sendLead, wa } from '../lib/share'
 
 interface FooterProps {
+  route?: string
   onNavigate: (path: string, hash?: string) => void
   settings?: Record<string, string>
 }
 
-export default function Footer({ onNavigate, settings }: FooterProps) {
+export default function Footer({ route = '', onNavigate, settings }: FooterProps) {
   const { t, lang } = useI18n()
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState('')
@@ -60,7 +61,10 @@ export default function Footer({ onNavigate, settings }: FooterProps) {
     )
   }
 
-  const a = 'hover:text-amber transition-colors'
+  const linkCls = (target: string, matchPrefix = false) => {
+    const isActive = matchPrefix ? route === target || route.startsWith(`${target}/`) : route === target
+    return isActive ? 'font-semibold text-amber transition-colors' : 'hover:text-amber transition-colors'
+  }
   const waMsg = lang === 'vi' ? 'Xin chào DAD Explore!' : 'Hi DAD Explore!'
   const waLink = wa(waMsg, activeWa)
 
@@ -105,20 +109,20 @@ export default function Footer({ onNavigate, settings }: FooterProps) {
         </div>
 
         <nav aria-label="Footer" className="grid grid-cols-2 gap-2.5 text-sm md:col-span-4">
-          <a className={a} href="/#tours" onClick={e => { e.preventDefault(); onNavigate('/', '#tours') }}>{t('tours')}</a>
-          <a className={a} href="/privacy" onClick={e => { e.preventDefault(); onNavigate('/privacy') }}>{t('privacyPolicy')}</a>
-          <a className={a} href="/#cars" onClick={e => { e.preventDefault(); onNavigate('/', '#cars') }}>{t('privateCars')}</a>
-          <a className={a} href="/terms" onClick={e => { e.preventDefault(); onNavigate('/terms') }}>{t('termsConditions')}</a>
-          <a className={a} href="/#about" onClick={e => { e.preventDefault(); onNavigate('/', '#about') }}>{t('about')}</a>
-          <a className={a} href="/cancellation" onClick={e => { e.preventDefault(); onNavigate('/cancellation') }}>{t('cancellationPolicy')}</a>
-          <a className={a} href="/#faq" onClick={e => { e.preventDefault(); onNavigate('/', '#faq') }}>{t('faq')}</a>
-          <a className={a} href="/payment" onClick={e => { e.preventDefault(); onNavigate('/payment') }}>{t('paymentPolicy')}</a>
-          <a className={a} href="/contact" onClick={e => { e.preventDefault(); onNavigate('/contact') }}>{t('contact')}</a>
-          <a className={a} href="/refund" onClick={e => { e.preventDefault(); onNavigate('/refund') }}>{t('refundPolicy')}</a>
-          <a className={a} href="/booking-policy" onClick={e => { e.preventDefault(); onNavigate('/booking-policy') }}>{t('bookingPolicy')}</a>
-          <a className={a} href="/track-booking" onClick={e => { e.preventDefault(); onNavigate('/track-booking') }}>{t('trackBooking')}</a>
-          <a className={a} href="/blog" onClick={e => { e.preventDefault(); onNavigate('/blog') }}>{t('guide')}</a>
-          <a className="text-ivory/65 hover:text-amber" href="/admin" onClick={e => { e.preventDefault(); onNavigate('/admin') }}>{t('adminPortal')}</a>
+          <a className={linkCls('/tours', true)} href="/tours" onClick={e => { e.preventDefault(); onNavigate('/tours') }}>{t('tours')}</a>
+          <a className={linkCls('/privacy')} href="/privacy" onClick={e => { e.preventDefault(); onNavigate('/privacy') }}>{t('privacyPolicy')}</a>
+          <a className={linkCls('/cars')} href="/cars" onClick={e => { e.preventDefault(); onNavigate('/cars') }}>{t('privateCars')}</a>
+          <a className={linkCls('/terms')} href="/terms" onClick={e => { e.preventDefault(); onNavigate('/terms') }}>{t('termsConditions')}</a>
+          <a className={linkCls('/about')} href="/about" onClick={e => { e.preventDefault(); onNavigate('/about') }}>{t('about')}</a>
+          <a className={linkCls('/cancellation')} href="/cancellation" onClick={e => { e.preventDefault(); onNavigate('/cancellation') }}>{t('cancellationPolicy')}</a>
+          <a className={linkCls('/faq')} href="/faq" onClick={e => { e.preventDefault(); onNavigate('/faq') }}>{t('faq')}</a>
+          <a className={linkCls('/payment')} href="/payment" onClick={e => { e.preventDefault(); onNavigate('/payment') }}>{t('paymentPolicy')}</a>
+          <a className={linkCls('/contact')} href="/contact" onClick={e => { e.preventDefault(); onNavigate('/contact') }}>{t('contact')}</a>
+          <a className={linkCls('/refund')} href="/refund" onClick={e => { e.preventDefault(); onNavigate('/refund') }}>{t('refundPolicy')}</a>
+          <a className={linkCls('/booking-policy')} href="/booking-policy" onClick={e => { e.preventDefault(); onNavigate('/booking-policy') }}>{t('bookingPolicy')}</a>
+          <a className={linkCls('/track-booking')} href="/track-booking" onClick={e => { e.preventDefault(); onNavigate('/track-booking') }}>{t('trackBooking')}</a>
+          <a className={linkCls('/blog', true)} href="/blog" onClick={e => { e.preventDefault(); onNavigate('/blog') }}>{t('guide')}</a>
+          <a className="text-ivory/65 transition-colors hover:text-amber" href="/admin" onClick={e => { e.preventDefault(); onNavigate('/admin') }}>{t('adminPortal')}</a>
         </nav>
 
         <form onSubmit={sub} className="md:col-span-4">

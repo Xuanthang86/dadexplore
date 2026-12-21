@@ -194,6 +194,10 @@ async function buildSitemapXml(siteUrl: string, db: D1Database): Promise<string>
   const base = siteUrl.replace(/\/+$/, '')
   const paths: { path: string; priority: string; freq: string; lastmod?: string }[] = [
     { path: '/', priority: '1.0', freq: 'weekly' },
+    { path: '/tours', priority: '0.9', freq: 'weekly' },
+    { path: '/cars', priority: '0.8', freq: 'weekly' },
+    { path: '/about', priority: '0.7', freq: 'monthly' },
+    { path: '/faq', priority: '0.7', freq: 'monthly' },
     { path: '/destinations', priority: '0.8', freq: 'weekly' },
     { path: '/blog', priority: '0.8', freq: 'weekly' },
     { path: '/track-booking', priority: '0.5', freq: 'monthly' },

@@ -27,6 +27,14 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
     onNavigate('/', hash)
   }
 
+  const goPage = (target: string) => {
+    setOpen(false)
+    onNavigate(target)
+  }
+
+  const isActive = (target: string, matchPrefix = false) =>
+    matchPrefix ? route === target || route.startsWith(`${target}/`) : route === target
+
   return (
     <header className="sticky top-0 z-30 border-b border-sand bg-ivory/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-4">
@@ -47,16 +55,26 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
         <nav className="hidden items-center gap-0.5 lg:flex xl:gap-1" aria-label={lang === 'vi' ? 'Menu chính' : 'Main'}>
           <div className="group relative">
             <a
-              className={link}
-              href="/#tours"
+              className={`${link} ${isActive('/tours', true) ? 'font-semibold text-teal' : ''}`}
+              href="/tours"
               onClick={e => {
                 e.preventDefault()
-                goSection('#tours')
+                goPage('/tours')
               }}
             >
               {t('tours')} ▾
             </a>
             <div className="invisible absolute left-0 top-full w-56 rounded-xl border border-sand bg-white p-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+              <button
+                type="button"
+                onClick={() => {
+                  onPick('All')
+                  setOpen(false)
+                }}
+                className="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-teal-dark hover:bg-sand"
+              >
+                {lang === 'vi' ? 'Tất cả tour' : 'All Tours'}
+              </button>
               {categories.map(c => (
                 <button
                   key={c}
@@ -73,39 +91,51 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
             </div>
           </div>
 
-          <a className={link} href="/#cars" onClick={e => { e.preventDefault(); goSection('#cars') }}>
+          <a
+            className={`${link} ${isActive('/cars') ? 'font-semibold text-teal' : ''}`}
+            href="/cars"
+            onClick={e => { e.preventDefault(); goPage('/cars') }}
+          >
             {t('privateCars')}
           </a>
           <a className={link} href="/#regions" onClick={e => { e.preventDefault(); goSection('#regions') }}>
             {t('destinations')}
           </a>
-          <a className={link} href="/#about" onClick={e => { e.preventDefault(); goSection('#about') }}>
+          <a
+            className={`${link} ${isActive('/about') ? 'font-semibold text-teal' : ''}`}
+            href="/about"
+            onClick={e => { e.preventDefault(); goPage('/about') }}
+          >
             {t('about')}
           </a>
           <a className={link} href="/#gallery" onClick={e => { e.preventDefault(); goSection('#gallery') }}>
             {t('gallery')}
           </a>
-          <a className={link} href="/#faq" onClick={e => { e.preventDefault(); goSection('#faq') }}>
+          <a
+            className={`${link} ${isActive('/faq') ? 'font-semibold text-teal' : ''}`}
+            href="/faq"
+            onClick={e => { e.preventDefault(); goPage('/faq') }}
+          >
             {t('faq')}
           </a>
           <a
-            className={`${link} ${route === '/blog' || route.startsWith('/blog/') ? 'font-semibold text-teal' : ''}`}
+            className={`${link} ${isActive('/blog', true) ? 'font-semibold text-teal' : ''}`}
             href="/blog"
-            onClick={e => { e.preventDefault(); setOpen(false); onNavigate('/blog') }}
+            onClick={e => { e.preventDefault(); goPage('/blog') }}
           >
             {t('guide')}
           </a>
           <a
-            className={`${link} ${route === '/track-booking' ? 'font-semibold text-teal' : ''}`}
+            className={`${link} ${isActive('/track-booking') ? 'font-semibold text-teal' : ''}`}
             href="/track-booking"
-            onClick={e => { e.preventDefault(); setOpen(false); onNavigate('/track-booking') }}
+            onClick={e => { e.preventDefault(); goPage('/track-booking') }}
           >
             {t('track')}
           </a>
           <a
-            className={`${link} ${route === '/contact' ? 'font-semibold text-teal' : ''}`}
+            className={`${link} ${isActive('/contact') ? 'font-semibold text-teal' : ''}`}
             href="/contact"
-            onClick={e => { e.preventDefault(); setOpen(false); onNavigate('/contact') }}
+            onClick={e => { e.preventDefault(); goPage('/contact') }}
           >
             {t('contact')}
           </a>
@@ -163,16 +193,16 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
       {open && (
         <div className="flex flex-col border-t border-sand bg-ivory px-4 py-3 shadow-inner lg:hidden">
           <div className="grid grid-cols-2 gap-x-2">
-            <a className={mobileLink} href="/#tours" onClick={e => { e.preventDefault(); goSection('#tours') }}>{t('tours')}</a>
-            <a className={mobileLink} href="/#cars" onClick={e => { e.preventDefault(); goSection('#cars') }}>{t('privateCars')}</a>
+            <a className={`${mobileLink} ${isActive('/tours', true) ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/tours" onClick={e => { e.preventDefault(); goPage('/tours') }}>{t('tours')}</a>
+            <a className={`${mobileLink} ${isActive('/cars') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/cars" onClick={e => { e.preventDefault(); goPage('/cars') }}>{t('privateCars')}</a>
             <a className={mobileLink} href="/#regions" onClick={e => { e.preventDefault(); goSection('#regions') }}>{t('destinations')}</a>
-            <a className={mobileLink} href="/#about" onClick={e => { e.preventDefault(); goSection('#about') }}>{t('about')}</a>
+            <a className={`${mobileLink} ${isActive('/about') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/about" onClick={e => { e.preventDefault(); goPage('/about') }}>{t('about')}</a>
             <a className={mobileLink} href="/#reviews" onClick={e => { e.preventDefault(); goSection('#reviews') }}>{t('reviews')}</a>
             <a className={mobileLink} href="/#gallery" onClick={e => { e.preventDefault(); goSection('#gallery') }}>{t('gallery')}</a>
-            <a className={mobileLink} href="/#faq" onClick={e => { e.preventDefault(); goSection('#faq') }}>{t('faq')}</a>
-            <a className={mobileLink} href="/blog" onClick={e => { e.preventDefault(); setOpen(false); onNavigate('/blog') }}>{t('guide')}</a>
-            <a className={mobileLink} href="/track-booking" onClick={e => { e.preventDefault(); setOpen(false); onNavigate('/track-booking') }}>{t('trackBooking')}</a>
-            <a className={mobileLink} href="/contact" onClick={e => { e.preventDefault(); setOpen(false); onNavigate('/contact') }}>{t('contact')}</a>
+            <a className={`${mobileLink} ${isActive('/faq') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/faq" onClick={e => { e.preventDefault(); goPage('/faq') }}>{t('faq')}</a>
+            <a className={`${mobileLink} ${isActive('/blog', true) ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/blog" onClick={e => { e.preventDefault(); goPage('/blog') }}>{t('guide')}</a>
+            <a className={`${mobileLink} ${isActive('/track-booking') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/track-booking" onClick={e => { e.preventDefault(); goPage('/track-booking') }}>{t('trackBooking')}</a>
+            <a className={`${mobileLink} ${isActive('/contact') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/contact" onClick={e => { e.preventDefault(); goPage('/contact') }}>{t('contact')}</a>
           </div>
           <div className="mt-3 flex gap-2 border-t border-sand pt-3">
             <a

@@ -12,6 +12,7 @@ interface TourDetailPageProps {
   allTours: Tour[]
   reviews: Review[]
   onBack: () => void
+  onOpenTours?: () => void
   onOpenTour: (slug: string) => void
   onBookTour: (tour: Tour) => void
   usdToVnd?: number
@@ -23,6 +24,7 @@ export default function TourDetailPage({
   allTours,
   reviews,
   onBack,
+  onOpenTours,
   onOpenTour,
   onBookTour,
   usdToVnd,
@@ -72,7 +74,13 @@ export default function TourDetailPage({
             {t('backHome')}
           </button>
           <span>/</span>
-          <span>{t('tours')}</span>
+          {onOpenTours ? (
+            <button type="button" onClick={onOpenTours} className="font-semibold text-teal hover:underline">
+              {t('tours')}
+            </button>
+          ) : (
+            <span>{t('tours')}</span>
+          )}
           <span>/</span>
           <span className="font-medium text-ink">{name}</span>
         </nav>
