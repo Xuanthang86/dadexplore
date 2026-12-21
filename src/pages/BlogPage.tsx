@@ -78,7 +78,7 @@ export default function BlogPage({
             <span className="text-ink/60">{activePost.publishedAt}</span>
           )}
           <span className="text-ink/60">
-            · {minutes} {lang === 'vi' ? 'phút đọc' : 'min read'}
+            - {minutes} {lang === 'vi' ? 'phút đọc' : 'min read'}
           </span>
         </div>
 

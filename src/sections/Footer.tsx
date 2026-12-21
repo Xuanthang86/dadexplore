@@ -83,7 +83,7 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
             {activeShortName}
           </a>
           <p className="mt-2.5 text-justify text-sm leading-relaxed text-ivory/80">{t('footerSummary')}</p>
-          <p className="mt-3 text-xs text-ivory/65">{SITE.location} · {activeEmail}</p>
+          <p className="mt-3 text-xs text-ivory/65">{SITE.location} - {activeEmail}</p>
           <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
             {Object.entries(socialLinks).map(([n, u]) => (
               <a

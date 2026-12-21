@@ -17,12 +17,12 @@ export default function FinalCta({ whatsappNumber, onBook }: FinalCtaProps) {
     <section className="bg-teal-dark py-8 text-ivory md:py-10">
       <div className="mx-auto flex max-w-5xl flex-col items-center px-4 text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-soft">
-          DAD Explore · {lang === 'vi' ? 'Đà Nẵng - Hội An - Huế' : 'Da Nang - Hoi An - Hue'}
+          DAD Explore - {lang === 'vi' ? 'Đà Nẵng - Hội An - Huế' : 'Da Nang - Hoi An - Hue'}
         </p>
-        <h2 className="mt-2.5 max-w-2xl text-3xl font-bold leading-tight md:text-5xl">
+        <h2 className="mt-2.5 max-w-4xl text-2xl font-bold leading-tight sm:text-4xl lg:text-5xl">
           {lang === 'vi' ? (
             <>
-              <span className="block">Sẵn sàng khám phá miền Trung</span>
+              <span className="block sm:whitespace-nowrap">Sẵn sàng khám phá miền Trung</span>
               <span className="block">như người bản địa?</span>
             </>
           ) : (

@@ -476,7 +476,7 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
           <div>
             <p className="font-serif text-lg font-bold">DAD Explore CMS</p>
             <p className="text-[11px] text-ivory/70">
-              {user.name} · {user.role}
+              {user.name} - {user.role}
             </p>
           </div>
           <div className="flex gap-2 lg:mt-3">
@@ -558,7 +558,7 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
                     <ul className="mt-2 space-y-1.5 text-xs">
                       {dashboard.alerts!.map(al => (
                         <li key={al.bookingCode}>
-                          <strong>{al.bookingCode}</strong> · {al.tourName} · {al.status} · Ngày đi:{' '}
+                          <strong>{al.bookingCode}</strong> - {al.tourName} - {al.status} - Ngày đi:{' '}
                           {al.travelDate || 'Linh hoạt'}
                         </li>
                       ))}
@@ -583,7 +583,7 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
                     <ul className="mt-3 divide-y divide-sand text-xs">
                       {dashboard.recentActivities.slice(0, 8).map(act => (
                         <li key={act.id} className="py-2">
-                          <strong>{act.action}</strong> · {act.entityType} ({act.userEmail || 'hệ thống'})
+                          <strong>{act.action}</strong> - {act.entityType} ({act.userEmail || 'hệ thống'})
                           <span className="block text-[11px] text-ink/55">{act.createdAt}</span>
                         </li>
                       ))}

@@ -533,8 +533,8 @@ export function ContactPage({
     TikTok: settings?.social_tiktok || SITE.social.TikTok,
   }
   const activeLocation = lang === 'vi' ? 'Đà Nẵng, Việt Nam' : SITE.location
-  const fleetLabel = lang === 'vi' ? '4 chỗ · 7 chỗ · 9 chỗ · 16 chỗ' : SITE.fleet.join(' · ')
-  const areaLabel = lang === 'vi' ? 'Đà Nẵng · Hội An · Huế · Miền Trung Việt Nam' : SITE.areaServed.join(' · ')
+  const fleetLabel = lang === 'vi' ? '4 chỗ - 7 chỗ - 9 chỗ - 16 chỗ' : SITE.fleet.join(' - ')
+  const areaLabel = lang === 'vi' ? 'Đà Nẵng - Hội An - Huế - Miền Trung Việt Nam' : SITE.areaServed.join(' - ')
 
   const composed =
     lang === 'vi'

@@ -55,7 +55,7 @@ const dict = {
     contact: 'Liên hệ',
     customize: 'Thiết kế chuyến đi',
     bookNow: 'Đặt dịch vụ',
-    heroEyebrow: 'Đà Nẵng (DAD) · Hội An · Huế · Miền Trung Việt Nam',
+    heroEyebrow: 'Đà Nẵng (DAD) - Hội An - Huế - Miền Trung Việt Nam',
     heroTitle: 'Du lịch như người bản địa',
     heroSub:
       'Lớn lên tại Đà Nẵng, đội ngũ gia đình chúng tôi tổ chức tour và xe riêng (4, 7, 9, 16 chỗ) cùng hướng dẫn viên tiếng Anh xuyên suốt Đà Nẵng, Bà Nà Hills, Hội An và Huế.',
@@ -148,7 +148,7 @@ const dict = {
     contact: 'Contact',
     customize: 'Customize Trip',
     bookNow: 'Book Now',
-    heroEyebrow: 'Da Nang (DAD) · Hoi An · Hue · Central Vietnam',
+    heroEyebrow: 'Da Nang (DAD) - Hoi An - Hue - Central Vietnam',
     heroTitle: 'Travel as a Local',
     heroSub:
       'Born and raised in Da Nang, our family-run team arranges private tours and cars (4, 7, 9, or 16 seats) with English-speaking local guides across Da Nang, Ba Na Hills, Hoi An, and Hue.',

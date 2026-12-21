@@ -197,7 +197,7 @@ export default function Tours({ tours, filter, setFilter, onOpenDetail, onCustom
                   </a>
                   <p className="mt-1 text-xs font-medium text-ink/65">
                     {t('duration')}: {duration}
-                    {isBaNa ? (lang === 'vi' ? ' · Đã gồm vé cáp treo' : ' · Ticket included') : ''}
+                    {isBaNa ? (lang === 'vi' ? ' - Đã gồm vé cáp treo' : ' - Ticket included') : ''}
                   </p>
                   <p className="mt-2.5 text-justify text-sm leading-relaxed text-ink/85">
                     {locStops.slice(0, 4).join(', ')}

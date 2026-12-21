@@ -80,7 +80,7 @@ export default function Hero() {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-soft">
           {t('heroEyebrow')}
         </p>
-        <h1 className="mt-3 max-w-3xl text-4xl font-bold leading-[1.08] text-ivory sm:text-5xl md:text-7xl">
+        <h1 className="mt-3 max-w-5xl text-3xl font-bold leading-[1.1] text-ivory sm:text-5xl lg:whitespace-nowrap lg:text-[3.5rem] xl:text-6xl">
           {t('heroTitle')}
         </h1>
         <p className="mt-4 max-w-2xl text-justify text-base leading-relaxed text-ivory/90 sm:text-lg">

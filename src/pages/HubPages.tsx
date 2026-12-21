@@ -216,7 +216,7 @@ export function ToursCatalogPage({
                   {stops.length > 0 && (
                     <p className="mt-3 text-[11px] text-ink/65">
                       <span className="font-semibold text-ink/80">{t('stops')}: </span>
-                      {stops.slice(0, 4).join(' · ')}
+                      {stops.slice(0, 4).join(' - ')}
                       {stops.length > 4 ? '…' : ''}
                     </p>
                   )}

@@ -693,7 +693,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                   </p>
                   <p>
                     <span className="font-semibold">{lang === 'vi' ? 'Liên hệ:' : 'Contact:'}</span>{' '}
-                    {customerName} · {customerPhone}
+                    {customerName} - {customerPhone}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">

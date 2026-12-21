@@ -72,6 +72,15 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
   100% { transform: translateX(-50%); }
 }
 
+@keyframes wa-wiggle {
+  0%, 60%, 100% { transform: rotate(0deg) scale(1); }
+  66% { transform: rotate(-14deg) scale(1.06); }
+  72% { transform: rotate(12deg) scale(1.06); }
+  78% { transform: rotate(-10deg) scale(1.04); }
+  84% { transform: rotate(8deg) scale(1.02); }
+  90% { transform: rotate(-4deg) scale(1); }
+}
+
 .animate-marquee {
   display: flex;
   width: max-content;
@@ -82,10 +91,19 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
   animation-play-state: paused;
 }
 
+.animate-wa-wiggle {
+  animation: wa-wiggle 2.8s ease-in-out infinite;
+}
+
+.animate-wa-wiggle:hover {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; }
-  .animate-marquee { animation: none !important; transform: none !important; }
+  .animate-marquee,
+  .animate-wa-wiggle { animation: none !important; transform: none !important; }
 }
 
 @media print {

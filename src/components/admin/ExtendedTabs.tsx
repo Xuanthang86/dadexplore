@@ -274,7 +274,7 @@ export function DestinationsTab({
             <img src={dest.image} alt={dest.nameVi || dest.nameEn} className="h-20 w-24 shrink-0 rounded-xl object-cover bg-sand" />
             <div className="min-w-0 flex-1">
               <p className="font-serif text-base font-bold text-ink">{dest.nameVi || dest.nameEn}</p>
-              <p className="text-xs text-ink/60">{dest.nameEn} · {dest.published === false ? 'Ẩn' : 'Hiển thị'}</p>
+              <p className="text-xs text-ink/60">{dest.nameEn} - {dest.published === false ? 'Ẩn' : 'Hiển thị'}</p>
               <div className="mt-2 flex gap-2">
                 <button type="button" onClick={() => setEditing(dest)} className="text-xs font-semibold text-teal hover:underline">Sửa</button>
                 <button
@@ -560,7 +560,7 @@ export function MediaLibraryTab({
 
   return (
     <div className="space-y-4">
-      <h2 className="font-serif text-2xl font-bold text-ink">Thư viện ảnh (R2 · {items.length})</h2>
+      <h2 className="font-serif text-2xl font-bold text-ink">Thư viện ảnh (R2 - {items.length})</h2>
       <div className="grid gap-3 rounded-2xl border border-sand bg-white p-4 sm:grid-cols-3 sm:items-end">
         <label className="text-xs font-medium">
           Alt text VI
@@ -591,7 +591,7 @@ export function MediaLibraryTab({
             <img src={asset.url} alt={asset.altVi || asset.altEn || asset.key} className="aspect-[4/3] w-full object-cover bg-sand" />
             <div className="p-3 text-xs">
               <p className="truncate font-semibold text-ink">{asset.altVi || asset.key}</p>
-              <p className="text-[11px] text-ink/55">{Math.round(asset.sizeBytes / 1024)} KB · {asset.contentType}</p>
+              <p className="text-[11px] text-ink/55">{Math.round(asset.sizeBytes / 1024)} KB - {asset.contentType}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -698,7 +698,7 @@ export function OperationsTab({
           <select className={fieldCls} value={dispatchForm.bookingId} onChange={e => setDispatchForm({ ...dispatchForm, bookingId: e.target.value })}>
             <option value="">-- Chọn booking --</option>
             {bookings.map(b => (
-              <option key={b.id} value={b.id}>{b.bookingCode} · {b.customerName}</option>
+              <option key={b.id} value={b.id}>{b.bookingCode} - {b.customerName}</option>
             ))}
           </select>
         </label>
@@ -796,7 +796,7 @@ export function OperationsTab({
           <ul className="mt-3 divide-y divide-sand text-xs">
             {drivers.map(d => (
               <li key={d.id} className="flex justify-between py-2">
-                <span><strong>{d.name}</strong> · {d.phone}</span>
+                <span><strong>{d.name}</strong> - {d.phone}</span>
                 <button type="button" onClick={async () => { await deleteAdminDriver(d.id); onReload() }} className="text-red-700 hover:underline">Xóa</button>
               </li>
             ))}
@@ -822,7 +822,7 @@ export function OperationsTab({
           <ul className="mt-3 divide-y divide-sand text-xs">
             {guides.map(g => (
               <li key={g.id} className="flex justify-between py-2">
-                <span><strong>{g.name}</strong> · {g.phone}</span>
+                <span><strong>{g.name}</strong> - {g.phone}</span>
                 <button type="button" onClick={async () => { await deleteAdminGuide(g.id); onReload() }} className="text-red-700 hover:underline">Xóa</button>
               </li>
             ))}
@@ -849,7 +849,7 @@ export function OperationsTab({
           <ul className="mt-3 divide-y divide-sand text-xs">
             {fleetUnits.map(u => (
               <li key={u.id} className="flex justify-between py-2">
-                <span><strong>{u.plateNumber}</strong> · {u.model} ({u.seats}c)</span>
+                <span><strong>{u.plateNumber}</strong> - {u.model} ({u.seats}c)</span>
                 <button type="button" onClick={async () => { await deleteAdminFleetUnit(u.id); onReload() }} className="text-red-700 hover:underline">Xóa</button>
               </li>
             ))}
@@ -924,7 +924,7 @@ export function FinanceTab({
           >
             <select className={`${fieldCls} sm:col-span-2`} value={payForm.bookingId} onChange={e => setPayForm({ ...payForm, bookingId: e.target.value })}>
               <option value="">-- Chọn booking --</option>
-              {bookings.map(b => <option key={b.id} value={b.id}>{b.bookingCode} · {b.customerName}</option>)}
+              {bookings.map(b => <option key={b.id} value={b.id}>{b.bookingCode} - {b.customerName}</option>)}
             </select>
             <input type="number" step="0.01" min={0} placeholder="Số tiền USD" className={fieldCls} value={payForm.amountUsd || ''} onChange={e => setPayForm({ ...payForm, amountUsd: Number(e.target.value) || 0 })} />
             <select className={fieldCls} value={payForm.paymentType} onChange={e => setPayForm({ ...payForm, paymentType: e.target.value as PaymentRecord['paymentType'] })}>
@@ -938,7 +938,7 @@ export function FinanceTab({
           <ul className="mt-4 divide-y divide-sand text-xs">
             {payments.map(p => (
               <li key={p.id} className="flex justify-between py-2">
-                <span><strong>{p.bookingCode || p.bookingId}</strong> · {p.paymentType} · ${p.amountUsd}</span>
+                <span><strong>{p.bookingCode || p.bookingId}</strong> - {p.paymentType} - ${p.amountUsd}</span>
                 <button type="button" onClick={async () => { await deleteAdminPayment(p.id); onReload() }} className="text-red-700 hover:underline">Xóa</button>
               </li>
             ))}
@@ -966,7 +966,7 @@ export function FinanceTab({
           <ul className="mt-4 divide-y divide-sand text-xs">
             {expenses.map(ex => (
               <li key={ex.id} className="flex justify-between py-2">
-                <span><strong>{ex.description}</strong> ({ex.incurredDate}) · ${ex.amountUsd}</span>
+                <span><strong>{ex.description}</strong> ({ex.incurredDate}) - ${ex.amountUsd}</span>
                 <button type="button" onClick={async () => { await deleteAdminExpense(ex.id); onReload() }} className="text-red-700 hover:underline">Xóa</button>
               </li>
             ))}
@@ -1014,7 +1014,7 @@ export function CustomerDetailPanel({
         <div className="flex items-start justify-between border-b border-sand pb-3">
           <div>
             <h3 className="font-serif text-xl font-bold text-teal-dark">{customer.name}</h3>
-            <p className="text-xs text-ink/65">{customer.phone} · {customer.email || '-'}</p>
+            <p className="text-xs text-ink/65">{customer.phone} - {customer.email || '-'}</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-full border border-sand px-3 py-1 text-sm">×</button>
         </div>
@@ -1024,7 +1024,7 @@ export function CustomerDetailPanel({
           <ul className="mt-2 space-y-1.5 text-xs">
             {bookings.map(b => (
               <li key={b.id} className="rounded-lg bg-white p-2.5 border border-sand">
-                <strong>{b.bookingCode}</strong> · {b.tourName} ({b.status})
+                <strong>{b.bookingCode}</strong> - {b.tourName} ({b.status})
               </li>
             ))}
           </ul>
@@ -1057,7 +1057,7 @@ export function CustomerDetailPanel({
           <ul className="mt-3 space-y-2 text-xs">
             {interactions.map(it => (
               <li key={it.id} className="rounded-lg border border-sand bg-white p-2.5">
-                <span className="font-bold uppercase text-teal-dark">{it.channel}</span> · {it.createdAt}
+                <span className="font-bold uppercase text-teal-dark">{it.channel}</span> - {it.createdAt}
                 <p className="mt-1">{it.summary}</p>
               </li>
             ))}

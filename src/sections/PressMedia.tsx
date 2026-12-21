@@ -55,7 +55,7 @@ export default function PressMedia({ items, settings }: PressMediaProps) {
             {published.map(item => (
               <article key={item.id} className="rounded-xl border border-sand/80 bg-ivory/60 p-4">
                 <p className="text-[11px] font-bold uppercase tracking-wide text-teal-dark">
-                  {item.outlet} {item.publishedDate ? `· ${item.publishedDate}` : ''}
+                  {item.outlet} {item.publishedDate ? `- ${item.publishedDate}` : ''}
                 </p>
                 <h3 className="mt-1 font-serif text-base font-bold text-ink">
                   {lang === 'vi' ? item.titleVi : item.titleEn}

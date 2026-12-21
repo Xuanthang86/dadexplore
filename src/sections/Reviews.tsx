@@ -50,7 +50,7 @@ export default function Reviews({ reviews, subscribersLabel }: ReviewsProps) {
               “{lang === 'vi' ? r.textVi : r.text}”
             </blockquote>
             <figcaption className="mt-3 text-xs font-semibold text-teal-dark">
-              {r.name}, {r.country} · {lang === 'vi' ? categoryLabelsVi[r.category] : r.category}
+              {r.name}, {r.country} - {lang === 'vi' ? categoryLabelsVi[r.category] : r.category}
             </figcaption>
           </figure>
         ))}
