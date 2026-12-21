@@ -317,14 +317,16 @@ export default function App() {
     }
     const cleanCanonical = canonicalUrl(path)
     const shareOrigin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : (liveSettings.site_url || SITE.url).replace(/\/+$/, '')
-    const ogImageUrl = `${shareOrigin}/og-share.jpg`
+    const ogImageUrl = `${shareOrigin}/og-share.jpg?v=2`
     setMeta('link[rel="canonical"]', 'href', cleanCanonical)
+    setMeta('link[rel="image_src"]', 'href', ogImageUrl)
     setMeta('meta[name="description"]', 'content', description)
     setMeta('meta[property="og:locale"]', 'content', lang === 'vi' ? 'vi_VN' : 'en_US')
     setMeta('meta[property="og:title"]', 'content', title)
     setMeta('meta[property="og:description"]', 'content', description)
     setMeta('meta[property="og:url"]', 'content', cleanCanonical)
     setMeta('meta[property="og:image"]', 'content', ogImageUrl)
+    setMeta('meta[property="og:image:url"]', 'content', ogImageUrl)
     setMeta('meta[property="og:image:secure_url"]', 'content', ogImageUrl)
     setMeta('meta[name="twitter:title"]', 'content', title)
     setMeta('meta[name="twitter:description"]', 'content', description)

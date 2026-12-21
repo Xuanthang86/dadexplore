@@ -306,7 +306,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
               href={lang === 'vi' ? '/dang-nhap' : '/login'}
               onClick={e => { e.preventDefault(); goPage(lang === 'vi' ? '/dang-nhap' : '/login') }}
             >
-              {lang === 'vi' ? 'Đăng nhập Quản trị (CMS)' : 'Admin CMS Login'}
+              {lang === 'vi' ? 'Đăng nhập Quản trị' : 'Admin Login'}
             </a>
           </div>
         </div>

@@ -7,7 +7,29 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/sitemap.xml", "/robots.txt"]
+    "run_worker_first": [
+      "/",
+      "/api/*",
+      "/sitemap.xml",
+      "/robots.txt",
+      "/tours",
+      "/tours/*",
+      "/cars",
+      "/about",
+      "/faq",
+      "/destinations",
+      "/destinations/*",
+      "/blog",
+      "/blog/*",
+      "/contact",
+      "/track-booking",
+      "/privacy",
+      "/terms",
+      "/cancellation",
+      "/payment",
+      "/refund",
+      "/booking-policy"
+    ]
   },
   "vars": {
     "SITE_URL": "https://dadexplore.xuanthang.io.vn",
