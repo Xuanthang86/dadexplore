@@ -12,6 +12,7 @@ interface ReviewsProps {
 export default function Reviews({ reviews, subscribersLabel }: ReviewsProps) {
   const { t, lang } = useI18n()
   const [f, setF] = useState<'All' | Category>('All')
+  const [showOrig, setShowOrig] = useState<Record<string, boolean>>({})
   const list = f === 'All' ? reviews : reviews.filter(r => r.category === f)
   const hasSample = list.some(r => r.isSample)
   const countLabel = subscribersLabel || SITE.subscribers
@@ -47,24 +48,51 @@ export default function Reviews({ reviews, subscribersLabel }: ReviewsProps) {
               )
             })}
           </select>
-          <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-teal-dark" aria-hidden="true">
-            ▾
-          </span>
+          <svg
+            className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M6 9l6 6 6-6H6z" />
+          </svg>
         </div>
       </div>
 
       <div className="mt-5 grid gap-4 md:grid-cols-2 md:gap-5">
         {list.length === 0 && <p className="text-sm text-ink/70">{t('noReviews')}</p>}
-        {list.map(r => (
-          <figure key={r.id} className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
-            <blockquote className="text-justify text-sm leading-relaxed text-ink/90">
-              “{lang === 'vi' ? r.textVi : r.text}”
-            </blockquote>
-            <figcaption className="mt-3 text-xs font-semibold text-teal-dark">
-              {r.name}, {r.country} - {lang === 'vi' ? categoryLabelsVi[r.category] : r.category}
-            </figcaption>
-          </figure>
-        ))}
+        {list.map(r => {
+          const enText = (r.text || '').trim()
+          const viText = (r.textVi || '').trim()
+          const primaryText = lang === 'vi' ? viText || enText : enText || viText
+          const altText = lang === 'vi' ? enText : viText
+          const hasAlt = Boolean(altText && primaryText && altText !== primaryText)
+          const showingAlt = Boolean(showOrig[r.id])
+
+          return (
+            <figure key={r.id} className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
+              <blockquote className="text-justify text-sm leading-relaxed text-ink/90">
+                “{showingAlt ? altText : primaryText}”
+              </blockquote>
+              <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-teal-dark">
+                <span>
+                  {r.name}, {r.country} - {lang === 'vi' ? categoryLabelsVi[r.category] : r.category}
+                </span>
+                {hasAlt && (
+                  <button
+                    type="button"
+                    onClick={() => setShowOrig(prev => ({ ...prev, [r.id]: !prev[r.id] }))}
+                    className="font-medium text-ink/55 underline decoration-sand underline-offset-2 transition hover:text-teal-dark"
+                  >
+                    {showingAlt
+                      ? lang === 'vi' ? 'Xem bản tiếng Việt' : 'View English'
+                      : lang === 'vi' ? 'Xem bản gốc / EN' : 'View Vietnamese'}
+                  </button>
+                )}
+              </figcaption>
+            </figure>
+          )
+        })}
       </div>
 
       {hasSample && (

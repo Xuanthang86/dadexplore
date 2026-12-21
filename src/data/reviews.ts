@@ -8,6 +8,7 @@ export interface Review {
   category: Category
   text: string
   textVi: string
+  sourceLang?: string
   isSample?: boolean
 }
 

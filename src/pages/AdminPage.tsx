@@ -684,33 +684,28 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
 
   return (
     <div className="flex min-h-screen flex-col bg-ivory">
-      {/* Full-width sticky Admin Header: Logo (left, above menu) | Language, Account Icon Menu, Home (right) */}
-      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-sand bg-white/95 pr-4 backdrop-blur sm:pr-6 lg:pr-8">
+      {/* Full-width sticky Admin Header: Logo + Title (left, above menu) | Language, Account Icon Menu, Home (right) */}
+      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-sand bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-6">
         <div className="flex h-full min-w-0 items-center">
-          {/* Logo slot aligned directly above the left sidebar menu */}
-          <div className="flex h-full shrink-0 items-center px-4 lg:w-64 lg:border-r lg:border-teal-dark/15 lg:bg-teal-dark lg:px-5">
-            <button
-              type="button"
-              onClick={() => setTab('dashboard')}
-              className="inline-flex items-center rounded-xl bg-ivory px-2.5 py-1 shadow-sm transition hover:brightness-95"
-              title="DAD Explore"
-            >
-              <img
-                src="/images/dad-logo.png"
-                alt="DAD Explore"
-                width={480}
-                height={406}
-                referrerPolicy="no-referrer"
-                className="h-8 w-auto object-contain"
-              />
-            </button>
-          </div>
-
-          <p className="hidden truncate pl-5 text-sm font-semibold text-ink/70 md:block">
-            {vi ? 'Quản trị' : 'Admin'}{' '}
-            <span className="mx-1 text-ink/35">/</span>
-            <span className="font-bold text-teal-dark">{ADMIN_NAV_LABELS[lang][tab]}</span>
-          </p>
+          <button
+            type="button"
+            onClick={() => setTab('dashboard')}
+            className="inline-flex items-center gap-3 rounded-lg py-1 transition hover:opacity-90"
+            title="DAD Explore"
+          >
+            <img
+              src="/images/dad-logo.png"
+              alt="DAD Explore"
+              width={480}
+              height={406}
+              referrerPolicy="no-referrer"
+              className="h-10 w-auto shrink-0 object-contain"
+            />
+            <span className="h-6 w-px bg-sand" aria-hidden="true" />
+            <span className="whitespace-nowrap font-serif text-lg font-bold tracking-tight text-teal-dark sm:text-xl">
+              {vi ? 'Trang Quản trị' : 'Admin Portal'}
+            </span>
+          </button>
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -776,12 +771,7 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
                 className="absolute right-0 mt-2 w-64 origin-top-right overflow-hidden rounded-2xl border border-sand bg-white shadow-xl"
               >
                 <div className="border-b border-sand bg-ivory/80 px-4 py-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="truncate font-serif text-sm font-bold text-teal-dark">{user.name}</p>
-                    <span className="shrink-0 rounded-full bg-amber px-2 py-0.5 text-[10px] font-bold text-ink">
-                      {roleLabel(user.role, lang)}
-                    </span>
-                  </div>
+                  <p className="truncate font-serif text-sm font-bold text-teal-dark">{user.name}</p>
                   <p className="mt-0.5 truncate text-xs text-ink/65">{user.email}</p>
                 </div>
 
@@ -1346,13 +1336,6 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
                         </div>
                       </label>
                     </div>
-                    {price.mode === 'fixed' && price.amountUsd ? (
-                      <p className="text-xs font-medium text-ink/65">
-                        {vi
-                          ? `Giá nhập bằng USD (${price.amountUsd} USD). Quy đổi hiển thị tiếng Việt khoảng ${(price.amountUsd * (Number(settings.usd_to_vnd) || 25000)).toLocaleString('vi-VN')}đ (1 USD ≈ ${(Number(settings.usd_to_vnd) || 25000).toLocaleString('vi-VN')}đ).`
-                          : `Base price stored in USD ($${price.amountUsd}). Approx. VND display: ${(price.amountUsd * (Number(settings.usd_to_vnd) || 25000)).toLocaleString('en-US')} VND.`}
-                      </p>
-                    ) : null}
                     <button
                       type="button"
                       onClick={async () => {
@@ -1547,7 +1530,7 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
               {(
                 [
                   ['site_name', vi ? 'Tên doanh nghiệp' : 'Business name'],
-                  ['usd_to_vnd', vi ? 'Tỷ giá USD sang VND' : 'USD to VND rate'],
+                  ['usd_to_vnd', vi ? 'Tỷ giá USD/VND dự phòng (tự cập nhật theo thị trường)' : 'Fallback USD/VND rate (auto-synced with live market)'],
                   ['whatsapp_number', vi ? 'Số WhatsApp (chỉ nhập số)' : 'WhatsApp number (digits only)'],
                   ['whatsapp_display', vi ? 'Số WhatsApp hiển thị' : 'WhatsApp display number'],
                   ['contact_email', vi ? 'Email liên hệ' : 'Contact email'],

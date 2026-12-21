@@ -11,6 +11,7 @@ import { Category, getLocalizedStops, Tour, tours as defaultTours } from './data
 import { Vehicle, vehicles as defaultVehicles } from './data/vehicles'
 import { trackEvent, updateVerificationMeta } from './lib/analytics'
 import { getPublicContent, getPublicPricingOverrides } from './lib/api'
+import { fetchLiveUsdToVnd, getCachedUsdToVnd } from './lib/exchangeRate'
 import { useI18n } from './lib/i18n'
 import { getDefaultSettings } from './lib/localStore'
 import { ServicePrice } from './lib/pricing'
@@ -75,6 +76,7 @@ export default function App() {
   const [remoteFaqs, setRemoteFaqs] = useState<FaqItem[] | null>(null)
   const [remoteReviews, setRemoteReviews] = useState<Review[] | null>(null)
   const [remoteSettings, setRemoteSettings] = useState<Record<string, string> | null>(null)
+  const [marketUsdToVnd, setMarketUsdToVnd] = useState<number | null>(() => getCachedUsdToVnd())
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null)
 
   const refreshBootstrap = useCallback(async () => {
@@ -116,15 +118,30 @@ export default function App() {
     refreshBootstrap()
   }, [refreshBootstrap])
 
-  const liveSettings = useMemo(
-    () => ({ ...getDefaultSettings(), ...(remoteSettings ?? {}) }),
-    [remoteSettings]
-  )
+  useEffect(() => {
+    let active = true
+    fetchLiveUsdToVnd().then(({ rate }) => {
+      if (active && rate) setMarketUsdToVnd(rate)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const usdToVnd = useMemo(() => {
-    const parsed = Number(liveSettings.usd_to_vnd)
+    if (marketUsdToVnd && marketUsdToVnd > 0) return marketUsdToVnd
+    const parsed = Number(remoteSettings?.usd_to_vnd)
     return Number.isFinite(parsed) && parsed > 0 ? parsed : SITE.usdToVnd
-  }, [liveSettings.usd_to_vnd])
+  }, [marketUsdToVnd, remoteSettings?.usd_to_vnd])
+
+  const liveSettings = useMemo<Record<string, string>>(
+    () => ({
+      ...getDefaultSettings(),
+      ...(remoteSettings ?? {}),
+      usd_to_vnd: String(usdToVnd),
+    }),
+    [remoteSettings, usdToVnd]
+  )
 
   const whatsappNumber = liveSettings.whatsapp_number || SITE.whatsapp
 
@@ -317,7 +334,7 @@ export default function App() {
     }
     const cleanCanonical = canonicalUrl(path)
     const shareOrigin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : (liveSettings.site_url || SITE.url).replace(/\/+$/, '')
-    const ogImageUrl = `${shareOrigin}/og-share.jpg?v=2`
+    const ogImageUrl = `${shareOrigin}/og-share-v2.jpg`
     setMeta('link[rel="canonical"]', 'href', cleanCanonical)
     setMeta('link[rel="image_src"]', 'href', ogImageUrl)
     setMeta('meta[name="description"]', 'content', description)

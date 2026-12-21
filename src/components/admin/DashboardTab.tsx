@@ -205,27 +205,38 @@ export function DashboardTab({
           </h1>
           <p className="mt-1 text-sm font-medium text-ink/80">
             {vi
-              ? `Số liệu đo lường trong khoảng thời gian: ${rangeLabel}`
+              ? `Số liệu đo lường trong thời gian: ${rangeLabel}`
               : `Measured metrics for period: ${rangeLabel}`}
           </p>
         </div>
 
-        {/* Selectable Time Range Controls */}
-        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-sand bg-white p-1.5 shadow-sm">
-          {presets.map(p => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPreset(p.id)}
-              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition sm:text-sm ${
-                preset === p.id
-                  ? 'bg-teal text-white shadow-sm'
-                  : 'text-ink/80 hover:bg-ivory hover:text-teal-dark'
-              }`}
+        {/* Selectable Time Range Dropdown */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label htmlFor="dashboard-range-select" className="text-xs font-semibold uppercase tracking-wide text-teal-dark">
+            {vi ? 'Thời gian:' : 'Period:'}
+          </label>
+          <div className="relative min-w-[11rem]">
+            <select
+              id="dashboard-range-select"
+              value={preset}
+              onChange={e => setPreset(e.target.value as RangePreset)}
+              className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2.5 pr-9 text-sm font-bold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
             >
-              {p.label}
-            </button>
-          ))}
+              {presets.map(p => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+            <svg
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-teal-dark"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M6 9l6 6 6-6H6z" />
+            </svg>
+          </div>
         </div>
       </div>
 

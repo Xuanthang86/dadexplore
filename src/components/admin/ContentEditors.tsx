@@ -4,6 +4,7 @@ import { Review } from '../../data/reviews'
 import { categories, Category, categoryLabelsVi, Tour } from '../../data/tours'
 import { Vehicle } from '../../data/vehicles'
 import { useI18n } from '../../lib/i18n'
+import { translateText } from '../../lib/translate'
 import PriceDisplay from '../PriceDisplay'
 import { MediaPickerModal } from './MediaPickerModal'
 import { Pagination, usePagination } from './Pagination'
@@ -328,12 +329,14 @@ export function VehiclesManager({
 }) {
   const { lang } = useI18n()
   const [editing, setEditing] = useState<Vehicle | null>(null)
+  const [isNew, setIsNew] = useState(false)
   const [showPicker, setShowPicker] = useState(false)
   const [featuresEn, setFeaturesEn] = useState('')
   const [featuresVi, setFeaturesVi] = useState('')
   const pager = usePagination(vehicles, 6)
 
   const openEdit = (v: Vehicle) => {
+    setIsNew(false)
     setEditing({ ...v })
     setFeaturesEn(v.featuresEn.join('\n'))
     setFeaturesVi(v.featuresVi.join('\n'))
@@ -341,26 +344,29 @@ export function VehiclesManager({
 
   const openNew = () => {
     const id = `car-${Date.now().toString(36)}`
-    openEdit({
+    setIsNew(true)
+    setEditing({
       id,
       slug: id,
-      seats: 7,
-      nameEn: '7-Seat SUV / MPV',
-      nameVi: 'Xe 7 chỗ SUV / MPV',
-      passengersLabel: 'Up to 6 guests',
-      passengersLabelVi: 'Tối đa 6 khách',
-      luggageEn: '4 standard bags',
-      luggageVi: '4 vali tiêu chuẩn',
-      examplesEn: 'Toyota Innova, Mitsubishi Xpander, Fortuner',
-      examplesVi: 'Toyota Innova, Mitsubishi Xpander, Fortuner',
-      featuresEn: ['Air conditioning', 'Bottled water'],
-      featuresVi: ['Điều hòa mát lạnh', 'Nước suối miễn phí'],
+      seats: 4,
+      nameEn: '',
+      nameVi: '',
+      passengersLabel: '',
+      passengersLabelVi: '',
+      luggageEn: '',
+      luggageVi: '',
+      examplesEn: '',
+      examplesVi: '',
+      featuresEn: [],
+      featuresVi: [],
       serviceAreasEn: ['Da Nang', 'Hoi An', 'Hue'],
       serviceAreasVi: ['Đà Nẵng', 'Hội An', 'Huế'],
-      image: '/images/fleet-cars.webp',
-      imageAlt: 'Private car DAD Explore',
+      image: '',
+      imageAlt: '',
       pricing: { mode: 'contact', unit: 'per_vehicle', needsConfirmation: true },
     })
+    setFeaturesEn('')
+    setFeaturesVi('')
   }
 
   const submit = (e: FormEvent) => {
@@ -368,10 +374,13 @@ export function VehiclesManager({
     if (!editing) return
     onSave({
       ...editing,
+      image: editing.image.trim() || '/images/fleet-cars.webp',
+      imageAlt: editing.imageAlt.trim() || editing.nameEn.trim() || editing.nameVi.trim() || 'Private car DAD Explore',
       featuresEn: featuresEn.split('\n').map(x => x.trim()).filter(Boolean),
       featuresVi: featuresVi.split('\n').map(x => x.trim()).filter(Boolean),
     })
     setEditing(null)
+    setIsNew(false)
   }
 
   return (
@@ -449,16 +458,34 @@ export function VehiclesManager({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={() => setEditing(null)}>
           <form onSubmit={submit} onClick={e => e.stopPropagation()} className="max-h-[90vh] w-full max-w-xl space-y-3 overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
             <h3 className="font-serif text-xl font-bold text-teal-dark">
-              {lang === 'vi' ? 'Chỉnh sửa thông tin xe' : 'Edit Vehicle'}
+              {isNew
+                ? lang === 'vi'
+                  ? 'Thêm xe mới'
+                  : 'Add New Vehicle'
+                : lang === 'vi'
+                  ? 'Chỉnh sửa thông tin xe'
+                  : 'Edit Vehicle'}
             </h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm font-medium">
                 {lang === 'vi' ? 'Tên xe (VI)' : 'Vehicle Name (VI)'}
-                <input required className={fieldCls} value={editing.nameVi} onChange={e => setEditing({ ...editing, nameVi: e.target.value })} />
+                <input
+                  required
+                  className={fieldCls}
+                  placeholder={lang === 'vi' ? 'VD: Xe 7 chỗ SUV / MPV' : 'e.g. Xe 7 chỗ SUV / MPV'}
+                  value={editing.nameVi}
+                  onChange={e => setEditing({ ...editing, nameVi: e.target.value })}
+                />
               </label>
               <label className="text-sm font-medium">
                 {lang === 'vi' ? 'Tên xe (EN)' : 'Vehicle Name (EN)'}
-                <input required className={fieldCls} value={editing.nameEn} onChange={e => setEditing({ ...editing, nameEn: e.target.value })} />
+                <input
+                  required
+                  className={fieldCls}
+                  placeholder="e.g. 7-Seat SUV / MPV"
+                  value={editing.nameEn}
+                  onChange={e => setEditing({ ...editing, nameEn: e.target.value })}
+                />
               </label>
               <label className="text-sm font-medium">
                 {lang === 'vi' ? 'Số chỗ' : 'Seats'}
@@ -478,7 +505,12 @@ export function VehiclesManager({
                   {lang === 'vi' ? 'Ảnh xe' : 'Vehicle Image'}
                 </label>
                 <div className="mt-1 flex gap-2">
-                  <input className={`${fieldCls} mt-0 flex-1`} value={editing.image} onChange={e => setEditing({ ...editing, image: e.target.value })} />
+                  <input
+                    className={`${fieldCls} mt-0 flex-1`}
+                    placeholder="/images/fleet-cars.webp"
+                    value={editing.image}
+                    onChange={e => setEditing({ ...editing, image: e.target.value })}
+                  />
                   <button
                     type="button"
                     onClick={() => setShowPicker(true)}
@@ -490,19 +522,41 @@ export function VehiclesManager({
               </div>
               <label className="text-sm font-medium">
                 {lang === 'vi' ? 'Sức chứa (VI)' : 'Capacity (VI)'}
-                <input className={fieldCls} value={editing.passengersLabelVi} onChange={e => setEditing({ ...editing, passengersLabelVi: e.target.value })} />
+                <input
+                  className={fieldCls}
+                  placeholder={lang === 'vi' ? 'VD: Tối đa 6 khách' : 'e.g. Tối đa 6 khách'}
+                  value={editing.passengersLabelVi}
+                  onChange={e => setEditing({ ...editing, passengersLabelVi: e.target.value })}
+                />
               </label>
               <label className="text-sm font-medium">
                 {lang === 'vi' ? 'Hành lý (VI)' : 'Luggage (VI)'}
-                <input className={fieldCls} value={editing.luggageVi} onChange={e => setEditing({ ...editing, luggageVi: e.target.value })} />
+                <input
+                  className={fieldCls}
+                  placeholder={lang === 'vi' ? 'VD: 4 vali tiêu chuẩn' : 'e.g. 4 vali tiêu chuẩn'}
+                  value={editing.luggageVi}
+                  onChange={e => setEditing({ ...editing, luggageVi: e.target.value })}
+                />
               </label>
               <label className="text-sm font-medium">
                 {lang === 'vi' ? 'Tiện ích (VI, mỗi dòng 1 mục)' : 'Features (VI, one per line)'}
-                <textarea rows={3} className={fieldCls} value={featuresVi} onChange={e => setFeaturesVi(e.target.value)} />
+                <textarea
+                  rows={3}
+                  className={fieldCls}
+                  placeholder={lang === 'vi' ? 'VD:\nĐiều hòa mát lạnh\nNước suối miễn phí' : 'e.g.\nĐiều hòa mát lạnh\nNước suối miễn phí'}
+                  value={featuresVi}
+                  onChange={e => setFeaturesVi(e.target.value)}
+                />
               </label>
               <label className="text-sm font-medium">
                 {lang === 'vi' ? 'Tiện ích (EN)' : 'Features (EN)'}
-                <textarea rows={3} className={fieldCls} value={featuresEn} onChange={e => setFeaturesEn(e.target.value)} />
+                <textarea
+                  rows={3}
+                  className={fieldCls}
+                  placeholder={'e.g.\nAir conditioning\nBottled water'}
+                  value={featuresEn}
+                  onChange={e => setFeaturesEn(e.target.value)}
+                />
               </label>
             </div>
             <div className="flex justify-end gap-2 pt-3">
@@ -510,7 +564,13 @@ export function VehiclesManager({
                 {lang === 'vi' ? 'Hủy' : 'Cancel'}
               </button>
               <button type="submit" className="rounded-full bg-teal px-6 py-2 text-sm font-bold text-white">
-                {lang === 'vi' ? 'Lưu xe' : 'Save Vehicle'}
+                {isNew
+                  ? lang === 'vi'
+                    ? 'Thêm xe'
+                    : 'Add Vehicle'
+                  : lang === 'vi'
+                    ? 'Lưu xe'
+                    : 'Save Vehicle'}
               </button>
             </div>
           </form>
@@ -539,13 +599,62 @@ export function ReviewsManager({
 }) {
   const { lang } = useI18n()
   const [editing, setEditing] = useState<(Review & { published?: boolean }) | null>(null)
+  const [reviewLang, setReviewLang] = useState<'en' | 'vi' | 'other'>('en')
+  const [singleText, setSingleText] = useState('')
+  const [saving, setSaving] = useState(false)
   const pager = usePagination(reviews, 6)
 
-  const submit = (e: FormEvent) => {
+  const openEditor = (review: Review & { published?: boolean }, defaultLang?: 'en' | 'vi' | 'other') => {
+    const inferred: 'en' | 'vi' | 'other' =
+      defaultLang ??
+      (review.sourceLang === 'vi'
+        ? 'vi'
+        : review.sourceLang === 'other'
+          ? 'other'
+          : review.text?.trim()
+            ? 'en'
+            : review.textVi?.trim()
+              ? 'vi'
+              : 'en')
+    setReviewLang(inferred)
+    setSingleText(inferred === 'vi' ? review.textVi || review.text || '' : review.text || review.textVi || '')
+    setEditing({ ...review })
+  }
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!editing) return
-    onSave(editing)
-    setEditing(null)
+    const raw = singleText.trim()
+    if (!raw) return
+    setSaving(true)
+    try {
+      let textEn = raw
+      let textVi = raw
+      if (reviewLang === 'vi') {
+        textVi = raw
+        textEn = await translateText(raw, 'vi', 'en')
+      } else if (reviewLang === 'en') {
+        textEn = raw
+        textVi = await translateText(raw, 'en', 'vi')
+      } else {
+        // Other language: keep original text in EN slot (or show everywhere) and translate to VI & EN
+        const [trEn, trVi] = await Promise.all([
+          translateText(raw, 'other', 'en'),
+          translateText(raw, 'other', 'vi'),
+        ])
+        textEn = trEn || raw
+        textVi = trVi || raw
+      }
+      onSave({
+        ...editing,
+        sourceLang: reviewLang,
+        text: textEn,
+        textVi,
+      })
+      setEditing(null)
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -557,23 +666,27 @@ export function ReviewsManager({
           </h1>
           <p className="mt-1 text-sm font-medium text-ink/80">
             {lang === 'vi'
-              ? 'Quản lý đánh giá thực tế từ du khách (tự động đồng bộ ra trang chủ và trang chi tiết tour).'
-              : 'Manage guest testimonials (automatically synced to homepage and tour pages).'}
+              ? 'Chỉ cần nhập đánh giá bằng 1 ngôn ngữ gốc, hệ thống sẽ tự động dịch khi chuyển ngôn ngữ và vẫn hiển thị đầy đủ trên cả bản tiếng Việt lẫn tiếng Anh.'
+              : 'Enter each review in a single language; the site automatically translates it when switching languages and displays all guest reviews.'}
           </p>
         </div>
         <button
           type="button"
           onClick={() =>
-            setEditing({
-              id: `rev-${Date.now().toString(36)}`,
-              name: '',
-              country: '',
-              category: 'City Tours',
-              text: '',
-              textVi: '',
-              isSample: false,
-              published: true,
-            })
+            openEditor(
+              {
+                id: `rev-${Date.now().toString(36)}`,
+                name: '',
+                country: '',
+                category: 'City Tours',
+                text: '',
+                textVi: '',
+                sourceLang: 'en',
+                isSample: false,
+                published: true,
+              },
+              'en'
+            )
           }
           className="rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark"
         >
@@ -617,7 +730,7 @@ export function ReviewsManager({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setEditing({ ...r })}
+                  onClick={() => openEditor(r)}
                   className="rounded-full border border-teal bg-teal/5 px-3.5 py-1.5 text-sm font-semibold text-teal-dark hover:bg-teal hover:text-white"
                 >
                   {lang === 'vi' ? 'Sửa' : 'Edit'}
@@ -661,21 +774,42 @@ export function ReviewsManager({
                 <input required className={fieldCls} value={editing.country} onChange={e => setEditing({ ...editing, country: e.target.value })} />
               </label>
             </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-sm font-medium">
+                {lang === 'vi' ? 'Nhóm tour' : 'Tour Category'}
+                <select className={fieldCls} value={editing.category} onChange={e => setEditing({ ...editing, category: e.target.value as Category })}>
+                  {categories.map(c => (
+                    <option key={c} value={c}>{lang === 'vi' ? categoryLabelsVi[c] : c}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm font-medium">
+                {lang === 'vi' ? 'Ngôn ngữ đánh giá' : 'Review Language'}
+                <select
+                  className={fieldCls}
+                  value={reviewLang}
+                  onChange={e => setReviewLang(e.target.value as 'en' | 'vi' | 'other')}
+                >
+                  <option value="en">{lang === 'vi' ? 'Tiếng Anh (EN)' : 'English (EN)'}</option>
+                  <option value="vi">{lang === 'vi' ? 'Tiếng Việt (VI)' : 'Vietnamese (VI)'}</option>
+                  <option value="other">{lang === 'vi' ? 'Ngôn ngữ khác (tự động nhận diện)' : 'Other language (auto-detect)'}</option>
+                </select>
+              </label>
+            </div>
             <label className="block text-sm font-medium">
-              {lang === 'vi' ? 'Nhóm tour' : 'Tour Category'}
-              <select className={fieldCls} value={editing.category} onChange={e => setEditing({ ...editing, category: e.target.value as Category })}>
-                {categories.map(c => (
-                  <option key={c} value={c}>{lang === 'vi' ? categoryLabelsVi[c] : c}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block text-sm font-medium">
-              {lang === 'vi' ? 'Nội dung (EN)' : 'Review Text (EN)'}
-              <textarea required rows={3} className={fieldCls} value={editing.text} onChange={e => setEditing({ ...editing, text: e.target.value })} />
-            </label>
-            <label className="block text-sm font-medium">
-              {lang === 'vi' ? 'Nội dung (VI)' : 'Review Text (VI)'}
-              <textarea required rows={3} className={fieldCls} value={editing.textVi} onChange={e => setEditing({ ...editing, textVi: e.target.value })} />
+              {lang === 'vi' ? 'Nội dung đánh giá' : 'Review Text'}
+              <textarea
+                required
+                rows={4}
+                className={fieldCls}
+                placeholder={
+                  lang === 'vi'
+                    ? 'Nhập nội dung đánh giá gốc của khách (sẽ tự động dịch khi đổi ngôn ngữ trên website)...'
+                    : 'Enter the original guest review (auto-translated across site languages)...'
+                }
+                value={singleText}
+                onChange={e => setSingleText(e.target.value)}
+              />
             </label>
             <div className="flex gap-4 text-sm">
               <label className="flex items-center gap-2">
@@ -688,11 +822,11 @@ export function ReviewsManager({
               </label>
             </div>
             <div className="flex justify-end gap-2 pt-3">
-              <button type="button" onClick={() => setEditing(null)} className="rounded-full border border-sand px-5 py-2 text-sm font-semibold">
+              <button type="button" disabled={saving} onClick={() => setEditing(null)} className="rounded-full border border-sand px-5 py-2 text-sm font-semibold disabled:opacity-50">
                 {lang === 'vi' ? 'Hủy' : 'Cancel'}
               </button>
-              <button type="submit" className="rounded-full bg-teal px-6 py-2 text-sm font-bold text-white">
-                {lang === 'vi' ? 'Lưu' : 'Save'}
+              <button type="submit" disabled={saving} className="rounded-full bg-teal px-6 py-2 text-sm font-bold text-white disabled:opacity-60">
+                {saving ? (lang === 'vi' ? 'Đang dịch & lưu...' : 'Translating & saving...') : (lang === 'vi' ? 'Lưu' : 'Save')}
               </button>
             </div>
           </form>
@@ -755,9 +889,9 @@ export function FaqsManager({
         </button>
       </div>
 
-      <div className="space-y-3">
+      <div className="grid gap-4 md:grid-cols-2">
         {pager.pageItems.map(f => (
-          <div key={f.id} className="rounded-2xl border border-sand bg-white p-4 shadow-sm">
+          <div key={f.id} className="flex flex-col rounded-2xl border border-sand bg-white p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="rounded-md bg-sand px-2.5 py-0.5 text-xs font-bold uppercase text-ink/80">{f.topic}</span>
               <div className="flex gap-2">

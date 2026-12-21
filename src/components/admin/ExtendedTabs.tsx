@@ -96,7 +96,7 @@ export function ReportsTab({ reports, onReload }: { reports: ReportsData | null;
           <p className="font-serif text-xl font-bold text-ink">
             {vi ? 'Chưa có báo cáo.' : 'No reports yet.'}
           </p>
-          <p className="mt-1.5 max-w-md text-sm text-ink/70">
+          <p className="mt-1.5 max-w-2xl text-sm text-ink/70 lg:max-w-none lg:whitespace-nowrap">
             {vi
               ? 'Khi có dữ liệu đơn đặt chỗ và giao dịch, hệ thống sẽ tự động tổng hợp báo cáo tại đây.'
               : 'Reports will appear here automatically once bookings and transactions are recorded.'}
@@ -740,17 +740,29 @@ export function MediaLibraryTab({
   const [altVi, setAltVi] = useState('')
   const [altEn, setAltEn] = useState('')
   const [showPicker, setShowPicker] = useState(false)
+  const [imageKitMissing, setImageKitMissing] = useState(false)
   const [sourceTab, setSourceTab] = useState<'uploaded' | 'builtin'>(items.length > 0 ? 'uploaded' : 'builtin')
 
-  const pgUploaded = usePagination(items, 9)
-  const pgBuiltin = usePagination(BUILTIN_GALLERY, 9)
+  const pgUploaded = usePagination(items, 18)
+  const pgBuiltin = usePagination(BUILTIN_GALLERY, 18)
 
   const handleUpload = async (file: File | null) => {
     if (!file) return
+    setImageKitMissing(false)
     setUploading(true)
     const res = await uploadAdminMedia(file, { altVi, altEn, category: 'general' })
     setUploading(false)
-    if (!res.ok) return flash(vi ? `Tải ảnh thất bại: ${res.error}` : `Upload failed: ${res.error}`)
+    if (!res.ok) {
+      if (/imagekit is not configured|imagekit_private_key/i.test(res.error || '')) {
+        setImageKitMissing(true)
+        return flash(
+          vi
+            ? 'Chưa cấu hình ImageKit. Xem hướng dẫn thiết lập ngay bên dưới.'
+            : 'ImageKit is not configured yet. See setup steps below.'
+        )
+      }
+      return flash(vi ? `Tải ảnh thất bại: ${res.error}` : `Upload failed: ${res.error}`)
+    }
     setAltVi('')
     setAltEn('')
     setSourceTab('uploaded')
@@ -843,35 +855,135 @@ export function MediaLibraryTab({
             </button>
           </div>
         </div>
+
+        {imageKitMissing && (
+          <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-bold">
+                  {vi
+                    ? 'Chưa cấu hình kho lưu trữ ảnh ImageKit (thiếu IMAGEKIT_PRIVATE_KEY)'
+                    : 'ImageKit storage is not configured (missing IMAGEKIT_PRIVATE_KEY)'}
+                </p>
+                <p className="mt-1 text-xs text-amber-900/85">
+                  {vi
+                    ? 'Thực hiện các bước sau trên Cloudflare để bật chức năng tải ảnh từ thiết bị:'
+                    : 'Follow these steps on Cloudflare to enable device image uploads:'}
+                </p>
+                <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-amber-950">
+                  {vi ? (
+                    <>
+                      <li>
+                        Đăng nhập <strong>ImageKit.io</strong> → vào <strong>Dashboard</strong> →{' '}
+                        <strong>Developer Options</strong> → sao chép <strong>Private Key</strong> (và{' '}
+                        <strong>URL Endpoint</strong> có dạng <code className="rounded bg-amber-100 px-1">https://ik.imagekit.io/&lt;id&gt;</code>).
+                      </li>
+                      <li>
+                        Mở <strong>Cloudflare Dashboard</strong> → <strong>Workers &amp; Pages</strong> → chọn{' '}
+                        <strong>dadexplore</strong> → <strong>Settings</strong> →{' '}
+                        <strong>Variables and Secrets</strong> → nhấn <strong>Add</strong>.
+                      </li>
+                      <li>
+                        Chọn kiểu <strong>Secret</strong>, nhập tên biến{' '}
+                        <code className="rounded bg-amber-100 px-1 font-semibold">IMAGEKIT_PRIVATE_KEY</code>, dán Private Key vào ô Value → nhấn{' '}
+                        <strong>Save / Deploy</strong> (hoặc chạy CLI:{' '}
+                        <code className="rounded bg-amber-100 px-1">npx wrangler secret put IMAGEKIT_PRIVATE_KEY</code>).
+                      </li>
+                      <li>
+                        <em>Tùy chọn:</em> thêm biến <code className="rounded bg-amber-100 px-1">IMAGEKIT_URL_ENDPOINT</code> nếu dùng đường dẫn ảnh cũ và{' '}
+                        <code className="rounded bg-amber-100 px-1">IMAGEKIT_UPLOAD_FOLDER</code> (mặc định <code className="rounded bg-amber-100 px-1">/dad-explore</code>).
+                      </li>
+                      <li>
+                        Sau khi lưu và triển khai lại, tải lại trang này để tải ảnh từ thiết bị. Trong lúc chờ cấu hình, bạn vẫn có thể dùng tab{' '}
+                        <button
+                          type="button"
+                          onClick={() => setSourceTab('builtin')}
+                          className="font-bold underline hover:text-teal-dark"
+                        >
+                          Ảnh có sẵn
+                        </button>
+                        .
+                      </li>
+                    </>
+                  ) : (
+                    <>
+                      <li>
+                        Sign in to <strong>ImageKit.io</strong> → <strong>Dashboard</strong> →{' '}
+                        <strong>Developer Options</strong> → copy your <strong>Private Key</strong> (and{' '}
+                        <strong>URL Endpoint</strong>).
+                      </li>
+                      <li>
+                        Open <strong>Cloudflare Dashboard</strong> → <strong>Workers &amp; Pages</strong> →{' '}
+                        <strong>dadexplore</strong> → <strong>Settings</strong> →{' '}
+                        <strong>Variables and Secrets</strong> → click <strong>Add</strong>.
+                      </li>
+                      <li>
+                        Select type <strong>Secret</strong>, name it{' '}
+                        <code className="rounded bg-amber-100 px-1 font-semibold">IMAGEKIT_PRIVATE_KEY</code>, paste the key, and click{' '}
+                        <strong>Save / Deploy</strong> (or run{' '}
+                        <code className="rounded bg-amber-100 px-1">npx wrangler secret put IMAGEKIT_PRIVATE_KEY</code>).
+                      </li>
+                      <li>
+                        <em>Optional:</em> add <code className="rounded bg-amber-100 px-1">IMAGEKIT_URL_ENDPOINT</code> and{' '}
+                        <code className="rounded bg-amber-100 px-1">IMAGEKIT_UPLOAD_FOLDER</code> (defaults to <code className="rounded bg-amber-100 px-1">/dad-explore</code>).
+                      </li>
+                      <li>
+                        Reload this page after deploying to upload images. Meanwhile, you can use the{' '}
+                        <button
+                          type="button"
+                          onClick={() => setSourceTab('builtin')}
+                          className="font-bold underline hover:text-teal-dark"
+                        >
+                          Built-in library
+                        </button>
+                        .
+                      </li>
+                    </>
+                  )}
+                </ol>
+              </div>
+              <button
+                type="button"
+                onClick={() => setImageKitMissing(false)}
+                aria-label={vi ? 'Đóng hướng dẫn' : 'Dismiss guide'}
+                className="shrink-0 rounded-full px-2 py-0.5 text-base font-bold text-amber-900/70 hover:bg-amber-200/70 hover:text-amber-950"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {sourceTab === 'uploaded' && (
         <>
           {items.length > 0 ? (
             <>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                 {pgUploaded.pageItems.map(asset => (
-                  <div key={asset.id} className="overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
+                  <div key={asset.id} className="overflow-hidden rounded-xl border border-sand bg-white shadow-sm">
                     <img
                       src={asset.url}
                       alt={asset.altVi || asset.altEn || asset.key}
                       className="aspect-[4/3] w-full bg-sand object-cover"
                     />
-                    <div className="space-y-2 p-4 text-sm">
-                      <p className="truncate font-semibold text-ink">{asset.altVi || asset.altEn || asset.key}</p>
-                      <p className="text-xs text-ink/65">
-                        {Math.round(asset.sizeBytes / 1024)} KB | {asset.contentType}
+                    <div className="space-y-1.5 p-2.5 text-xs">
+                      <p className="truncate font-semibold text-ink" title={asset.altVi || asset.altEn || asset.key}>
+                        {asset.altVi || asset.altEn || asset.key}
                       </p>
-                      <div className="flex flex-wrap gap-2 pt-1">
+                      <p className="text-[11px] text-ink/60">
+                        {Math.round(asset.sizeBytes / 1024)} KB
+                      </p>
+                      <div className="flex flex-wrap gap-1 pt-0.5">
                         <button
                           type="button"
                           onClick={() => {
                             navigator.clipboard?.writeText(asset.url)
                             flash(vi ? 'Đã sao chép đường dẫn ảnh.' : 'Image URL copied.')
                           }}
-                          className="rounded-full border border-teal px-3 py-1 text-xs font-bold text-teal-dark hover:bg-teal hover:text-white"
+                          className="rounded-full border border-teal px-2 py-0.5 text-[11px] font-bold text-teal-dark hover:bg-teal hover:text-white"
                         >
-                          {vi ? 'Chép link' : 'Copy URL'}
+                          {vi ? 'Chép' : 'Copy'}
                         </button>
                         <button
                           type="button"
@@ -882,9 +994,9 @@ export function MediaLibraryTab({
                             if (!res.ok) return flash(vi ? `Lỗi cập nhật: ${res.error}` : `Update failed: ${res.error}`)
                             onReload()
                           }}
-                          className="rounded-full border border-sand px-3 py-1 text-xs font-semibold text-ink/80 hover:border-teal"
+                          className="rounded-full border border-sand px-2 py-0.5 text-[11px] font-semibold text-ink/80 hover:border-teal"
                         >
-                          {vi ? 'Sửa mô tả' : 'Edit alt'}
+                          {vi ? 'Sửa' : 'Edit'}
                         </button>
                         <button
                           type="button"
@@ -895,9 +1007,9 @@ export function MediaLibraryTab({
                             flash(vi ? 'Đã xóa ảnh.' : 'Image deleted.')
                             onReload()
                           }}
-                          className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
+                          className="rounded-full border border-red-200 px-2 py-0.5 text-[11px] font-bold text-red-700 hover:bg-red-50"
                         >
-                          {vi ? 'Xóa' : 'Delete'}
+                          {vi ? 'Xóa' : 'Del'}
                         </button>
                       </div>
                     </div>
@@ -932,19 +1044,21 @@ export function MediaLibraryTab({
 
       {sourceTab === 'builtin' && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {pgBuiltin.pageItems.map(img => (
-              <div key={img.url} className="overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
+              <div key={img.url} className="overflow-hidden rounded-xl border border-sand bg-white shadow-sm">
                 <img src={img.url} alt={vi ? img.labelVi : img.labelEn} className="aspect-[4/3] w-full bg-sand object-cover" />
-                <div className="flex items-center justify-between gap-2 p-4">
-                  <p className="truncate text-sm font-semibold text-ink">{vi ? img.labelVi : img.labelEn}</p>
+                <div className="flex flex-col gap-1.5 p-2.5">
+                  <p className="truncate text-xs font-semibold text-ink" title={vi ? img.labelVi : img.labelEn}>
+                    {vi ? img.labelVi : img.labelEn}
+                  </p>
                   <button
                     type="button"
                     onClick={() => {
                       navigator.clipboard?.writeText(img.url)
                       flash(vi ? 'Đã sao chép đường dẫn ảnh.' : 'Image URL copied.')
                     }}
-                    className="shrink-0 rounded-full border border-teal px-3 py-1 text-xs font-bold text-teal-dark hover:bg-teal hover:text-white"
+                    className="w-full rounded-full border border-teal px-2.5 py-1 text-[11px] font-bold text-teal-dark hover:bg-teal hover:text-white"
                   >
                     {vi ? 'Chép link' : 'Copy URL'}
                   </button>
@@ -1214,7 +1328,18 @@ export function OperationsTab({
           >
             <input required placeholder={vi ? 'Biển số (VD: 43A-123.45)' : 'Plate number (43A-...)'} className={fieldCls} value={fleetForm.plateNumber} onChange={e => setFleetForm({ ...fleetForm, plateNumber: e.target.value })} />
             <input required placeholder={vi ? 'Dòng xe (Innova, Transit...)' : 'Model (Innova, Transit...)'} className={fieldCls} value={fleetForm.model} onChange={e => setFleetForm({ ...fleetForm, model: e.target.value })} />
-            <input type="number" min={4} max={45} className={fieldCls} value={fleetForm.seats} onChange={e => setFleetForm({ ...fleetForm, seats: Number(e.target.value) || 4 })} />
+            <label className="block text-xs font-semibold text-ink/75">
+              {vi ? 'Số chỗ ngồi (từ 4 đến 45 chỗ)' : 'Number of seats (4–45)'}
+              <input
+                type="number"
+                min={4}
+                max={45}
+                placeholder={vi ? 'VD: 4, 7, 9, 16' : 'e.g. 4, 7, 9, 16'}
+                className={fieldCls}
+                value={fleetForm.seats}
+                onChange={e => setFleetForm({ ...fleetForm, seats: Number(e.target.value) || 4 })}
+              />
+            </label>
             <button type="submit" className={`${btnPrimary} w-full`}>{vi ? 'Thêm xe' : 'Add vehicle'}</button>
           </form>
           <ul className="mt-4 divide-y divide-sand text-sm">

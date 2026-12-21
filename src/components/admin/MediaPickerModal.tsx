@@ -29,6 +29,7 @@ export function MediaPickerModal({
   const [items, setItems] = useState<MediaAssetItem[]>([])
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
+  const [imageKitMissing, setImageKitMissing] = useState(false)
 
   useEffect(() => {
     fetchAdminMedia().then(res => {
@@ -39,10 +40,15 @@ export function MediaPickerModal({
   const handleUpload = async (file: File | null) => {
     if (!file) return
     setError('')
+    setImageKitMissing(false)
     setUploading(true)
     const res = await uploadAdminMedia(file, { category: 'general' })
     setUploading(false)
     if (!res.ok || !res.data?.url) {
+      if (/imagekit is not configured|imagekit_private_key/i.test(res.error || '')) {
+        setImageKitMissing(true)
+        return
+      }
       setError(
         res.error ||
           (lang === 'vi' ? 'Tải ảnh thất bại. Vui lòng thử lại.' : 'Upload failed. Please try again.')
@@ -96,6 +102,33 @@ export function MediaPickerModal({
             </button>
           </div>
         </div>
+
+        {imageKitMissing && (
+          <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-950">
+            <p className="font-bold">
+              {lang === 'vi'
+                ? 'Chưa cấu hình ImageKit (thiếu IMAGEKIT_PRIVATE_KEY trên Cloudflare).'
+                : 'ImageKit is not configured (missing IMAGEKIT_PRIVATE_KEY on Cloudflare).'}
+            </p>
+            <p className="mt-1">
+              {lang === 'vi' ? (
+                <>
+                  Lấy <strong>Private Key</strong> tại <strong>ImageKit.io → Dashboard → Developer Options</strong>, sau đó vào{' '}
+                  <strong>Cloudflare Dashboard → Workers &amp; Pages → dadexplore → Settings → Variables and Secrets → Add (Secret)</strong>{' '}
+                  với tên <code className="rounded bg-amber-100 px-1 font-semibold">IMAGEKIT_PRIVATE_KEY</code> rồi lưu &amp; deploy lại. Hoặc chạy CLI:{' '}
+                  <code className="rounded bg-amber-100 px-1">npx wrangler secret put IMAGEKIT_PRIVATE_KEY</code>. Hiện tại bạn có thể chọn ảnh có sẵn bên dưới.
+                </>
+              ) : (
+                <>
+                  Copy your <strong>Private Key</strong> from <strong>ImageKit.io → Dashboard → Developer Options</strong>, add it as Secret{' '}
+                  <code className="rounded bg-amber-100 px-1 font-semibold">IMAGEKIT_PRIVATE_KEY</code> under{' '}
+                  <strong>Cloudflare Dashboard → Workers &amp; Pages → dadexplore → Settings → Variables and Secrets</strong>, and redeploy (or run{' '}
+                  <code className="rounded bg-amber-100 px-1">npx wrangler secret put IMAGEKIT_PRIVATE_KEY</code>). You can pick a built-in image below meanwhile.
+                </>
+              )}
+            </p>
+          </div>
+        )}
 
         {error && (
           <p className="mt-3 rounded-xl bg-red-50 px-3.5 py-2 text-sm text-red-800">{error}</p>

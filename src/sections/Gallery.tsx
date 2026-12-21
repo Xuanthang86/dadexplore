@@ -57,9 +57,14 @@ export default function Gallery() {
                   </option>
                 ))}
               </select>
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-teal-dark" aria-hidden="true">
-                ▾
-              </span>
+              <svg
+                className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M6 9l6 6 6-6H6z" />
+              </svg>
             </div>
           </div>
         </div>
