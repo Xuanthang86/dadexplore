@@ -4,7 +4,6 @@ import App from './App'
 import { captureAdAttribution } from './lib/analytics'
 import { I18nProvider } from './lib/i18n'
 import { cleanUrl } from './lib/share'
-import './index.css'
 
 // Capture ad attribution for booking CRM & conversion tracking, then keep visible URL clean.
 captureAdAttribution()

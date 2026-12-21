@@ -85,7 +85,7 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
   display: flex;
   width: max-content;
   will-change: transform;
-  animation: dad-marquee 32s linear infinite;
+  animation: dad-marquee 48s linear infinite;
 }
 
 .animate-marquee:hover {

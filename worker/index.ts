@@ -428,6 +428,7 @@ export default {
         }
         const headers = new Headers(assetRes.headers)
         headers.set('content-type', 'text/html; charset=utf-8')
+        headers.set('cache-control', 'public, max-age=0, must-revalidate')
         headers.delete('content-length')
         headers.delete('content-encoding')
         return new Response(rewritten, { status: assetRes.status, headers })

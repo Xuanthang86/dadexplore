@@ -524,7 +524,8 @@ export default function App() {
           .map(s => s.trim())
           .filter(Boolean)
         const baseItems = items.length > 0 ? items : [rawPromo.replace(/[·•]/g, ' ').trim()]
-        const repeatedHalf = Array.from({ length: 4 }, () => baseItems).flat()
+        const repeatCount = baseItems.length >= 6 ? 2 : 4
+        const repeatedHalf = Array.from({ length: repeatCount }, () => baseItems).flat()
         return (
           <div className="no-print overflow-hidden bg-teal-dark py-1.5 text-xs font-medium text-ivory sm:text-[13px]">
             <div className="animate-marquee items-center whitespace-nowrap">

@@ -58,8 +58,10 @@ export function getDefaultSettings(): Record<string, string> {
     default_seo_description:
       'Du lịch như người bản địa với xe riêng 4-16 chỗ, hướng dẫn viên tiếng Anh và giá minh bạch tại Đà Nẵng, Hội An và Huế.',
     promo_bar_enabled: 'true',
-    promo_bar_en: 'Private cars (4-16 seats) - Transparent pricing - Fast WhatsApp replies',
-    promo_bar_vi: 'Xe riêng 4-16 chỗ - Giá minh bạch - Phản hồi nhanh qua WhatsApp',
+    promo_bar_en:
+      'Private cars (4-16 seats) - Transparent pricing - Fast WhatsApp replies - Da Nang Airport (DAD) pickup & drop-off - 100% private tours for your group - Friendly local guides - Flexible schedules & photo stops - Pay comfortably after your trip',
+    promo_bar_vi:
+      'Xe riêng 4-16 chỗ - Giá minh bạch - Phản hồi nhanh qua WhatsApp - Đưa đón sân bay Đà Nẵng (DAD) đúng giờ - Tour riêng 100% không ghép đoàn - Tài xế & hướng dẫn viên bản địa thân thiện - Lịch trình linh hoạt, dừng chụp ảnh thoải mái - Thanh toán trực tiếp sau chuyến đi',
   }
 }
 
@@ -96,10 +98,23 @@ export function readLocalStore(): LocalStoreState {
     if (!raw) return makeDefaultState()
     const parsed = JSON.parse(raw) as Partial<LocalStoreState>
     const base = makeDefaultState()
+    const mergedSettings = { ...base.settings, ...(parsed.settings ?? {}) }
+    if (
+      mergedSettings.promo_bar_en ===
+      'Private cars (4-16 seats) - Transparent pricing - Fast WhatsApp replies'
+    ) {
+      mergedSettings.promo_bar_en = base.settings.promo_bar_en
+    }
+    if (
+      mergedSettings.promo_bar_vi ===
+      'Xe riêng 4-16 chỗ - Giá minh bạch - Phản hồi nhanh qua WhatsApp'
+    ) {
+      mergedSettings.promo_bar_vi = base.settings.promo_bar_vi
+    }
     return {
       ...base,
       ...parsed,
-      settings: { ...base.settings, ...(parsed.settings ?? {}) },
+      settings: mergedSettings,
       tours: Array.isArray(parsed.tours) && parsed.tours.length > 0 ? parsed.tours : base.tours,
       vehicles: Array.isArray(parsed.vehicles) && parsed.vehicles.length > 0 ? parsed.vehicles : base.vehicles,
       reviews: Array.isArray(parsed.reviews) ? parsed.reviews : base.reviews,
