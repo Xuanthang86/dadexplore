@@ -101,26 +101,31 @@ export default function Tours({ tours, filter, setFilter, onOpenDetail, onCustom
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label={t('tours')}>
-        {(['All', ...categories] as const).map(c => {
-          const label = c === 'All' ? t('all') : lang === 'vi' ? categoryLabelsVi[c] : c
-          return (
-            <button
-              key={c}
-              type="button"
-              role="tab"
-              aria-selected={filter === c}
-              onClick={() => setFilter(c)}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition sm:px-4 sm:text-sm ${
-                filter === c
-                  ? 'border-teal bg-teal text-white'
-                  : 'border-sand bg-white hover:border-teal'
-              }`}
-            >
-              {label}
-            </button>
-          )
-        })}
+      <div className="mt-4 flex flex-wrap items-center gap-2.5">
+        <label htmlFor="tours-category-select" className="text-xs font-semibold uppercase tracking-wide text-teal-dark">
+          {lang === 'vi' ? 'Danh mục tour:' : 'Category:'}
+        </label>
+        <div className="relative w-full max-w-xs">
+          <select
+            id="tours-category-select"
+            value={filter}
+            onChange={e => setFilter(e.target.value as 'All' | Category)}
+            className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2.5 pr-10 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
+          >
+            {(['All', ...categories] as const).map(c => {
+              const label = c === 'All' ? t('all') : lang === 'vi' ? categoryLabelsVi[c] : c
+              const count = c === 'All' ? tours.length : tours.filter(item => item.category === c).length
+              return (
+                <option key={c} value={c}>
+                  {label} ({count})
+                </option>
+              )
+            })}
+          </select>
+          <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-teal-dark" aria-hidden="true">
+            ▾
+          </span>
+        </div>
       </div>
 
       {list.length === 0 ? (

@@ -188,7 +188,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
           : '',
         estimate.isContact
           ? 'Chi phí: Liên hệ báo giá'
-          : `Ước tính khởi điểm: ${estimate.formattedTotal} (${currency}) — xác nhận lại trước khi chốt`,
+          : `Ước tính khởi điểm: ${estimate.formattedTotal} (${currency}) - xác nhận lại trước khi chốt`,
         `Họ tên: ${customerName || '-'}`,
         `Điện thoại / WhatsApp: ${customerPhone || '-'}`,
         customerEmail ? `Email: ${customerEmail}` : '',
@@ -219,7 +219,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
         : '',
       estimate.isContact
         ? 'Price: Contact for quote'
-        : `Estimated starting total: ${estimate.formattedTotal} (${currency}) — to confirm`,
+        : `Estimated starting total: ${estimate.formattedTotal} (${currency}) - to confirm`,
       `Name: ${customerName || '-'}`,
       `Phone / WhatsApp: ${customerPhone || '-'}`,
       customerEmail ? `Email: ${customerEmail}` : '',
@@ -337,8 +337,8 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
       message: buildMessage(),
       note:
         lang === 'vi'
-          ? 'Môi trường xem trước này chưa kết nối máy chủ đặt tour. Chưa có dữ liệu giả nào được lưu — hãy bấm gửi WhatsApp hoặc thư điện tử bên dưới để gửi yêu cầu trực tiếp.'
-          : 'This static preview is not yet connected to the live booking database. Nothing was faked — click WhatsApp or Email below to send your request directly.',
+          ? 'Môi trường xem trước này chưa kết nối máy chủ đặt tour. Chưa có dữ liệu giả nào được lưu - hãy bấm gửi WhatsApp hoặc thư điện tử bên dưới để gửi yêu cầu trực tiếp.'
+          : 'This static preview is not yet connected to the live booking database. Nothing was faked - click WhatsApp or Email below to send your request directly.',
     })
   }
 
@@ -373,32 +373,36 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
           </h2>
           <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80">
             {lang === 'vi'
-              ? 'Chọn dịch vụ, kiểm tra mức giá cụ thể (hoặc Liên hệ cho gói thiết kế riêng), xác nhận thông tin và gửi yêu cầu — hệ thống tạo mã tham chiếu và soạn sẵn tin nhắn WhatsApp.'
+              ? 'Chọn dịch vụ, kiểm tra mức giá cụ thể (hoặc Liên hệ cho gói thiết kế riêng), xác nhận thông tin và gửi yêu cầu - hệ thống tạo mã tham chiếu và soạn sẵn tin nhắn WhatsApp.'
               : 'Pick your service, review the transparent estimate (or Contact quote for custom routes), confirm your details, and submit to generate a booking reference and ready-to-send WhatsApp message.'}
           </p>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label={lang === 'vi' ? 'Loại dịch vụ' : 'Booking service type'}>
-          {tabs.map(tab => (
-            <button
-              key={tab.value}
-              type="button"
-              role="tab"
-              aria-selected={serviceType === tab.value}
-              onClick={() => {
-                setServiceType(tab.value)
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          <label htmlFor="booking-service-select" className="text-xs font-semibold uppercase tracking-wide text-teal-dark">
+            {lang === 'vi' ? 'Loại dịch vụ:' : 'Service type:'}
+          </label>
+          <div className="relative w-full max-w-xs">
+            <select
+              id="booking-service-select"
+              value={serviceType}
+              onChange={e => {
+                setServiceType(e.target.value as ServiceType)
                 setConfirmation(null)
                 setReviewing(false)
               }}
-              className={`rounded-full border px-4 py-2 text-xs font-bold transition sm:text-sm ${
-                serviceType === tab.value
-                  ? 'border-teal bg-teal text-white'
-                  : 'border-ink/15 bg-white text-ink hover:border-teal'
-              }`}
+              className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2.5 pr-10 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
             >
-              {lang === 'vi' ? tab.vi : tab.en}
-            </button>
-          ))}
+              {tabs.map(tab => (
+                <option key={tab.value} value={tab.value}>
+                  {lang === 'vi' ? tab.vi : tab.en}
+                </option>
+              ))}
+            </select>
+            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-teal-dark" aria-hidden="true">
+              ▾
+            </span>
+          </div>
         </div>
 
         <div className="mt-5 grid gap-5 lg:grid-cols-12">
@@ -767,8 +771,8 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
               {estimate.isContact && (
                 <p className="mt-3 text-justify text-xs leading-relaxed text-ink/75">
                   {lang === 'vi'
-                    ? 'Dịch vụ này đang để chế độ Liên hệ — chúng tôi không tự ý điền giá cứng. Gửi thông tin để nhận báo giá minh bạch bằng văn bản trước khi xác nhận.'
-                    : 'This service uses Contact pricing — no preset price is applied. Send your details and we will reply with an honest itemized quote before confirmation.'}
+                    ? 'Dịch vụ này đang để chế độ Liên hệ - chúng tôi không tự ý điền giá cứng. Gửi thông tin để nhận báo giá minh bạch bằng văn bản trước khi xác nhận.'
+                    : 'This service uses Contact pricing - no preset price is applied. Send your details and we will reply with an honest itemized quote before confirmation.'}
                 </p>
               )}
             </div>

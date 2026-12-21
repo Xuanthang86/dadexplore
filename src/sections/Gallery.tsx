@@ -40,22 +40,27 @@ export default function Gallery() {
             <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">{t('gallery')}</h2>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {REGIONS.map(r => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setRegion(r)}
-                aria-pressed={region === r}
-                className={`rounded-full border px-3.5 py-1 text-xs font-semibold transition ${
-                  region === r
-                    ? 'border-teal bg-teal text-white'
-                    : 'border-sand bg-white text-ink hover:border-teal'
-                }`}
+          <div className="flex w-full items-center gap-2.5 sm:w-auto">
+            <label htmlFor="gallery-region-select" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-teal-dark">
+              {lang === 'vi' ? 'Khu vực:' : 'Region:'}
+            </label>
+            <div className="relative flex-1 sm:w-52">
+              <select
+                id="gallery-region-select"
+                value={region}
+                onChange={e => setRegion(e.target.value as (typeof REGIONS)[number])}
+                className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2 pr-9 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
               >
-                {lang === 'vi' ? REGION_LABELS_VI[r] : r === 'All' ? t('all') : r}
-              </button>
-            ))}
+                {REGIONS.map(r => (
+                  <option key={r} value={r}>
+                    {lang === 'vi' ? REGION_LABELS_VI[r] : r === 'All' ? t('all') : r}
+                  </option>
+                ))}
+              </select>
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-teal-dark" aria-hidden="true">
+                ▾
+              </span>
+            </div>
           </div>
         </div>
 

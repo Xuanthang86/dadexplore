@@ -48,16 +48,24 @@ export default function BlogPage({
 
     return (
       <article className="mx-auto max-w-3xl px-4 py-8 md:py-12">
-        <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-xs text-ink/65">
-          <button type="button" onClick={onBack} className="font-semibold text-teal hover:text-teal-dark hover:underline">
-            {lang === 'vi' ? 'Trang chủ' : 'Home'}
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-teal/25 bg-white px-4 py-1.5 text-xs shadow-sm"
+        >
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1 font-bold text-teal-dark transition hover:text-teal"
+          >
+            <span aria-hidden="true">←</span>
+            <span>{lang === 'vi' ? 'Trang chủ' : 'Home'}</span>
           </button>
-          <span aria-hidden="true">/</span>
-          <button type="button" onClick={onBackToList} className="font-semibold text-teal hover:text-teal-dark hover:underline">
+          <span aria-hidden="true" className="text-ink/35">/</span>
+          <button type="button" onClick={onBackToList} className="font-bold text-teal hover:text-teal-dark">
             {lang === 'vi' ? 'Cẩm nang' : 'Travel Guide'}
           </button>
-          <span aria-hidden="true">/</span>
-          <span className="truncate font-medium text-ink">{title}</span>
+          <span aria-hidden="true" className="text-ink/35">/</span>
+          <span className="truncate font-semibold text-ink">{title}</span>
         </nav>
 
         <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -194,12 +202,20 @@ export default function BlogPage({
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-8 md:py-12">
-      <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-xs text-ink/65">
-        <button type="button" onClick={onBack} className="font-semibold text-teal hover:text-teal-dark hover:underline">
-          {lang === 'vi' ? 'Trang chủ' : 'Home'}
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-teal/25 bg-white px-4 py-1.5 text-xs shadow-sm"
+      >
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1 font-bold text-teal-dark transition hover:text-teal"
+        >
+          <span aria-hidden="true">←</span>
+          <span>{lang === 'vi' ? 'Trang chủ' : 'Home'}</span>
         </button>
-        <span aria-hidden="true">/</span>
-        <span className="font-medium text-ink">{lang === 'vi' ? 'Cẩm nang' : 'Travel Guide'}</span>
+        <span aria-hidden="true" className="text-ink/35">/</span>
+        <span className="font-semibold text-ink">{lang === 'vi' ? 'Cẩm nang' : 'Travel Guide'}</span>
       </nav>
 
       <div className="max-w-2xl">

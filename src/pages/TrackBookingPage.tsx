@@ -120,9 +120,10 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
       <button
         type="button"
         onClick={onBack}
-        className="mb-4 text-sm font-semibold text-teal hover:text-teal-dark"
+        className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-teal/25 bg-white px-4 py-1.5 text-sm font-bold text-teal-dark shadow-sm transition hover:border-teal hover:bg-teal hover:text-white"
       >
-        ← {lang === 'vi' ? 'Về trang chủ' : 'Back to Home'}
+        <span aria-hidden="true">←</span>
+        <span>{lang === 'vi' ? 'Về trang chủ' : 'Back to Home'}</span>
       </button>
 
       <h1 className="text-3xl font-bold text-teal-dark md:text-4xl">

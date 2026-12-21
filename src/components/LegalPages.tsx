@@ -152,7 +152,7 @@ const POLICY_CONTENT: Record<
       },
       {
         heading: '2. Last-minute changes & no-shows',
-        body: 'For cancellations made within 24 hours of departure — or if a vehicle is already dispatched to the airport/hotel — a reasonable standby fee may apply depending on distance and peak-season demand. Exact terms are confirmed in your written quotation.',
+        body: 'For cancellations made within 24 hours of departure - or if a vehicle is already dispatched to the airport/hotel - a reasonable standby fee may apply depending on distance and peak-season demand. Exact terms are confirmed in your written quotation.',
       },
       {
         heading: '3. Prepaid third-party tickets',
@@ -297,19 +297,19 @@ const POLICY_CONTENT: Record<
     summaryVi: 'Quy trình rõ ràng từ lúc gửi yêu cầu, nhận báo giá chốt, xác nhận xe/tài xế đến khi hoàn thành chuyến đi.',
     sectionsEn: [
       {
-        heading: '1. Step 1 — Submit your inquiry',
+        heading: '1. Step 1 - Submit your inquiry',
         body: 'Use the booking form on our website, WhatsApp, or email to tell us your preferred tour or route, travel date, number of adults/children, vehicle size (4/7/9/16 seats), pickup address, and any special notes (flight number, Halal/vegetarian meals, child seat).',
       },
       {
-        heading: '2. Step 2 — Receive your reference code & written quote',
+        heading: '2. Step 2 - Receive your reference code & written quote',
         body: 'When connected to our backend, every submission creates a unique booking code (e.g., DAD-XXXXXX) so you can track status online. Our team checks vehicle and guide availability and sends a clear, itemized quotation with no obligation to pay yet.',
       },
       {
-        heading: '3. Step 3 — Confirm online or via WhatsApp',
+        heading: '3. Step 3 - Confirm online or via WhatsApp',
         body: 'Once you review and accept the quotation (online via Track Booking or directly on WhatsApp), your reservation moves to Confirmed status and we schedule your driver, vehicle, and optional English-speaking guide.',
       },
       {
-        heading: '4. Step 4 — Pickup details before travel day',
+        heading: '4. Step 4 - Pickup details before travel day',
         body: 'Before departure, we share pickup timing, vehicle details, and direct driver contact information so you can easily coordinate at your hotel lobby or Da Nang Airport (DAD) arrivals gate.',
       },
       {
@@ -319,19 +319,19 @@ const POLICY_CONTENT: Record<
     ],
     sectionsVi: [
       {
-        heading: '1. Bước 1 — Gửi yêu cầu đặt dịch vụ',
+        heading: '1. Bước 1 - Gửi yêu cầu đặt dịch vụ',
         body: 'Điền biểu mẫu trên website, nhắn WhatsApp hoặc gửi email thông tin chuyến đi: tuyến tour/xe, ngày khởi hành, số người lớn/trẻ em, loại xe (4/7/9/16 chỗ), điểm đón và ghi chú riêng (mã chuyến bay, ăn Halal/chay, ghế trẻ em).',
       },
       {
-        heading: '2. Bước 2 — Nhận mã tham chiếu & báo giá chi tiết',
-        body: 'Mỗi yêu cầu được cấp mã tra cứu riêng (VD: DAD-XXXXXX) khi kết nối máy chủ. Đội ngũ kiểm tra xe trống, lịch hướng dẫn viên và gửi báo giá chi tiết rõ ràng — bạn chưa cần thanh toán ngay ở bước này.',
+        heading: '2. Bước 2 - Nhận mã tham chiếu & báo giá chi tiết',
+        body: 'Mỗi yêu cầu được cấp mã tra cứu riêng (VD: DAD-XXXXXX) khi kết nối máy chủ. Đội ngũ kiểm tra xe trống, lịch hướng dẫn viên và gửi báo giá chi tiết rõ ràng - bạn chưa cần thanh toán ngay ở bước này.',
       },
       {
-        heading: '3. Bước 3 — Xác nhận lịch trình',
+        heading: '3. Bước 3 - Xác nhận lịch trình',
         body: 'Sau khi bạn xem kỹ và đồng ý báo giá (xác nhận trực tiếp trên trang Tra cứu đặt chỗ hoặc qua WhatsApp), booking sẽ chuyển sang trạng thái Đã xác nhận và đội ngũ sắp xếp xe, tài xế cùng hướng dẫn viên.',
       },
       {
-        heading: '4. Bước 4 — Gửi thông tin đón trước giờ đi',
+        heading: '4. Bước 4 - Gửi thông tin đón trước giờ đi',
         body: 'Trước ngày khởi hành, chúng tôi gửi lại giờ đón, loại xe và thông tin liên hệ tài xế để bạn dễ dàng gặp gỡ tại sảnh khách sạn hoặc cổng ra sân bay Đà Nẵng (DAD).',
       },
       {
@@ -361,12 +361,20 @@ export function PolicyPage({
 
   return (
     <article className="mx-auto max-w-6xl px-4 py-8 md:py-12">
-      <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-xs text-ink/65">
-        <button type="button" onClick={onBack} className="font-semibold text-teal hover:text-teal-dark hover:underline">
-          {t('backHome')}
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-teal/25 bg-white px-4 py-1.5 text-xs shadow-sm"
+      >
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1 font-bold text-teal-dark transition hover:text-teal"
+        >
+          <span aria-hidden="true">←</span>
+          <span>{t('backHome')}</span>
         </button>
-        <span aria-hidden="true">/</span>
-        <span className="font-medium text-ink">{lang === 'vi' ? doc.titleVi : doc.titleEn}</span>
+        <span aria-hidden="true" className="text-ink/35">/</span>
+        <span className="font-semibold text-ink">{lang === 'vi' ? doc.titleVi : doc.titleEn}</span>
       </nav>
 
       <div className="grid gap-8 lg:grid-cols-12">
@@ -585,8 +593,8 @@ export function ContactPage({
     }
     setStatus(
       lang === 'vi'
-        ? 'Máy chủ đặt tour chưa kết nối ở bản xem trước — hãy dùng nút WhatsApp hoặc Email bên cạnh để gửi trực tiếp.'
-        : 'API backend is not attached in this static preview — please use the WhatsApp or Email buttons below to reach us directly.'
+        ? 'Máy chủ đặt tour chưa kết nối ở bản xem trước - hãy dùng nút WhatsApp hoặc Email bên cạnh để gửi trực tiếp.'
+        : 'API backend is not attached in this static preview - please use the WhatsApp or Email buttons below to reach us directly.'
     )
   }
 
@@ -594,12 +602,20 @@ export function ContactPage({
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-8 md:py-10">
-      <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-xs text-ink/65">
-        <button type="button" onClick={onBack} className="font-semibold text-teal hover:text-teal-dark hover:underline">
-          {t('backHome')}
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-teal/25 bg-white px-4 py-1.5 text-xs shadow-sm"
+      >
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1 font-bold text-teal-dark transition hover:text-teal"
+        >
+          <span aria-hidden="true">←</span>
+          <span>{t('backHome')}</span>
         </button>
-        <span aria-hidden="true">/</span>
-        <span className="font-medium text-ink">{t('contact')}</span>
+        <span aria-hidden="true" className="text-ink/35">/</span>
+        <span className="font-semibold text-ink">{t('contact')}</span>
       </nav>
 
       <h1 className="text-4xl font-bold text-teal-dark">{t('contact')}</h1>

@@ -59,7 +59,7 @@ export function getDefaultSettings(): Record<string, string> {
       'Du lịch như người bản địa với xe riêng 4-16 chỗ, hướng dẫn viên tiếng Anh và giá minh bạch tại Đà Nẵng, Hội An và Huế.',
     promo_bar_enabled: 'true',
     promo_bar_en: 'Private cars (4-16 seats) - Transparent pricing - Fast WhatsApp replies',
-    promo_bar_vi: 'Xe riêng 4-16 chỗ · Giá minh bạch · Phản hồi nhanh qua WhatsApp',
+    promo_bar_vi: 'Xe riêng 4-16 chỗ - Giá minh bạch - Phản hồi nhanh qua WhatsApp',
   }
 }
 

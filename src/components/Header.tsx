@@ -15,8 +15,10 @@ interface HeaderProps {
 export default function Header({ route, onNavigate, onPick, whatsappNumber }: HeaderProps) {
   const { t, lang, setLang, currency } = useI18n()
   const [open, setOpen] = useState(false)
-  const link = 'px-2 py-2 text-xs xl:text-sm font-medium transition-colors hover:text-teal whitespace-nowrap'
-  const mobileLink = 'rounded-lg px-2 py-2.5 text-sm font-medium transition-colors hover:bg-sand/60 hover:text-teal'
+  const link = 'px-2.5 py-2 text-sm font-medium transition-colors hover:text-teal whitespace-nowrap'
+  const dropdownItem =
+    'block w-full rounded-lg px-3 py-2 text-left text-sm text-ink transition hover:bg-sand hover:text-teal-dark'
+  const mobileLink = 'rounded-lg px-2.5 py-2.5 text-sm font-medium transition-colors hover:bg-sand/60 hover:text-teal'
   const waMsg = lang === 'vi' ? 'Xin chào DAD Explore, tôi cần tư vấn tour và xe riêng.' : 'Hi DAD Explore!'
   const waHref = whatsappNumber
     ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(waMsg)}`
@@ -35,6 +37,10 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
   const isActive = (target: string, matchPrefix = false) =>
     matchPrefix ? route === target || route.startsWith(`${target}/`) : route === target
 
+  const exploreActive = isActive('/blog', true)
+  const supportActive =
+    isActive('/about') || isActive('/faq') || isActive('/track-booking') || isActive('/contact')
+
   return (
     <header className="sticky top-0 z-30 border-b border-sand bg-ivory/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-4">
@@ -52,7 +58,8 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
           <span>DAD Explore</span>
         </a>
 
-        <nav className="hidden items-center gap-0.5 lg:flex xl:gap-1" aria-label={lang === 'vi' ? 'Menu chính' : 'Main'}>
+        {/* Compact grouped desktop navigation */}
+        <nav className="hidden items-center gap-1 lg:flex" aria-label={lang === 'vi' ? 'Menu chính' : 'Main'}>
           <div className="group relative">
             <a
               className={`${link} ${isActive('/tours', true) ? 'font-semibold text-teal' : ''}`}
@@ -71,7 +78,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
                   onPick('All')
                   setOpen(false)
                 }}
-                className="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-teal-dark hover:bg-sand"
+                className={`${dropdownItem} font-semibold text-teal-dark`}
               >
                 {lang === 'vi' ? 'Tất cả tour' : 'All Tours'}
               </button>
@@ -83,7 +90,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
                     onPick(c)
                     setOpen(false)
                   }}
-                  className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-sand"
+                  className={dropdownItem}
                 >
                   {lang === 'vi' ? categoryLabelsVi[c] : c}
                 </button>
@@ -98,51 +105,78 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
           >
             {t('privateCars')}
           </a>
-          <a className={link} href="/#regions" onClick={e => { e.preventDefault(); goSection('#regions') }}>
-            {t('destinations')}
-          </a>
-          <a
-            className={`${link} ${isActive('/about') ? 'font-semibold text-teal' : ''}`}
-            href="/about"
-            onClick={e => { e.preventDefault(); goPage('/about') }}
-          >
-            {t('about')}
-          </a>
-          <a className={link} href="/#gallery" onClick={e => { e.preventDefault(); goSection('#gallery') }}>
-            {t('gallery')}
-          </a>
-          <a
-            className={`${link} ${isActive('/faq') ? 'font-semibold text-teal' : ''}`}
-            href="/faq"
-            onClick={e => { e.preventDefault(); goPage('/faq') }}
-          >
-            {t('faq')}
-          </a>
-          <a
-            className={`${link} ${isActive('/blog', true) ? 'font-semibold text-teal' : ''}`}
-            href="/blog"
-            onClick={e => { e.preventDefault(); goPage('/blog') }}
-          >
-            {t('guide')}
-          </a>
-          <a
-            className={`${link} ${isActive('/track-booking') ? 'font-semibold text-teal' : ''}`}
-            href="/track-booking"
-            onClick={e => { e.preventDefault(); goPage('/track-booking') }}
-          >
-            {t('track')}
-          </a>
-          <a
-            className={`${link} ${isActive('/contact') ? 'font-semibold text-teal' : ''}`}
-            href="/contact"
-            onClick={e => { e.preventDefault(); goPage('/contact') }}
-          >
-            {t('contact')}
-          </a>
+
+          <div className="group relative">
+            <button
+              type="button"
+              className={`${link} ${exploreActive ? 'font-semibold text-teal' : ''}`}
+              aria-haspopup="menu"
+            >
+              {lang === 'vi' ? 'Khám phá' : 'Explore'} ▾
+            </button>
+            <div className="invisible absolute left-0 top-full w-52 rounded-xl border border-sand bg-white p-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+              <a href="/#regions" onClick={e => { e.preventDefault(); goSection('#regions') }} className={dropdownItem}>
+                {t('destinations')}
+              </a>
+              <a href="/#gallery" onClick={e => { e.preventDefault(); goSection('#gallery') }} className={dropdownItem}>
+                {t('gallery')}
+              </a>
+              <a href="/#reviews" onClick={e => { e.preventDefault(); goSection('#reviews') }} className={dropdownItem}>
+                {t('reviews')}
+              </a>
+              <a
+                href="/blog"
+                onClick={e => { e.preventDefault(); goPage('/blog') }}
+                className={`${dropdownItem} ${isActive('/blog', true) ? 'bg-sand/60 font-semibold text-teal-dark' : ''}`}
+              >
+                {t('guide')}
+              </a>
+            </div>
+          </div>
+
+          <div className="group relative">
+            <button
+              type="button"
+              className={`${link} ${supportActive ? 'font-semibold text-teal' : ''}`}
+              aria-haspopup="menu"
+            >
+              {lang === 'vi' ? 'Thông tin' : 'Info'} ▾
+            </button>
+            <div className="invisible absolute left-0 top-full w-52 rounded-xl border border-sand bg-white p-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+              <a
+                href="/about"
+                onClick={e => { e.preventDefault(); goPage('/about') }}
+                className={`${dropdownItem} ${isActive('/about') ? 'bg-sand/60 font-semibold text-teal-dark' : ''}`}
+              >
+                {t('about')}
+              </a>
+              <a
+                href="/faq"
+                onClick={e => { e.preventDefault(); goPage('/faq') }}
+                className={`${dropdownItem} ${isActive('/faq') ? 'bg-sand/60 font-semibold text-teal-dark' : ''}`}
+              >
+                {t('faq')}
+              </a>
+              <a
+                href="/track-booking"
+                onClick={e => { e.preventDefault(); goPage('/track-booking') }}
+                className={`${dropdownItem} ${isActive('/track-booking') ? 'bg-sand/60 font-semibold text-teal-dark' : ''}`}
+              >
+                {t('trackBooking')}
+              </a>
+              <a
+                href="/contact"
+                onClick={e => { e.preventDefault(); goPage('/contact') }}
+                className={`${dropdownItem} ${isActive('/contact') ? 'bg-sand/60 font-semibold text-teal-dark' : ''}`}
+              >
+                {t('contact')}
+              </a>
+            </div>
+          </div>
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          {/* Linked Language + Currency selector (extensible for future languages) */}
+          {/* Language selector without duplicated currency code */}
           <label className="sr-only" htmlFor="lang-select">
             {lang === 'vi' ? 'Chọn ngôn ngữ' : 'Select language'}
           </label>
@@ -150,22 +184,38 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
             id="lang-select"
             value={lang}
             onChange={e => setLang(e.target.value as keyof typeof LANGUAGE_CONFIG)}
-            className="rounded-lg border border-sand bg-white px-2 py-1 text-xs font-bold text-ink hover:border-teal focus:border-teal focus:outline-none"
-            aria-label={lang === 'vi' ? 'Chọn ngôn ngữ và tiền tệ' : 'Select language and currency'}
+            className="rounded-lg border border-sand bg-white px-2.5 py-1.5 text-xs font-bold text-ink hover:border-teal focus:border-teal focus:outline-none"
+            aria-label={lang === 'vi' ? 'Chọn ngôn ngữ' : 'Select language'}
           >
             {SUPPORTED_LANGUAGES.map(l => (
               <option key={l.code} value={l.code}>
-                {l.shortLabel} · {l.defaultCurrency}
+                {l.label}
               </option>
             ))}
           </select>
 
           <span
-            className="hidden rounded border border-sand/80 bg-sand/50 px-1.5 py-1 text-[11px] font-semibold text-ink/75 sm:inline-block"
-            title={lang === 'vi' ? 'Tiền tệ tự động theo ngôn ngữ' : 'Currency auto-synced with language'}
+            className="inline-flex items-center rounded-lg border border-teal/20 bg-sand/70 px-2 py-1.5 text-xs font-bold text-teal-dark"
+            title={lang === 'vi' ? 'Loại tiền tệ tự động thay đổi theo ngôn ngữ' : 'Currency auto-synced with language'}
           >
             {currency}
           </span>
+
+          <a
+            href="/admin"
+            onClick={e => {
+              e.preventDefault()
+              goPage('/admin')
+            }}
+            className="hidden items-center gap-1 whitespace-nowrap rounded-full border border-teal/30 bg-white px-3 py-1.5 text-xs font-semibold text-teal-dark transition hover:border-teal hover:bg-teal hover:text-white md:inline-flex"
+            title={lang === 'vi' ? 'Đăng nhập quản trị CMS' : 'Admin CMS Login'}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+              <rect x="4" y="11" width="16" height="10" rx="2" />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+            <span>{lang === 'vi' ? 'Quản trị' : 'Admin'}</span>
+          </a>
 
           <a
             href="/#booking"
@@ -173,7 +223,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
               e.preventDefault()
               goSection('#booking')
             }}
-            className="hidden whitespace-nowrap rounded-full bg-amber px-3.5 py-2 text-xs font-bold text-ink transition hover:brightness-95 sm:inline-block xl:px-4"
+            className="hidden whitespace-nowrap rounded-full bg-amber px-4 py-2 text-xs font-bold text-ink transition hover:brightness-95 sm:inline-block"
           >
             {t('bookNow')}
           </a>
@@ -192,19 +242,43 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
 
       {open && (
         <div className="flex flex-col border-t border-sand bg-ivory px-4 py-3 shadow-inner lg:hidden">
-          <div className="grid grid-cols-2 gap-x-2">
-            <a className={`${mobileLink} ${isActive('/tours', true) ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/tours" onClick={e => { e.preventDefault(); goPage('/tours') }}>{t('tours')}</a>
-            <a className={`${mobileLink} ${isActive('/cars') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/cars" onClick={e => { e.preventDefault(); goPage('/cars') }}>{t('privateCars')}</a>
-            <a className={mobileLink} href="/#regions" onClick={e => { e.preventDefault(); goSection('#regions') }}>{t('destinations')}</a>
-            <a className={`${mobileLink} ${isActive('/about') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/about" onClick={e => { e.preventDefault(); goPage('/about') }}>{t('about')}</a>
-            <a className={mobileLink} href="/#reviews" onClick={e => { e.preventDefault(); goSection('#reviews') }}>{t('reviews')}</a>
-            <a className={mobileLink} href="/#gallery" onClick={e => { e.preventDefault(); goSection('#gallery') }}>{t('gallery')}</a>
-            <a className={`${mobileLink} ${isActive('/faq') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/faq" onClick={e => { e.preventDefault(); goPage('/faq') }}>{t('faq')}</a>
-            <a className={`${mobileLink} ${isActive('/blog', true) ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/blog" onClick={e => { e.preventDefault(); goPage('/blog') }}>{t('guide')}</a>
-            <a className={`${mobileLink} ${isActive('/track-booking') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/track-booking" onClick={e => { e.preventDefault(); goPage('/track-booking') }}>{t('trackBooking')}</a>
-            <a className={`${mobileLink} ${isActive('/contact') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/contact" onClick={e => { e.preventDefault(); goPage('/contact') }}>{t('contact')}</a>
+          <div className="space-y-3">
+            <div>
+              <p className="px-2.5 text-[11px] font-bold uppercase tracking-wider text-teal-dark">
+                {lang === 'vi' ? 'Dịch vụ' : 'Services'}
+              </p>
+              <div className="mt-1 grid grid-cols-2 gap-x-2">
+                <a className={`${mobileLink} ${isActive('/tours', true) ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/tours" onClick={e => { e.preventDefault(); goPage('/tours') }}>{t('tours')}</a>
+                <a className={`${mobileLink} ${isActive('/cars') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/cars" onClick={e => { e.preventDefault(); goPage('/cars') }}>{t('privateCars')}</a>
+              </div>
+            </div>
+
+            <div className="border-t border-sand/80 pt-2">
+              <p className="px-2.5 text-[11px] font-bold uppercase tracking-wider text-teal-dark">
+                {lang === 'vi' ? 'Khám phá' : 'Explore'}
+              </p>
+              <div className="mt-1 grid grid-cols-2 gap-x-2">
+                <a className={mobileLink} href="/#regions" onClick={e => { e.preventDefault(); goSection('#regions') }}>{t('destinations')}</a>
+                <a className={mobileLink} href="/#gallery" onClick={e => { e.preventDefault(); goSection('#gallery') }}>{t('gallery')}</a>
+                <a className={mobileLink} href="/#reviews" onClick={e => { e.preventDefault(); goSection('#reviews') }}>{t('reviews')}</a>
+                <a className={`${mobileLink} ${isActive('/blog', true) ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/blog" onClick={e => { e.preventDefault(); goPage('/blog') }}>{t('guide')}</a>
+              </div>
+            </div>
+
+            <div className="border-t border-sand/80 pt-2">
+              <p className="px-2.5 text-[11px] font-bold uppercase tracking-wider text-teal-dark">
+                {lang === 'vi' ? 'Thông tin & Hỗ trợ' : 'Info & Support'}
+              </p>
+              <div className="mt-1 grid grid-cols-2 gap-x-2">
+                <a className={`${mobileLink} ${isActive('/about') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/about" onClick={e => { e.preventDefault(); goPage('/about') }}>{t('about')}</a>
+                <a className={`${mobileLink} ${isActive('/faq') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/faq" onClick={e => { e.preventDefault(); goPage('/faq') }}>{t('faq')}</a>
+                <a className={`${mobileLink} ${isActive('/track-booking') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/track-booking" onClick={e => { e.preventDefault(); goPage('/track-booking') }}>{t('trackBooking')}</a>
+                <a className={`${mobileLink} ${isActive('/contact') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/contact" onClick={e => { e.preventDefault(); goPage('/contact') }}>{t('contact')}</a>
+              </div>
+            </div>
           </div>
-          <div className="mt-3 flex gap-2 border-t border-sand pt-3">
+
+          <div className="mt-3 flex flex-wrap gap-2 border-t border-sand pt-3">
             <a
               className="flex-1 rounded-full bg-amber px-4 py-2 text-center text-xs font-bold text-ink"
               href="/#booking"
@@ -219,6 +293,13 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
               rel="noopener noreferrer"
             >
               WhatsApp
+            </a>
+            <a
+              className="w-full rounded-full border border-sand bg-white px-4 py-2 text-center text-xs font-semibold text-teal-dark hover:border-teal"
+              href="/admin"
+              onClick={e => { e.preventDefault(); goPage('/admin') }}
+            >
+              {lang === 'vi' ? 'Đăng nhập Quản trị (CMS)' : 'Admin CMS Login'}
             </a>
           </div>
         </div>

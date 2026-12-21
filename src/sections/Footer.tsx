@@ -158,9 +158,9 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
         </form>
       </div>
 
-      <div className="mx-auto mt-8 flex max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-ivory/15 px-4 pt-5 text-xs text-ivory/60">
-        <p>© {new Date().getFullYear()} {activeName}. {t('heroTitle')}.</p>
-        <p>{activeUrl}</p>
+      <div className="mx-auto mt-8 flex max-w-6xl flex-col items-center justify-center gap-1 border-t border-ivory/15 px-4 pt-5 text-center text-xs text-ivory/70">
+        <p>Copyright © {new Date().getFullYear()} by {activeName}. {t('heroTitle')}.</p>
+        <p className="text-ivory/55">{activeUrl}</p>
       </div>
     </footer>
   )

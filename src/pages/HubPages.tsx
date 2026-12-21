@@ -23,12 +23,20 @@ function PageBreadcrumb({
 }) {
   const { t } = useI18n()
   return (
-    <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-xs text-ink/65">
-      <button type="button" onClick={onBack} className="font-semibold text-teal hover:text-teal-dark hover:underline">
-        {t('backHome')}
+    <nav
+      aria-label="Breadcrumb"
+      className="mb-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-teal/25 bg-white px-4 py-1.5 text-xs shadow-sm"
+    >
+      <button
+        type="button"
+        onClick={onBack}
+        className="inline-flex items-center gap-1 font-bold text-teal-dark transition hover:text-teal"
+      >
+        <span aria-hidden="true">←</span>
+        <span>{t('backHome')}</span>
       </button>
-      <span aria-hidden="true">/</span>
-      <span className="font-medium text-ink">{label}</span>
+      <span aria-hidden="true" className="text-ink/35">/</span>
+      <span className="font-semibold text-ink">{label}</span>
     </nav>
   )
 }
@@ -107,39 +115,41 @@ export function ToursCatalogPage({
 
       {/* Filters & Search */}
       <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-sand bg-white p-4 shadow-sm md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setFilter('All')}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-              filter === 'All' ? 'bg-teal text-white' : 'bg-sand/60 text-ink hover:bg-sand'
-            }`}
-          >
-            {t('all')} ({tours.length})
-          </button>
-          {categories.map(cat => {
-            const count = tours.filter(item => item.category === cat).length
-            if (count === 0) return null
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setFilter(cat)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                  filter === cat ? 'bg-teal text-white' : 'bg-sand/60 text-ink hover:bg-sand'
-                }`}
-              >
-                {lang === 'vi' ? categoryLabelsVi[cat] : cat} ({count})
-              </button>
-            )
-          })}
+        <div className="flex w-full items-center gap-2.5 md:w-auto">
+          <label htmlFor="hub-tours-category" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-teal-dark">
+            {lang === 'vi' ? 'Danh mục:' : 'Category:'}
+          </label>
+          <div className="relative flex-1 md:w-64">
+            <select
+              id="hub-tours-category"
+              value={filter}
+              onChange={e => setFilter(e.target.value as 'All' | Category)}
+              className="w-full appearance-none rounded-xl border border-teal/25 bg-ivory/40 px-4 py-2 pr-9 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
+            >
+              <option value="All">
+                {t('all')} ({tours.length})
+              </option>
+              {categories.map(cat => {
+                const count = tours.filter(item => item.category === cat).length
+                if (count === 0) return null
+                return (
+                  <option key={cat} value={cat}>
+                    {lang === 'vi' ? categoryLabelsVi[cat] : cat} ({count})
+                  </option>
+                )
+              })}
+            </select>
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-teal-dark" aria-hidden="true">
+              ▾
+            </span>
+          </div>
         </div>
         <input
           type="search"
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder={t('searchToursPlaceholder')}
-          className="w-full rounded-full border border-sand bg-ivory/60 px-4 py-2 text-xs text-ink focus:border-teal focus:outline-none md:w-64"
+          className="w-full rounded-xl border border-sand bg-ivory/60 px-4 py-2 text-sm text-ink focus:border-teal focus:outline-none md:w-64"
         />
       </div>
 
@@ -546,7 +556,7 @@ export function AboutPage({ destinations, onBack, onNavigate, whatsappNumber }: 
           </h1>
           <p className="mt-4 text-justify text-sm leading-relaxed text-ink/90 md:text-base">
             {lang === 'vi'
-              ? '“DAD” mang hai ý nghĩa đặc biệt gắn liền với chúng tôi: đó là mã sân bay quốc tế của quê hương Đà Nẵng (DAD) — nơi người sáng lập Hoang Ngo sinh ra và lớn lên — và cũng chính là tiếng gọi thân thương “DAD” của hai người con dành cho anh mỗi ngày.'
+              ? '“DAD” mang hai ý nghĩa đặc biệt gắn liền với chúng tôi: đó là mã sân bay quốc tế của quê hương Đà Nẵng (DAD) - nơi người sáng lập Hoang Ngo sinh ra và lớn lên - và cũng chính là tiếng gọi thân thương “DAD” của hai người con dành cho anh mỗi ngày.'
               : '“DAD” carries two personal meanings at the heart of our company: it is the airport code for Da Nang (DAD), where founder Hoang Ngo was born and raised, and it is what his two children call him every day.'}
           </p>
           <p className="mt-3 text-justify text-sm leading-relaxed text-ink/85 md:text-base">

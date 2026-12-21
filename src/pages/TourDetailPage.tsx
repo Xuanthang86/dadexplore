@@ -69,20 +69,28 @@ export default function TourDetailPage({
   return (
     <article className="bg-ivory">
       <div className="mx-auto max-w-6xl px-4 pt-5 md:pt-6">
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-ink/65">
-          <button type="button" onClick={onBack} className="font-semibold text-teal hover:underline">
-            {t('backHome')}
+        <nav
+          aria-label="Breadcrumb"
+          className="inline-flex flex-wrap items-center gap-2 rounded-full border border-teal/25 bg-white px-4 py-1.5 text-xs shadow-sm"
+        >
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1 font-bold text-teal-dark transition hover:text-teal"
+          >
+            <span aria-hidden="true">←</span>
+            <span>{t('backHome')}</span>
           </button>
-          <span>/</span>
+          <span aria-hidden="true" className="text-ink/35">/</span>
           {onOpenTours ? (
-            <button type="button" onClick={onOpenTours} className="font-semibold text-teal hover:underline">
+            <button type="button" onClick={onOpenTours} className="font-bold text-teal hover:text-teal-dark">
               {t('tours')}
             </button>
           ) : (
-            <span>{t('tours')}</span>
+            <span className="font-semibold text-ink/75">{t('tours')}</span>
           )}
-          <span>/</span>
-          <span className="font-medium text-ink">{name}</span>
+          <span aria-hidden="true" className="text-ink/35">/</span>
+          <span className="font-semibold text-ink">{name}</span>
         </nav>
 
         <div className="mt-4 grid gap-6 lg:grid-cols-12">

@@ -20,14 +20,19 @@ export default function FinalCta({ whatsappNumber, onBook }: FinalCtaProps) {
           DAD Explore · {lang === 'vi' ? 'Đà Nẵng - Hội An - Huế' : 'Da Nang - Hoi An - Hue'}
         </p>
         <h2 className="mt-2.5 max-w-2xl text-3xl font-bold leading-tight md:text-5xl">
-          {lang === 'vi'
-            ? 'Sẵn sàng khám phá miền Trung như người bản địa?'
-            : 'Ready to Explore Central Vietnam Like a Local?'}
+          {lang === 'vi' ? (
+            <>
+              <span className="block">Sẵn sàng khám phá miền Trung</span>
+              <span className="block">như người bản địa?</span>
+            </>
+          ) : (
+            'Ready to Explore Central Vietnam Like a Local?'
+          )}
         </h2>
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-ivory/85 md:text-base">
           {lang === 'vi'
-            ? 'Gửi ngày đi và số khách — đội ngũ gia đình chúng tôi sẽ tư vấn lịch trình riêng và báo giá rõ ràng.'
-            : 'Share your dates and group size — our family-run team replies quickly with a clear private route and honest quote.'}
+            ? 'Gửi ngày đi và số khách - đội ngũ gia đình chúng tôi sẽ tư vấn lịch trình riêng và báo giá rõ ràng.'
+            : 'Share your dates and group size - our family-run team replies quickly with a clear private route and honest quote.'}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           {onBook ? (

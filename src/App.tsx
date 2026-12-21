@@ -63,6 +63,7 @@ export default function App() {
   const { t, lang } = useI18n()
   const [path, setPath] = useState<string>(() => normalizePath(window.location.pathname))
   const [filter, setFilter] = useState<'All' | Category>('All')
+  const [waMinimized, setWaMinimized] = useState(false)
   const [bookingSelection, setBookingSelection] = useState<BookingSelection | null>(null)
   const [pricingOverrides, setPricingOverrides] = useState<Record<string, ServicePrice>>({})
   const [remoteTours, setRemoteTours] = useState<Tour[] | null>(null)
@@ -458,11 +459,34 @@ export default function App() {
         {t('skipToContent')}
       </a>
 
-      {showPromoBar && (
-        <div className="no-print bg-teal-dark px-4 py-1.5 text-center text-xs font-medium text-ivory">
-          <span>{lang === 'vi' ? liveSettings.promo_bar_vi : liveSettings.promo_bar_en}</span>
-        </div>
-      )}
+      {showPromoBar && (() => {
+        const rawPromo = (lang === 'vi' ? liveSettings.promo_bar_vi : liveSettings.promo_bar_en) || ''
+        const items = rawPromo
+          .split(/[·•|]|\s+-\s+/)
+          .map(s => s.trim())
+          .filter(Boolean)
+        const trackItems = items.length > 0 ? items : [rawPromo.replace(/[·•]/g, ' ').trim()]
+        return (
+          <div className="no-print overflow-hidden bg-teal-dark py-1.5 text-xs font-medium text-ivory">
+            <div className="animate-marquee flex items-center gap-12 whitespace-nowrap px-6">
+              {[0, 1].map(copyIdx => (
+                <div key={copyIdx} className="flex shrink-0 items-center gap-12" aria-hidden={copyIdx === 1}>
+                  {trackItems.map((seg, i) => (
+                    <span key={`${copyIdx}-${i}`} className="inline-block tracking-wide">
+                      {seg}
+                    </span>
+                  ))}
+                  {trackItems.map((seg, i) => (
+                    <span key={`${copyIdx}-b-${i}`} className="inline-block tracking-wide">
+                      {seg}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      })()}
 
       {!isAdminRoute && (
         <Header
@@ -587,7 +611,7 @@ export default function App() {
               settings={liveSettings}
               onNavigate={navigate}
             />
-            <Faq items={liveFaqs} />
+            <Faq items={liveFaqs} onNavigate={navigate} />
             <FinalCta
               whatsappNumber={whatsappNumber}
               onBook={() => navigate('/', '#booking')}
@@ -633,21 +657,48 @@ export default function App() {
         </div>
       )}
 
-      {/* Desktop floating WhatsApp button */}
+      {/* Desktop floating WhatsApp button with minimize control */}
       {!isAdminRoute && (
-        <a
-          href={waHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={t('chat')}
-          onClick={() => trackEvent('contact_whatsapp', { source: 'floating_button' })}
-          className="no-print fixed bottom-5 right-5 z-40 hidden items-center gap-2 rounded-full bg-teal px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-teal-dark md:flex"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.2-.7-2.7-1.1-4.4-3.8-4.6-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9.9-2.2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.5Z" />
-          </svg>
-          <span>WhatsApp</span>
-        </a>
+        <div className="no-print fixed bottom-5 right-5 z-40 hidden items-center md:flex">
+          {waMinimized ? (
+            <button
+              type="button"
+              onClick={() => setWaMinimized(false)}
+              aria-label={lang === 'vi' ? 'Mở nút WhatsApp' : 'Expand WhatsApp button'}
+              title={lang === 'vi' ? 'Mở WhatsApp' : 'Open WhatsApp'}
+              className="flex h-12 w-12 items-center justify-center rounded-full bg-teal text-white shadow-lg transition hover:scale-105 hover:bg-teal-dark"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.2-.7-2.7-1.1-4.4-3.8-4.6-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9.9-2.2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.5Z" />
+              </svg>
+            </button>
+          ) : (
+            <div className="relative flex items-center">
+              <a
+                href={waHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t('chat')}
+                onClick={() => trackEvent('contact_whatsapp', { source: 'floating_button' })}
+                className="flex items-center gap-2 rounded-full bg-teal px-5 py-3 pr-9 text-sm font-semibold text-white shadow-lg transition hover:bg-teal-dark"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.2-.7-2.7-1.1-4.4-3.8-4.6-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9.9-2.2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.5Z" />
+                </svg>
+                <span>WhatsApp</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setWaMinimized(true)}
+                aria-label={lang === 'vi' ? 'Thu nhỏ nút WhatsApp' : 'Minimize WhatsApp button'}
+                title={lang === 'vi' ? 'Thu nhỏ' : 'Minimize'}
+                className="absolute right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-ivory/20 text-sm font-bold leading-none text-white transition hover:bg-ivory/35"
+              >
+                ×
+              </button>
+            </div>
+          )}
+        </div>
       )}
     </>
   )

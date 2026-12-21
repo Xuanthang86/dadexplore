@@ -751,9 +751,9 @@ export function OperationsTab({
               <tr key={a.id}>
                 <td className="px-4 py-2.5 font-semibold">{a.serviceDate}</td>
                 <td className="px-4 py-2.5">{a.bookingCode || a.bookingId}</td>
-                <td className="px-4 py-2.5">{a.plateNumber || '—'}</td>
-                <td className="px-4 py-2.5">{a.driverName || '—'}</td>
-                <td className="px-4 py-2.5">{a.guideName || '—'}</td>
+                <td className="px-4 py-2.5">{a.plateNumber || '-'}</td>
+                <td className="px-4 py-2.5">{a.driverName || '-'}</td>
+                <td className="px-4 py-2.5">{a.guideName || '-'}</td>
                 <td className="px-4 py-2.5 text-right">
                   <button
                     type="button"
@@ -1014,7 +1014,7 @@ export function CustomerDetailPanel({
         <div className="flex items-start justify-between border-b border-sand pb-3">
           <div>
             <h3 className="font-serif text-xl font-bold text-teal-dark">{customer.name}</h3>
-            <p className="text-xs text-ink/65">{customer.phone} · {customer.email || '—'}</p>
+            <p className="text-xs text-ink/65">{customer.phone} · {customer.email || '-'}</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-full border border-sand px-3 py-1 text-sm">×</button>
         </div>
