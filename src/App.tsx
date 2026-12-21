@@ -199,18 +199,18 @@ export default function App() {
 
   const navigate = useCallback((nextPath: string, hash?: string) => {
     const normalized = normalizePath(nextPath)
-    const nextUrl = cleanUrl(`${window.location.origin}${normalized}${hash ?? ''}`)
-    const current = normalizePath(window.location.pathname) + window.location.hash
-    const target = `${normalized}${hash ?? ''}`
-    if (current !== target) {
+    const nextUrl = cleanUrl(`${window.location.origin}${normalized}`)
+    const current = normalizePath(window.location.pathname)
+    if (current !== normalized || (window.location.hash && normalized !== '/admin')) {
       window.history.pushState(null, '', nextUrl)
     }
     setPath(normalized)
-    if (hash) {
+    const targetId = (hash || '').replace(/^#/, '')
+    if (targetId && targetId !== 'top') {
       window.setTimeout(() => {
-        const el = document.getElementById(hash.replace(/^#/, ''))
+        const el = document.getElementById(targetId)
         if (el) el.scrollIntoView({ behavior: 'smooth' })
-        else window.scrollTo({ top: 0 })
+        else window.scrollTo({ top: 0, behavior: 'smooth' })
       }, 45)
     } else {
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -218,12 +218,29 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    const syncAndCleanHash = () => {
+      const normalizedPath = normalizePath(window.location.pathname)
+      const rawHash = window.location.hash
+      if (rawHash && normalizedPath !== '/admin') {
+        const targetId = rawHash.replace(/^#/, '')
+        const cleanNoHash = cleanUrl(`${window.location.origin}${window.location.pathname}${window.location.search}`)
+        window.history.replaceState(null, '', cleanNoHash)
+        if (targetId && targetId !== 'top') {
+          window.setTimeout(() => {
+            const el = document.getElementById(targetId)
+            if (el) el.scrollIntoView({ behavior: 'smooth' })
+          }, 80)
+        }
+      }
+    }
+    syncAndCleanHash()
     const onPopState = () => {
       const cleaned = cleanUrl()
       if (cleaned !== window.location.href) {
         window.history.replaceState(null, '', cleaned)
       }
       setPath(normalizePath(window.location.pathname))
+      syncAndCleanHash()
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
@@ -700,16 +717,13 @@ export default function App() {
       {/* High-converting sticky mobile bottom action bar */}
       {!isAdminRoute && (
         <div className="no-print fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-sand bg-ivory/95 px-3 py-2.5 shadow-lg backdrop-blur md:hidden">
-          <a
-            href="/#booking"
-            onClick={e => {
-              e.preventDefault()
-              navigate('/', '#booking')
-            }}
+          <button
+            type="button"
+            onClick={() => navigate('/', '#booking')}
             className="flex-1 rounded-full bg-teal px-4 py-2.5 text-center text-xs font-bold leading-snug text-white hover:bg-teal-dark"
           >
             {t('bookNow')}
-          </a>
+          </button>
           <a
             href={waHref}
             target="_blank"

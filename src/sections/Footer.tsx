@@ -76,7 +76,7 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
             href="/"
             onClick={e => {
               e.preventDefault()
-              onNavigate('/', '#top')
+              onNavigate('/')
             }}
             aria-label={activeShortName}
             className="flex w-full justify-center py-1 transition-opacity hover:opacity-90"

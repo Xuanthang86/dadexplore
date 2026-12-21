@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react'
+import { Breadcrumb } from '../components/Breadcrumb'
 import { SITE } from '../config'
 import { lookupBooking, submitCustomerBookingAction } from '../lib/api'
 import { useI18n } from '../lib/i18n'
@@ -117,14 +118,12 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
 
   return (
     <section className="mx-auto max-w-4xl px-4 py-8 md:py-12">
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-teal/25 bg-white px-4 py-1.5 text-sm font-bold text-teal-dark shadow-sm transition hover:border-teal hover:bg-teal hover:text-white"
-      >
-        <span aria-hidden="true">←</span>
-        <span>{lang === 'vi' ? 'Về trang chủ' : 'Back to Home'}</span>
-      </button>
+      <Breadcrumb
+        items={[
+          { label: lang === 'vi' ? 'Trang chủ' : 'Home', onClick: onBack },
+          { label: lang === 'vi' ? 'Tra cứu đặt chỗ' : 'Track Booking' },
+        ]}
+      />
 
       <h1 className="text-3xl font-bold text-teal-dark md:text-4xl">
         {lang === 'vi' ? 'Tra cứu & Quản lý Booking' : 'Track & Manage Your Booking'}

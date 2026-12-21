@@ -87,18 +87,20 @@ export default function Hero() {
           {t('heroSub')}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <a
-            href="#tours"
+          <button
+            type="button"
+            onClick={() => document.getElementById('tours')?.scrollIntoView({ behavior: 'smooth' })}
             className="rounded-full bg-amber px-6 py-3 text-center text-sm font-bold leading-snug text-ink shadow-sm transition hover:brightness-95"
           >
             {t('viewTours')}
-          </a>
-          <a
-            href="#booking"
+          </button>
+          <button
+            type="button"
+            onClick={() => document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' })}
             className="rounded-full bg-teal px-6 py-3 text-center text-sm font-semibold leading-snug text-white shadow-sm transition hover:bg-teal-dark"
           >
             {t('bookNow')}
-          </a>
+          </button>
           <a
             href={wa(
               lang === 'vi'

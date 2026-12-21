@@ -18,7 +18,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
   const { t, lang, setLang } = useI18n()
   const [open, setOpen] = useState(false)
   const link =
-    'px-3.5 py-2 rounded-lg text-[15px] font-semibold text-teal-dark tracking-[-0.01em] transition-all hover:bg-teal/10 hover:text-teal whitespace-nowrap'
+    'px-3.5 py-2 rounded-lg text-base font-semibold text-teal-dark tracking-[-0.01em] transition-all hover:bg-teal/10 hover:text-teal whitespace-nowrap lg:text-[17px]'
   const dropdownItem =
     'block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-ink transition hover:bg-sand hover:text-teal-dark'
   const mobileLink = 'rounded-lg px-2.5 py-2.5 text-sm font-semibold text-teal-dark transition-colors hover:bg-sand/60 hover:text-teal'
@@ -46,12 +46,12 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
 
   return (
     <header className="sticky top-0 z-30 border-b border-sand bg-ivory/95 backdrop-blur">
-      <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <a
           href="/"
           onClick={e => {
             e.preventDefault()
-            onNavigate('/', '#top')
+            onNavigate('/')
           }}
           className="ml-2 flex shrink-0 items-center gap-2 transition-opacity hover:opacity-90 sm:ml-6 lg:ml-20 xl:ml-36 2xl:ml-40"
           aria-label="DAD Explore"
@@ -68,7 +68,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
         </a>
 
         {/* Prominent desktop navigation */}
-        <nav className="hidden items-center gap-1.5 lg:flex" aria-label={lang === 'vi' ? 'Menu chính' : 'Main'}>
+        <nav className="hidden items-center gap-2 lg:flex" aria-label={lang === 'vi' ? 'Menu chính' : 'Main'}>
           <div className="group relative">
             <a
               className={`${link} inline-flex items-center gap-1.5 ${isActive('/tours', true) ? 'bg-teal/12 text-teal' : ''}`}
@@ -126,15 +126,15 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
               <DropdownIcon className="h-4 w-4 opacity-90 transition-transform duration-150 group-focus-within:rotate-180 group-hover:rotate-180" />
             </button>
             <div className="invisible absolute left-0 top-full w-52 rounded-xl border border-sand bg-white p-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-              <a href="/#regions" onClick={e => { e.preventDefault(); goSection('#regions') }} className={dropdownItem}>
+              <button type="button" onClick={() => goSection('#regions')} className={dropdownItem}>
                 {t('destinations')}
-              </a>
-              <a href="/#gallery" onClick={e => { e.preventDefault(); goSection('#gallery') }} className={dropdownItem}>
+              </button>
+              <button type="button" onClick={() => goSection('#gallery')} className={dropdownItem}>
                 {t('gallery')}
-              </a>
-              <a href="/#reviews" onClick={e => { e.preventDefault(); goSection('#reviews') }} className={dropdownItem}>
+              </button>
+              <button type="button" onClick={() => goSection('#reviews')} className={dropdownItem}>
                 {t('reviews')}
-              </a>
+              </button>
               <a
                 href="/blog"
                 onClick={e => { e.preventDefault(); goPage('/blog') }}
@@ -187,7 +187,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
           </div>
         </nav>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-2">
           {/* Language selector without duplicated currency code */}
           <label className="sr-only" htmlFor="lang-select">
             {lang === 'vi' ? 'Chọn ngôn ngữ' : 'Select language'}
@@ -197,7 +197,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
               id="lang-select"
               value={lang}
               onChange={e => setLang(e.target.value as keyof typeof LANGUAGE_CONFIG)}
-              className="appearance-none rounded-lg border border-sand bg-white py-1.5 pl-2.5 pr-7 text-xs font-bold text-ink hover:border-teal focus:border-teal focus:outline-none"
+              className="appearance-none rounded-lg border border-sand bg-white py-2 pl-3 pr-8 text-sm font-bold text-ink hover:border-teal focus:border-teal focus:outline-none"
               aria-label={lang === 'vi' ? 'Chọn ngôn ngữ' : 'Select language'}
             >
               {SUPPORTED_LANGUAGES.map(l => (
@@ -206,7 +206,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
                 </option>
               ))}
             </select>
-            <DropdownIcon className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-teal-dark" />
+            <DropdownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-teal-dark" />
           </div>
 
           <a
@@ -215,26 +215,23 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
               e.preventDefault()
               goPage(lang === 'vi' ? '/dang-nhap' : '/login')
             }}
-            className="hidden items-center gap-1 whitespace-nowrap rounded-full border border-teal/30 bg-white px-3 py-1.5 text-xs font-semibold text-teal-dark transition hover:border-teal hover:bg-teal hover:text-white md:inline-flex"
+            className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-teal/30 bg-white px-3.5 py-2 text-sm font-semibold text-teal-dark transition hover:border-teal hover:bg-teal hover:text-white md:inline-flex"
             title={lang === 'vi' ? 'Đăng nhập quản trị CMS' : 'Admin CMS Login'}
           >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
               <rect x="4" y="11" width="16" height="10" rx="2" />
               <path d="M8 11V7a4 4 0 0 1 8 0v4" />
             </svg>
             <span>{lang === 'vi' ? 'Quản trị' : 'Admin'}</span>
           </a>
 
-          <a
-            href="/#booking"
-            onClick={e => {
-              e.preventDefault()
-              goSection('#booking')
-            }}
-            className="hidden whitespace-nowrap rounded-full bg-amber px-4 py-2 text-xs font-bold text-ink transition hover:brightness-95 sm:inline-block"
+          <button
+            type="button"
+            onClick={() => goSection('#booking')}
+            className="hidden whitespace-nowrap rounded-full bg-amber px-5 py-2 text-sm font-bold text-ink shadow-sm transition hover:brightness-95 sm:inline-block"
           >
             {t('bookNow')}
-          </a>
+          </button>
 
           <button
             type="button"
@@ -266,9 +263,9 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
                 {lang === 'vi' ? 'Khám phá' : 'Explore'}
               </p>
               <div className="mt-1 grid grid-cols-2 gap-x-2">
-                <a className={mobileLink} href="/#regions" onClick={e => { e.preventDefault(); goSection('#regions') }}>{t('destinations')}</a>
-                <a className={mobileLink} href="/#gallery" onClick={e => { e.preventDefault(); goSection('#gallery') }}>{t('gallery')}</a>
-                <a className={mobileLink} href="/#reviews" onClick={e => { e.preventDefault(); goSection('#reviews') }}>{t('reviews')}</a>
+                <button type="button" className={`${mobileLink} text-left`} onClick={() => goSection('#regions')}>{t('destinations')}</button>
+                <button type="button" className={`${mobileLink} text-left`} onClick={() => goSection('#gallery')}>{t('gallery')}</button>
+                <button type="button" className={`${mobileLink} text-left`} onClick={() => goSection('#reviews')}>{t('reviews')}</button>
                 <a className={`${mobileLink} ${isActive('/blog', true) ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/blog" onClick={e => { e.preventDefault(); goPage('/blog') }}>{t('guide')}</a>
               </div>
             </div>
@@ -287,13 +284,13 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2 border-t border-sand pt-3">
-            <a
+            <button
+              type="button"
               className="flex-1 rounded-full bg-amber px-4 py-2 text-center text-xs font-bold text-ink"
-              href="/#booking"
-              onClick={e => { e.preventDefault(); goSection('#booking') }}
+              onClick={() => goSection('#booking')}
             >
               {t('bookNow')}
-            </a>
+            </button>
             <a
               className="flex-1 rounded-full border border-teal px-4 py-2 text-center text-xs font-bold text-teal"
               href={waHref}

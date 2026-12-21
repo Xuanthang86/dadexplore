@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Breadcrumb } from '../components/Breadcrumb'
 import PriceDisplay from '../components/PriceDisplay'
 import { SITE } from '../config'
 import { Review } from '../data/reviews'
@@ -69,29 +70,14 @@ export default function TourDetailPage({
   return (
     <article className="bg-ivory">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 pt-5 md:pt-6">
-        <nav
-          aria-label="Breadcrumb"
-          className="inline-flex flex-wrap items-center gap-2 rounded-full border border-teal/25 bg-white px-4 py-1.5 text-xs shadow-sm"
-        >
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-1 font-bold text-teal-dark transition hover:text-teal"
-          >
-            <span aria-hidden="true">←</span>
-            <span>{t('backHome')}</span>
-          </button>
-          <span aria-hidden="true" className="text-ink/35">/</span>
-          {onOpenTours ? (
-            <button type="button" onClick={onOpenTours} className="font-bold text-teal hover:text-teal-dark">
-              {t('tours')}
-            </button>
-          ) : (
-            <span className="font-semibold text-ink/75">{t('tours')}</span>
-          )}
-          <span aria-hidden="true" className="text-ink/35">/</span>
-          <span className="font-semibold text-ink">{name}</span>
-        </nav>
+        <Breadcrumb
+          className="mb-4"
+          items={[
+            { label: t('backHome'), onClick: onBack },
+            { label: t('tours'), onClick: onOpenTours },
+            { label: name },
+          ]}
+        />
 
         <div className="mt-4 grid gap-6 lg:grid-cols-12">
           <div className="lg:col-span-7">

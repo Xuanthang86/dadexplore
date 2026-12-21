@@ -44,12 +44,13 @@ export default function FinalCta({ whatsappNumber, onBook }: FinalCtaProps) {
               {t('bookNow')}
             </button>
           ) : (
-            <a
-              href="#booking"
+            <button
+              type="button"
+              onClick={() => document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' })}
               className="rounded-full bg-amber px-7 py-3 text-sm font-bold text-ink transition hover:brightness-95"
             >
               {t('bookNow')}
-            </a>
+            </button>
           )}
           <a
             href={wa(waMsg, whatsappNumber)}

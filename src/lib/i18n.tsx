@@ -17,14 +17,6 @@ export interface LanguageMeta {
  * Adding a new language later only requires adding an entry here and in `dict`.
  */
 export const LANGUAGE_CONFIG: Record<Lang, LanguageMeta> = {
-  vi: {
-    code: 'vi',
-    label: 'Tiếng Việt',
-    shortLabel: 'VI',
-    defaultCurrency: 'VND',
-    locale: 'vi-VN',
-    htmlLang: 'vi',
-  },
   en: {
     code: 'en',
     label: 'English',
@@ -32,6 +24,14 @@ export const LANGUAGE_CONFIG: Record<Lang, LanguageMeta> = {
     defaultCurrency: 'USD',
     locale: 'en-US',
     htmlLang: 'en',
+  },
+  vi: {
+    code: 'vi',
+    label: 'Tiếng Việt',
+    shortLabel: 'VI',
+    defaultCurrency: 'VND',
+    locale: 'vi-VN',
+    htmlLang: 'vi',
   },
 }
 
@@ -248,7 +248,7 @@ function readInitialLang(): Lang {
   } catch {
     // ignore storage errors
   }
-  return 'vi'
+  return 'en'
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
@@ -256,7 +256,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [currency, setCurrency] = useState<Currency>(() => LANGUAGE_CONFIG[readInitialLang()].defaultCurrency)
 
   const setLang = (next: Lang) => {
-    const meta = LANGUAGE_CONFIG[next] ?? LANGUAGE_CONFIG.vi
+    const meta = LANGUAGE_CONFIG[next] ?? LANGUAGE_CONFIG.en
     setLangState(meta.code)
     // Automatically switch currency to match the selected language
     setCurrency(meta.defaultCurrency)
@@ -279,7 +279,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         currency,
         setCurrency,
         locale: LANGUAGE_CONFIG[lang].locale,
-        t: k => dict[lang]?.[k] ?? dict.vi[k],
+        t: k => dict[lang]?.[k] ?? dict.en[k],
       }}
     >
       {children}

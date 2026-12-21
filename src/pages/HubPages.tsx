@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Breadcrumb } from '../components/Breadcrumb'
 import { DropdownIcon } from '../components/DropdownIcon'
 import PriceDisplay from '../components/PriceDisplay'
 import { SITE } from '../config'
@@ -24,21 +25,12 @@ function PageBreadcrumb({
 }) {
   const { t } = useI18n()
   return (
-    <nav
-      aria-label="Breadcrumb"
-      className="mb-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-teal/25 bg-white px-4 py-1.5 text-xs shadow-sm"
-    >
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex items-center gap-1 font-bold text-teal-dark transition hover:text-teal"
-      >
-        <span aria-hidden="true">←</span>
-        <span>{t('backHome')}</span>
-      </button>
-      <span aria-hidden="true" className="text-ink/35">/</span>
-      <span className="font-semibold text-ink">{label}</span>
-    </nav>
+    <Breadcrumb
+      items={[
+        { label: t('backHome'), onClick: onBack },
+        { label },
+      ]}
+    />
   )
 }
 

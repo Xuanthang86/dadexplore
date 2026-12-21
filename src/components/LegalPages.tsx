@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react'
+import { Breadcrumb } from './Breadcrumb'
 import { SITE } from '../config'
 import { getResolvedPolicy, POLICY_ORDER, PolicyKind } from '../data/policies'
 import { getAdAttribution } from '../lib/analytics'
@@ -34,21 +35,12 @@ export function PolicyPage({
 
   return (
     <article className="mx-auto max-w-6xl px-4 py-8 md:py-12">
-      <nav
-        aria-label="Breadcrumb"
-        className="mb-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-teal/25 bg-white px-4 py-1.5 text-xs shadow-sm"
-      >
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1 font-bold text-teal-dark transition hover:text-teal"
-        >
-          <span aria-hidden="true">←</span>
-          <span>{t('backHome')}</span>
-        </button>
-        <span aria-hidden="true" className="text-ink/35">/</span>
-        <span className="font-semibold text-ink">{lang === 'vi' ? doc.titleVi : doc.titleEn}</span>
-      </nav>
+      <Breadcrumb
+        items={[
+          { label: t('backHome'), onClick: onBack },
+          { label: lang === 'vi' ? doc.titleVi : doc.titleEn },
+        ]}
+      />
 
       <div className="grid gap-8 lg:grid-cols-12">
         {/* Convenient sticky Policy switcher sidebar */}
@@ -263,21 +255,12 @@ export function ContactPage({
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-8 md:py-10">
-      <nav
-        aria-label="Breadcrumb"
-        className="mb-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-teal/25 bg-white px-4 py-1.5 text-xs shadow-sm"
-      >
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1 font-bold text-teal-dark transition hover:text-teal"
-        >
-          <span aria-hidden="true">←</span>
-          <span>{t('backHome')}</span>
-        </button>
-        <span aria-hidden="true" className="text-ink/35">/</span>
-        <span className="font-semibold text-ink">{t('contact')}</span>
-      </nav>
+      <Breadcrumb
+        items={[
+          { label: t('backHome'), onClick: onBack },
+          { label: t('contact') },
+        ]}
+      />
 
       <h1 className="text-4xl font-bold text-teal-dark">{t('contact')}</h1>
       <p className="mt-3 text-sm leading-relaxed text-ink/80 md:text-[15px]">

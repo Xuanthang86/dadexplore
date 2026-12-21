@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Breadcrumb } from '../components/Breadcrumb'
 import { DropdownIcon } from '../components/DropdownIcon'
 import { GalleryItem, galleryItems } from '../data/destinations'
 import { Review } from '../data/reviews'
@@ -139,21 +140,12 @@ export function GalleryPage({ onBack }: { onBack: () => void }) {
 
   return (
     <section className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 md:py-12 lg:px-8">
-      <nav
-        aria-label="Breadcrumb"
-        className="mb-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-teal/25 bg-white px-4 py-1.5 text-xs shadow-sm"
-      >
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1 font-bold text-teal-dark transition hover:text-teal"
-        >
-          <span aria-hidden="true">←</span>
-          <span>{t('backHome')}</span>
-        </button>
-        <span aria-hidden="true" className="text-ink/35">/</span>
-        <span className="font-semibold text-ink">{t('gallery')}</span>
-      </nav>
+      <Breadcrumb
+        items={[
+          { label: t('backHome'), onClick: onBack },
+          { label: t('gallery') },
+        ]}
+      />
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -353,21 +345,12 @@ export function ReviewsPage({
 
   return (
     <section className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 md:py-12 lg:px-8">
-      <nav
-        aria-label="Breadcrumb"
-        className="mb-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-teal/25 bg-white px-4 py-1.5 text-xs shadow-sm"
-      >
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1 font-bold text-teal-dark transition hover:text-teal"
-        >
-          <span aria-hidden="true">←</span>
-          <span>{t('backHome')}</span>
-        </button>
-        <span aria-hidden="true" className="text-ink/35">/</span>
-        <span className="font-semibold text-ink">{t('reviews')}</span>
-      </nav>
+      <Breadcrumb
+        items={[
+          { label: t('backHome'), onClick: onBack },
+          { label: t('reviews') },
+        ]}
+      />
 
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
