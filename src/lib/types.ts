@@ -236,6 +236,8 @@ export interface MediaAssetItem {
   id: string
   key: string
   url: string
+  fileId?: string | null
+  provider?: string
   contentType: string
   sizeBytes: number
   altEn?: string | null

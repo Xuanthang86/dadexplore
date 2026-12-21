@@ -532,7 +532,7 @@ export function PressTab({
   )
 }
 
-/* ------------------- MEDIA LIBRARY (R2) ------------------- */
+/* ------------------- MEDIA LIBRARY (IMAGEKIT) ------------------- */
 export function MediaLibraryTab({
   items,
   onReload,
@@ -554,13 +554,18 @@ export function MediaLibraryTab({
     if (!res.ok) return flash(`Tải ảnh thất bại: ${res.error}`)
     setAltVi('')
     setAltEn('')
-    flash('Đã tải ảnh lên Cloudflare R2 thành công.')
+    flash('Đã tải ảnh lên ImageKit thành công.')
     onReload()
   }
 
   return (
     <div className="space-y-4">
-      <h2 className="font-serif text-2xl font-bold text-ink">Thư viện ảnh (R2 - {items.length})</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-serif text-2xl font-bold text-ink">Thư viện ảnh (ImageKit - {items.length})</h2>
+        <span className="rounded-full border border-teal/25 bg-white px-3 py-1 text-xs font-semibold text-teal-dark">
+          Lưu trữ CDN ImageKit
+        </span>
+      </div>
       <div className="grid gap-3 rounded-2xl border border-sand bg-white p-4 sm:grid-cols-3 sm:items-end">
         <label className="text-xs font-medium">
           Alt text VI
@@ -571,7 +576,7 @@ export function MediaLibraryTab({
           <input className={fieldCls} value={altEn} onChange={e => setAltEn(e.target.value)} />
         </label>
         <label className="block cursor-pointer rounded-full bg-teal px-4 py-2 text-center text-xs font-bold text-white hover:bg-teal-dark">
-          {uploading ? 'Đang tải...' : 'Chọn ảnh tải lên (JPEG/PNG/WEBP)'}
+          {uploading ? 'Đang tải...' : 'Chọn ảnh tải lên ImageKit'}
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,image/avif"
@@ -588,7 +593,7 @@ export function MediaLibraryTab({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map(asset => (
           <div key={asset.id} className="overflow-hidden rounded-2xl border border-sand bg-white">
-            <img src={asset.url} alt={asset.altVi || asset.altEn || asset.key} className="aspect-[4/3] w-full object-cover bg-sand" />
+            <img src={asset.url} alt={asset.altVi || asset.altEn || asset.key} className="aspect-[4/3] w-full bg-sand object-cover" />
             <div className="p-3 text-xs">
               <p className="truncate font-semibold text-ink">{asset.altVi || asset.key}</p>
               <p className="text-[11px] text-ink/55">{Math.round(asset.sizeBytes / 1024)} KB - {asset.contentType}</p>
@@ -597,7 +602,7 @@ export function MediaLibraryTab({
                   type="button"
                   onClick={() => {
                     navigator.clipboard?.writeText(asset.url)
-                    flash('Đã chép URL ảnh.')
+                    flash('Đã chép URL ảnh ImageKit.')
                   }}
                   className="font-semibold text-teal hover:underline"
                 >
@@ -619,10 +624,10 @@ export function MediaLibraryTab({
                 <button
                   type="button"
                   onClick={async () => {
-                    if (!window.confirm('Xóa ảnh này khỏi R2?')) return
+                    if (!window.confirm('Xóa ảnh này khỏi ImageKit?')) return
                     const res = await deleteAdminMedia(asset.id)
                     if (!res.ok) return flash(`Không thể xóa: ${res.error}`)
-                    flash('Đã xóa ảnh.')
+                    flash('Đã xóa ảnh khỏi ImageKit.')
                     onReload()
                   }}
                   className="font-semibold text-red-700 hover:underline"
@@ -633,7 +638,7 @@ export function MediaLibraryTab({
             </div>
           </div>
         ))}
-        {items.length === 0 && <p className="text-sm text-ink/65">Chưa có ảnh tải lên trong R2.</p>}
+        {items.length === 0 && <p className="text-sm text-ink/65">Chưa có ảnh tải lên trong ImageKit.</p>}
       </div>
     </div>
   )

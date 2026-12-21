@@ -10,22 +10,27 @@ In Cloudflare Workers Builds, use:
 
 Do not use `npx wrangler deploy` directly: it bypasses the deployment preflight and D1 migration step.
 
-## Required Cloudflare resources
+## Required resources
 
-Create or confirm these resources in the same Cloudflare account:
+Create or confirm these resources:
 
-- D1 database: `dad-explore-db`
-- R2 bucket: `dad-explore-media`
+- Cloudflare D1 database: `dad-explore-db`
+- ImageKit.io account for media storage (replaces Cloudflare R2)
 
-Copy the D1 database ID from the D1 database details page. Do not put API tokens or passwords in Git.
+Copy the D1 database ID from the D1 database details page. Do not put API tokens, ImageKit private keys, or passwords in Git.
 
-## Build variables
+## Build variables & Secrets
 
 Add this non-secret build variable in Workers Builds:
 
 - `CLOUDFLARE_D1_DATABASE_ID`: the actual UUID of the existing `dad-explore-db` database.
 
-The deployment script validates this value, creates a temporary Wrangler config using the real ID, applies pending remote D1 migrations, deploys the Worker and static assets, then removes the temporary config.
+Add this Worker secret via CLI (or Cloudflare Workers Settings → Variables and Secrets):
+
+- `IMAGEKIT_PRIVATE_KEY`: private key from ImageKit Dashboard → Developer Options (`npx wrangler secret put IMAGEKIT_PRIVATE_KEY`).
+- Optional vars: `IMAGEKIT_URL_ENDPOINT` (fallback for legacy `/api/media/*` URLs) and `IMAGEKIT_UPLOAD_FOLDER` (default `/dad-explore` in `wrangler.jsonc`).
+
+The deployment script validates `CLOUDFLARE_D1_DATABASE_ID`, creates a temporary Wrangler config using the real ID, applies pending remote D1 migrations (including `0006_imagekit_media.sql`), deploys the Worker and static assets, then removes the temporary config.
 
 Cloudflare's build environment must also be authenticated for Wrangler deployment. Keep the existing Cloudflare build authentication/token configuration; never commit credentials.
 

@@ -133,7 +133,7 @@ const NAV_ITEMS: { id: AdminTab; label: string }[] = [
   { id: 'press', label: 'Báo chí' },
   { id: 'reviews', label: 'Đánh giá' },
   { id: 'faqs', label: 'Hỏi đáp' },
-  { id: 'media', label: 'Thư viện R2' },
+  { id: 'media', label: 'Thư viện ImageKit' },
   { id: 'newsletter', label: 'Bản tin' },
   { id: 'settings', label: 'Cài đặt' },
   { id: 'staff', label: 'Nhân sự & Quyền' },
@@ -423,7 +423,7 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
                 Hệ thống quản trị CMS &amp; CRM yêu cầu xác thực trực tiếp qua Cloudflare Worker + D1.
               </p>
               <div className="mt-4 rounded-xl border border-amber bg-amber/15 p-3.5 text-xs leading-relaxed text-ink">
-                <strong>Máy chủ API chưa kết nối:</strong> Môi trường xem trước tĩnh hiện không gắn Cloudflare D1/R2 nên không thể đăng nhập giả hay lưu dữ liệu cục bộ. Khi triển khai lên Cloudflare Workers, đăng nhập bằng tài khoản admin đã khởi tạo qua <code className="font-mono">bootstrap-admin.mjs</code>.
+                <strong>Máy chủ API chưa kết nối:</strong> Môi trường xem trước tĩnh hiện không gắn Cloudflare D1 / ImageKit nên không thể đăng nhập giả hay lưu dữ liệu cục bộ. Khi triển khai lên Cloudflare Workers, đăng nhập bằng tài khoản admin đã khởi tạo qua <code className="font-mono">bootstrap-admin.mjs</code>.
               </div>
             </>
           )}
@@ -1043,7 +1043,7 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
           />
         )}
 
-        {/* MEDIA R2 */}
+        {/* MEDIA IMAGEKIT */}
         {tab === 'media' && (
           <MediaLibraryTab items={mediaItems} onReload={() => loadTabData('media')} flash={m => flash(m)} />
         )}

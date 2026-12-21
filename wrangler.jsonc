@@ -10,7 +10,8 @@
     "run_worker_first": ["/api/*", "/sitemap.xml", "/robots.txt"]
   },
   "vars": {
-    "SITE_URL": "https://dadexplore.xuanthang.io.vn"
+    "SITE_URL": "https://dadexplore.xuanthang.io.vn",
+    "IMAGEKIT_UPLOAD_FOLDER": "/dad-explore"
   },
   "d1_databases": [
     {
@@ -18,12 +19,6 @@
       "database_name": "dad-explore-db",
       "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
       "migrations_dir": "migrations"
-    }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "MEDIA",
-      "bucket_name": "dad-explore-media"
     }
   ]
 }

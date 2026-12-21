@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { isSafeImageUrl, resolveMediaUrl, sanitizeUploadFolder } from './imagekit'
 import {
   csvCell,
   detectImageMimeFromBytes,
@@ -74,11 +75,27 @@ describe('normalization and sanitization helpers', () => {
 })
 
 describe('media security checks', () => {
-  it('sanitizes R2 upload keys and blocks path traversal', () => {
+  it('sanitizes legacy media keys and blocks path traversal', () => {
     expect(sanitizeMediaKey('uploads/abc-123.webp')).toBe('uploads/abc-123.webp')
     expect(sanitizeMediaKey('uploads/../../etc/passwd')).toBeNull()
     expect(sanitizeMediaKey('uploads/%2e%2e/secret.png')).toBeNull()
     expect(sanitizeMediaKey('other-prefix/img.jpg')).toBeNull()
+  })
+
+  it('validates ImageKit folders and resolves safe HTTPS URLs', () => {
+    expect(sanitizeUploadFolder('/dad-explore/../../secret')).toBe('/dad-explore/secret')
+    expect(sanitizeUploadFolder('')).toBe('/dad-explore')
+    expect(isSafeImageUrl('https://ik.imagekit.io/demo/photo.webp')).toBe(true)
+    expect(isSafeImageUrl('javascript:alert(1)')).toBe(false)
+    expect(
+      resolveMediaUrl(
+        { key: 'dad-explore/img.webp', url: 'https://ik.imagekit.io/demo/dad-explore/img.webp' },
+        'https://ik.imagekit.io/demo'
+      )
+    ).toBe('https://ik.imagekit.io/demo/dad-explore/img.webp')
+    expect(
+      resolveMediaUrl({ key: 'dad-explore/img.webp', url: null }, 'https://ik.imagekit.io/demo')
+    ).toBe('https://ik.imagekit.io/demo/dad-explore/img.webp')
   })
 
   it('detects JPEG, PNG, WEBP, and rejects forged HTML payloads', () => {

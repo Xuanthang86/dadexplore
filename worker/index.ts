@@ -26,11 +26,20 @@ import {
   safeJsonParse,
   sanitizeMediaKey,
 } from './utils'
+import {
+  ImageKitConfig,
+  isImageKitConfigured,
+  isSafeImageUrl,
+  resolveMediaUrl,
+  uploadToImageKit,
+} from './imagekit'
 
 export interface Env {
   ASSETS: Fetcher
   DB: D1Database
-  MEDIA?: R2Bucket
+  IMAGEKIT_PRIVATE_KEY?: string
+  IMAGEKIT_URL_ENDPOINT?: string
+  IMAGEKIT_UPLOAD_FOLDER?: string
   SITE_URL?: string
   ALLOWED_ORIGINS?: string
   WEBHOOK_URL?: string
@@ -381,18 +390,23 @@ export default {
       }
     }
 
-    // Safe R2 media serving (sanitized key, only uploads/*)
+    // Legacy /api/media/* compatibility: redirect to ImageKit CDN URL if mapped in D1
     if (path.startsWith('/api/media/') && request.method === 'GET') {
-      if (!env.MEDIA) return jsonResponse({ error: 'R2 storage not configured' }, 503)
       const safeKey = sanitizeMediaKey(path.slice('/api/media/'.length))
       if (!safeKey) return jsonResponse({ error: 'Invalid media path' }, 400)
-      const obj = await env.MEDIA.get(safeKey)
-      if (!obj) return new Response('Not found', { status: 404 })
-      const headers = new Headers()
-      obj.writeHttpMetadata(headers)
-      headers.set('X-Content-Type-Options', 'nosniff')
-      headers.set('Cache-Control', 'public, max-age=31536000, immutable')
-      return new Response(obj.body, { headers })
+      const row = await queryOptional(
+        () =>
+          env.DB.prepare('SELECT r2_key AS key, url FROM media_assets WHERE r2_key = ? LIMIT 1')
+            .bind(safeKey)
+            .first<{ key: string; url?: string | null }>(),
+        null
+      )
+      if (!row) return new Response('Not found', { status: 404 })
+      const resolved = resolveMediaUrl(row, env.IMAGEKIT_URL_ENDPOINT)
+      if (isSafeImageUrl(resolved)) {
+        return Response.redirect(resolved, 302)
+      }
+      return jsonResponse({ error: 'Media asset is now hosted on ImageKit and has no CDN URL yet.' }, 404)
     }
 
     if (!path.startsWith('/api/')) {
@@ -966,6 +980,12 @@ export default {
         const user = await getSessionUser(request, env.DB)
         if (!user) return jsonResponse({ error: 'Unauthorized' }, 401, cors)
 
+        const imagekit: ImageKitConfig = {
+          privateKey: env.IMAGEKIT_PRIVATE_KEY,
+          urlEndpoint: env.IMAGEKIT_URL_ENDPOINT,
+          uploadFolder: env.IMAGEKIT_UPLOAD_FOLDER,
+        }
+
         // Delegate extended CMS/CRM/Ops/Finance/Users/Quotations/Reports endpoints
         const delegated = await handleExtendedAdminRoutes({
           request,
@@ -973,7 +993,7 @@ export default {
           path,
           method: request.method,
           db: env.DB,
-          media: env.MEDIA,
+          imagekit,
           user,
           cors,
           json: (data, status = 200, extra) => jsonResponse(data, status, { ...cors, ...(extra ?? {}) }),
@@ -1512,10 +1532,16 @@ export default {
           return jsonResponse({ ok: true }, 200, cors)
         }
 
-        // --- MEDIA UPLOAD (magic bytes verification!) ---
+        // --- MEDIA UPLOAD -> IMAGEKIT (magic bytes verification!) ---
         if (path === '/api/admin/media' && request.method === 'POST') {
           if (!hasPermission(user.role, 'media:upload')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
-          if (!env.MEDIA) return jsonResponse({ error: 'R2 bucket MEDIA not configured' }, 503, cors)
+          if (!isImageKitConfigured(imagekit)) {
+            return jsonResponse(
+              { error: 'ImageKit is not configured. Set IMAGEKIT_PRIVATE_KEY in Cloudflare Workers Secrets.' },
+              503,
+              cors
+            )
+          }
           const form = await request.formData()
           const file = form.get('file')
           if (!(file instanceof File)) return jsonResponse({ error: 'No file provided' }, 400, cors)
@@ -1527,19 +1553,58 @@ export default {
           if (!detected) {
             return jsonResponse({ error: 'Invalid image file signature (allow verified jpg/png/webp/avif)' }, 400, cors)
           }
-          const key = `uploads/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${detected.ext}`
           const altEn = String(form.get('altEn') || '').trim().slice(0, 240) || null
           const altVi = String(form.get('altVi') || '').trim().slice(0, 240) || null
           const category = String(form.get('category') || 'general').trim().slice(0, 40)
+          const fileName = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${detected.ext}`
+          const uploaded = await uploadToImageKit(imagekit, {
+            buffer,
+            mime: detected.mime,
+            fileName,
+            folder: imagekit.uploadFolder,
+            tags: ['dad-explore', category],
+          })
+          if (!uploaded.ok) {
+            return jsonResponse({ error: uploaded.error }, uploaded.status, cors)
+          }
           const id = crypto.randomUUID()
-          await env.MEDIA.put(key, buffer, { httpMetadata: { contentType: detected.mime } })
+          const key = uploaded.data.filePath.replace(/^\/+/, '')
           await env.DB.prepare(
-            'INSERT INTO media_assets (id, r2_key, content_type, size_bytes, alt_en, alt_vi, category, uploaded_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO media_assets (id, r2_key, imagekit_file_id, url, provider, content_type, size_bytes, alt_en, alt_vi, category, uploaded_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
           )
-            .bind(id, key, detected.mime, file.size, altEn, altVi, category, user.email)
+            .bind(
+              id,
+              key,
+              uploaded.data.fileId,
+              uploaded.data.url,
+              'imagekit',
+              detected.mime,
+              uploaded.data.size || file.size,
+              altEn,
+              altVi,
+              category,
+              user.email
+            )
             .run()
-          await logAudit(env.DB, user, 'UPLOAD_MEDIA', 'media', key, { size: file.size, mime: detected.mime })
-          return jsonResponse({ id, url: `/api/media/${key}`, key, contentType: detected.mime, sizeBytes: file.size }, 201, cors)
+          await logAudit(env.DB, user, 'UPLOAD_MEDIA', 'media', key, {
+            provider: 'imagekit',
+            fileId: uploaded.data.fileId,
+            size: file.size,
+            mime: detected.mime,
+          })
+          return jsonResponse(
+            {
+              id,
+              url: uploaded.data.url,
+              key,
+              fileId: uploaded.data.fileId,
+              provider: 'imagekit',
+              contentType: detected.mime,
+              sizeBytes: uploaded.data.size || file.size,
+            },
+            201,
+            cors
+          )
         }
 
         // --- AUDIT LOGS ---

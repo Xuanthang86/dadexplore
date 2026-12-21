@@ -1,5 +1,11 @@
 import { hashPassword } from './crypto'
 import {
+  deleteFromImageKit,
+  ImageKitConfig,
+  isImageKitConfigured,
+  resolveMediaUrl,
+} from './imagekit'
+import {
   AdminRole,
   Permission,
   extractAttributionSource,
@@ -32,7 +38,7 @@ export interface HandlerCtx {
   path: string
   method: string
   db: D1Database
-  media?: R2Bucket
+  imagekit?: ImageKitConfig
   user: WorkerSessionUser
   cors: Record<string, string>
   json: (data: unknown, status?: number, extra?: Record<string, string>) => Response
@@ -207,7 +213,7 @@ function mapQuotationRow(r: Record<string, unknown>) {
 }
 
 export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Response | null> {
-  const { path, method, db, media, url } = ctx
+  const { path, method, db, url } = ctx
 
   // ------------------------------------------------------------------
   // 1. TOURS CMS CRUD
@@ -824,18 +830,26 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
   }
 
   // ------------------------------------------------------------------
-  // 6. MEDIA LIBRARY (LIST, UPDATE ALT/CATEGORY, DELETE WITH USAGE CHECK)
+  // 6. MEDIA LIBRARY (IMAGEKIT - LIST, UPDATE ALT/CATEGORY, DELETE WITH USAGE CHECK)
   // ------------------------------------------------------------------
   if (path === '/api/admin/media' && method === 'GET') {
     const deny = requirePerm(ctx, 'media:read')
     if (deny) return deny
     const rows = await db
-      .prepare('SELECT id, r2_key AS key, content_type AS contentType, size_bytes AS sizeBytes, alt_en AS altEn, alt_vi AS altVi, category, uploaded_by AS uploadedBy, created_at AS createdAt FROM media_assets ORDER BY created_at DESC LIMIT 300')
+      .prepare(
+        'SELECT id, r2_key AS key, imagekit_file_id AS fileId, url, provider, content_type AS contentType, size_bytes AS sizeBytes, alt_en AS altEn, alt_vi AS altVi, category, uploaded_by AS uploadedBy, created_at AS createdAt FROM media_assets ORDER BY created_at DESC LIMIT 300'
+      )
       .all<Record<string, unknown>>()
     return ctx.json({
+      storageProvider: 'imagekit',
+      configured: Boolean(ctx.imagekit && isImageKitConfigured(ctx.imagekit)),
       items: (rows.results ?? []).map(r => ({
         ...r,
-        url: `/api/media/${String(r.key)}`,
+        provider: String(r.provider || 'imagekit'),
+        url: resolveMediaUrl(
+          { key: String(r.key), url: r.url ? String(r.url) : null },
+          ctx.imagekit?.urlEndpoint
+        ),
       })),
     })
   }
@@ -858,17 +872,42 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     const deny = requirePerm(ctx, 'media:delete')
     if (deny) return deny
     const id = decodeURIComponent(path.slice('/api/admin/media/'.length))
-    const asset = await db.prepare('SELECT id, r2_key FROM media_assets WHERE id = ?').bind(id).first<{ id: string; r2_key: string }>()
+    const asset = await db
+      .prepare('SELECT id, r2_key, imagekit_file_id, url FROM media_assets WHERE id = ?')
+      .bind(id)
+      .first<{ id: string; r2_key: string; imagekit_file_id?: string | null; url?: string | null }>()
     if (!asset) return ctx.json({ error: 'Media asset not found' }, 404)
-    const assetUrl = `/api/media/${asset.r2_key}`
-    const like = `%${assetUrl}%`
+    const legacyUrl = `/api/media/${asset.r2_key}`
+    const primaryUrl = resolveMediaUrl({ key: asset.r2_key, url: asset.url }, ctx.imagekit?.urlEndpoint)
+    const likePrimary = `%${primaryUrl}%`
+    const likeLegacy = `%${legacyUrl}%`
     const [tourRef, vehRef, destRef, blogRef, pressRef, settingsRef] = await Promise.all([
-      db.prepare('SELECT COUNT(*) AS cnt FROM tours WHERE image = ? OR gallery_json LIKE ?').bind(assetUrl, like).first<{ cnt: number }>(),
-      db.prepare('SELECT COUNT(*) AS cnt FROM vehicles WHERE image = ?').bind(assetUrl).first<{ cnt: number }>(),
-      db.prepare('SELECT COUNT(*) AS cnt FROM destinations WHERE image = ?').bind(assetUrl).first<{ cnt: number }>(),
-      db.prepare('SELECT COUNT(*) AS cnt FROM blogs WHERE cover_image = ? OR content_en LIKE ? OR content_vi LIKE ?').bind(assetUrl, like, like).first<{ cnt: number }>(),
-      db.prepare('SELECT COUNT(*) AS cnt FROM press_media WHERE image = ?').bind(assetUrl).first<{ cnt: number }>(),
-      db.prepare('SELECT COUNT(*) AS cnt FROM site_settings WHERE value LIKE ?').bind(like).first<{ cnt: number }>(),
+      db
+        .prepare('SELECT COUNT(*) AS cnt FROM tours WHERE image IN (?, ?) OR gallery_json LIKE ? OR gallery_json LIKE ?')
+        .bind(primaryUrl, legacyUrl, likePrimary, likeLegacy)
+        .first<{ cnt: number }>(),
+      db
+        .prepare('SELECT COUNT(*) AS cnt FROM vehicles WHERE image IN (?, ?)')
+        .bind(primaryUrl, legacyUrl)
+        .first<{ cnt: number }>(),
+      db
+        .prepare('SELECT COUNT(*) AS cnt FROM destinations WHERE image IN (?, ?)')
+        .bind(primaryUrl, legacyUrl)
+        .first<{ cnt: number }>(),
+      db
+        .prepare(
+          'SELECT COUNT(*) AS cnt FROM blogs WHERE cover_image IN (?, ?) OR content_en LIKE ? OR content_en LIKE ? OR content_vi LIKE ? OR content_vi LIKE ?'
+        )
+        .bind(primaryUrl, legacyUrl, likePrimary, likeLegacy, likePrimary, likeLegacy)
+        .first<{ cnt: number }>(),
+      db
+        .prepare('SELECT COUNT(*) AS cnt FROM press_media WHERE image IN (?, ?)')
+        .bind(primaryUrl, legacyUrl)
+        .first<{ cnt: number }>(),
+      db
+        .prepare('SELECT COUNT(*) AS cnt FROM site_settings WHERE value LIKE ? OR value LIKE ?')
+        .bind(likePrimary, likeLegacy)
+        .first<{ cnt: number }>(),
     ])
     const usages =
       Number(tourRef?.cnt ?? 0) +
@@ -881,9 +920,19 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     if (usages > 0 && !force) {
       return ctx.json({ error: 'Media is currently in use by published content.', inUseCount: usages }, 409)
     }
-    if (media) await media.delete(asset.r2_key)
+    if (asset.imagekit_file_id && ctx.imagekit?.privateKey) {
+      const delRes = await deleteFromImageKit(ctx.imagekit.privateKey, asset.imagekit_file_id)
+      if (!delRes.ok) {
+        return ctx.json({ error: delRes.error }, 502)
+      }
+    }
     await db.prepare('DELETE FROM media_assets WHERE id = ?').bind(id).run()
-    await ctx.audit('DELETE_MEDIA', 'media', asset.r2_key, { force, usages })
+    await ctx.audit('DELETE_MEDIA', 'media', asset.r2_key, {
+      provider: 'imagekit',
+      fileId: asset.imagekit_file_id ?? null,
+      force,
+      usages,
+    })
     return ctx.json({ ok: true })
   }
 

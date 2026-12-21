@@ -26,20 +26,31 @@ export default function Reviews({ reviews, subscribersLabel }: ReviewsProps) {
         <p className="mt-2 text-justify text-sm leading-relaxed text-ink/75">{t('reviewsIntro')}</p>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        {(['All', ...categories] as const).map(c => (
-          <button
-            key={c}
-            type="button"
-            onClick={() => setF(c)}
-            aria-pressed={f === c}
-            className={`rounded-full border px-3.5 py-1 text-xs font-semibold transition ${
-              f === c ? 'border-teal bg-teal text-white' : 'border-sand bg-white hover:border-teal'
-            }`}
+      <div className="mt-4 flex flex-wrap items-center gap-2.5">
+        <label htmlFor="reviews-category-select" className="text-xs font-semibold uppercase tracking-wide text-teal-dark">
+          {lang === 'vi' ? 'Danh mục:' : 'Category:'}
+        </label>
+        <div className="relative w-full max-w-xs">
+          <select
+            id="reviews-category-select"
+            value={f}
+            onChange={e => setF(e.target.value as 'All' | Category)}
+            className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2.5 pr-10 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
           >
-            {c === 'All' ? t('all') : lang === 'vi' ? categoryLabelsVi[c] : c}
-          </button>
-        ))}
+            {(['All', ...categories] as const).map(c => {
+              const label = c === 'All' ? t('all') : lang === 'vi' ? categoryLabelsVi[c] : c
+              const count = c === 'All' ? reviews.length : reviews.filter(r => r.category === c).length
+              return (
+                <option key={c} value={c}>
+                  {label} ({count})
+                </option>
+              )
+            })}
+          </select>
+          <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-teal-dark" aria-hidden="true">
+            ▾
+          </span>
+        </div>
       </div>
 
       <div className="mt-5 grid gap-4 md:grid-cols-2 md:gap-5">

@@ -761,38 +761,43 @@ export function FaqPage({ items, onBack, onNavigate, whatsappNumber }: FaqPagePr
         </p>
       </div>
 
-      {/* Search & topic chips */}
-      <div className="mt-6 space-y-3 rounded-2xl border border-sand bg-white p-4 shadow-sm">
+      {/* Search & topic dropdown */}
+      <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-sand bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+        <div className="flex w-full items-center gap-2.5 sm:w-auto">
+          <label htmlFor="faq-topic-select" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-teal-dark">
+            {lang === 'vi' ? 'Chủ đề:' : 'Topic:'}
+          </label>
+          <div className="relative flex-1 sm:w-64">
+            <select
+              id="faq-topic-select"
+              value={topic}
+              onChange={e => setTopic(e.target.value)}
+              className="w-full appearance-none rounded-xl border border-teal/25 bg-ivory/40 px-4 py-2 pr-9 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
+            >
+              <option value="All">
+                {t('all')} ({items.length})
+              </option>
+              {topics.map(tp => {
+                const count = items.filter(i => i.topic === tp).length
+                return (
+                  <option key={tp} value={tp}>
+                    {lang === 'vi' ? TOPIC_LABELS_VI[tp] || tp : tp} ({count})
+                  </option>
+                )
+              })}
+            </select>
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-teal-dark" aria-hidden="true">
+              ▾
+            </span>
+          </div>
+        </div>
         <input
           type="search"
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder={lang === 'vi' ? 'Tìm câu hỏi (VD: hủy chuyến, đặt cọc, Halal, sân bay)...' : 'Search questions (e.g. refund, deposit, Halal, airport)...'}
-          className="w-full rounded-full border border-sand bg-ivory/60 px-4 py-2 text-sm focus:border-teal focus:outline-none"
+          className="w-full flex-1 rounded-xl border border-sand bg-ivory/60 px-4 py-2 text-sm text-ink focus:border-teal focus:outline-none"
         />
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setTopic('All')}
-            className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-              topic === 'All' ? 'bg-teal text-white' : 'bg-sand/60 text-ink hover:bg-sand'
-            }`}
-          >
-            {t('all')} ({items.length})
-          </button>
-          {topics.map(tp => (
-            <button
-              key={tp}
-              type="button"
-              onClick={() => setTopic(tp)}
-              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                topic === tp ? 'bg-teal text-white' : 'bg-sand/60 text-ink hover:bg-sand'
-              }`}
-            >
-              {lang === 'vi' ? TOPIC_LABELS_VI[tp] || tp : tp}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* FAQ list */}

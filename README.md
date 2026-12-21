@@ -1,6 +1,6 @@
-# DAD Explore Travel and Tours — Full-Stack Cloudflare Production App
+# DAD Explore Travel and Tours - Full-Stack Cloudflare Production App
 
-React 18 + TypeScript + Vite + Tailwind CSS + **Cloudflare Workers Static Assets + D1 + R2**.  
+React 18 + TypeScript + Vite + Tailwind CSS + **Cloudflare Workers Static Assets + D1 + ImageKit**.  
 Mặc định **EN**, chuyển đổi **EN / VI** và **USD / VND** ngay trên thanh tiêu đề.
 
 ## 1. Chạy local & kiểm thử
@@ -20,18 +20,18 @@ npm run build      # Xuất bản production ra dist/
   - **Liên hệ (`contact`)**: không điền giá cứng, chỉ hiển thị **Contact / Liên hệ**.
 - Quản trị viên đổi giá trực tiếp tại `/admin` → **Pricing Manager** mà không cần sửa code.
 
-## 3. Triển khai production lên Cloudflare (Workers + D1 + R2)
+## 3. Triển khai production lên Cloudflare (Workers + D1 + ImageKit)
 
 Quy trình production hiện được chuẩn hóa bằng `scripts/deploy.mjs`. **Không chạy trực tiếp `npx wrangler deploy`**, vì lệnh đó bỏ qua bước nạp D1 ID từ biến môi trường và có thể gây lỗi binding DB.
 
-1. Trong Cloudflare, xác nhận đã có D1 `dad-explore-db` và R2 `dad-explore-media` trong cùng tài khoản.
+1. Trong Cloudflare, xác nhận đã có D1 `dad-explore-db` (media lưu trên **ImageKit**, không cần R2 bucket).
 2. Trong Workers Builds của project `dadexplore`, cấu hình:
    - Root directory: `/`
    - Build command: `bun run build`
    - Deploy command: `bun run deploy`
-3. Thêm biến môi trường/secret `CLOUDFLARE_D1_DATABASE_ID` với giá trị UUID Database ID thực tế của D1 `dad-explore-db`. Không đưa API token hoặc mật khẩu vào Git.
+3. Thêm biến môi trường `CLOUDFLARE_D1_DATABASE_ID` với giá trị UUID Database ID thực tế của D1 `dad-explore-db`, và thêm secret `IMAGEKIT_PRIVATE_KEY` (`npx wrangler secret put IMAGEKIT_PRIVATE_KEY`) cùng tùy chọn `IMAGEKIT_URL_ENDPOINT` / `IMAGEKIT_UPLOAD_FOLDER`. Không đưa API token, private key hoặc mật khẩu vào Git.
 4. Đảm bảo môi trường Workers Builds đã được cấp quyền xác thực Wrangler để triển khai.
-5. Khi build thành công, script sẽ kiểm tra D1 ID, tạo Wrangler config tạm thời, áp dụng các migration còn thiếu lên D1 từ xa, triển khai Worker cùng static assets rồi xóa config tạm.
+5. Khi build thành công, script sẽ kiểm tra D1 ID, tạo Wrangler config tạm thời, áp dụng các migration còn thiếu lên D1 từ xa (gồm `0006_imagekit_media.sql`), triển khai Worker cùng static assets rồi xóa config tạm.
 
 Hướng dẫn chi tiết và checklist kiểm tra sau triển khai: [CLOUDFLARE_DEPLOY.md](./CLOUDFLARE_DEPLOY.md).
 
