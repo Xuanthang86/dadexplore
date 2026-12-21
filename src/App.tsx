@@ -136,19 +136,37 @@ export default function App() {
     return Number.isFinite(parsed) && parsed > 0 ? parsed : SITE.usdToVnd
   }, [marketUsdToVnd, remoteSettings?.usd_to_vnd])
 
-  const liveSettings = useMemo<Record<string, string>>(
-    () => ({
-      ...getDefaultSettings(),
+  const liveSettings = useMemo<Record<string, string>>(() => {
+    const defaults = getDefaultSettings()
+    const merged: Record<string, string> = {
+      ...defaults,
       ...(remoteSettings ?? {}),
       usd_to_vnd: String(usdToVnd),
-    }),
-    [remoteSettings, usdToVnd]
-  )
+    }
+    if (merged.promo_bar_en === 'Private cars (4-16 seats) - Transparent pricing - Fast WhatsApp replies') {
+      merged.promo_bar_en = defaults.promo_bar_en
+    }
+    if (merged.promo_bar_vi === 'Xe riêng 4-16 chỗ - Giá minh bạch - Phản hồi nhanh qua WhatsApp') {
+      merged.promo_bar_vi = defaults.promo_bar_vi
+    }
+    if (merged.whatsapp_number === '84900000000') {
+      merged.whatsapp_number = defaults.whatsapp_number
+    }
+    if (merged.whatsapp_display === '+84 900 000 000') {
+      merged.whatsapp_display = defaults.whatsapp_display
+    }
+    return merged
+  }, [remoteSettings, usdToVnd])
 
   const whatsappNumber = liveSettings.whatsapp_number || SITE.whatsapp
 
   const tours: Tour[] = useMemo(() => {
-    const base = remoteTours ?? defaultTours
+    const remoteList = remoteTours ?? defaultTours
+    const hasMySon = remoteList.some(
+      tour => tour.id === 'my-son-sanctuary' || tour.slug === 'my-son-sanctuary-tour'
+    )
+    const mySonDefault = defaultTours.find(t => t.id === 'my-son-sanctuary')
+    const base = hasMySon || !mySonDefault ? remoteList : [...remoteList, mySonDefault]
     return base
       .filter(tour => tour.active !== false)
       .map(tour => {
@@ -165,15 +183,36 @@ export default function App() {
     })
   }, [remoteVehicles, pricingOverrides])
 
-  const liveDestinations: DestinationRegion[] = useMemo(
-    () => remoteDestinations ?? defaultDestinations,
-    [remoteDestinations]
-  )
+  const liveDestinations: DestinationRegion[] = useMemo(() => {
+    if (!remoteDestinations) return defaultDestinations
+    const hasMySon = remoteDestinations.some(d => d.id === 'my-son' || d.slug === 'my-son-sanctuary')
+    const mySonDefault = defaultDestinations.find(d => d.id === 'my-son')
+    return hasMySon || !mySonDefault ? remoteDestinations : [...remoteDestinations, mySonDefault]
+  }, [remoteDestinations])
 
-  const liveReviews: Review[] = useMemo(
-    () => remoteReviews ?? defaultReviews,
-    [remoteReviews]
-  )
+  const liveReviews: Review[] = useMemo(() => {
+    if (!remoteReviews) return defaultReviews
+    const isLegacyDupKosmo = (r: Review) =>
+      Boolean(r.imageUrl) &&
+      !String(r.id).startsWith('press-kosmo') &&
+      /gia\s*đình|gia dinh/i.test(r.name || '') &&
+      /malaysia/i.test(`${r.country || ''} ${r.name || ''}`)
+
+    const cleanedRemote = remoteReviews.filter(
+      r => !r.isSample && !String(r.id).startsWith('sample-') && !isLegacyDupKosmo(r)
+    )
+    const hasSeededReal = cleanedRemote.some(
+      r =>
+        r.id === 'press-kosmo-2025' ||
+        r.id === 'photo-poland-family' ||
+        r.id === 'rev-melbourne-bana'
+    )
+    if (hasSeededReal) return cleanedRemote
+    return [
+      ...defaultReviews,
+      ...cleanedRemote.filter(r => !defaultReviews.some(dr => dr.id === r.id)),
+    ]
+  }, [remoteReviews])
 
   const liveFaqs: FaqItem[] = useMemo(
     () => remoteFaqs ?? defaultFaqs,

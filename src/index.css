@@ -103,8 +103,8 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; }
-  .animate-marquee,
   .animate-wa-wiggle { animation: none !important; transform: none !important; }
+  .animate-marquee { animation-duration: 64s !important; }
 }
 
 @media print {

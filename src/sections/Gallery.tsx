@@ -14,7 +14,7 @@ const REGION_LABELS_VI: Record<(typeof REGIONS)[number], string> = {
   Fleet: 'Đội xe',
 }
 
-const AUTO_SCROLL_PX_PER_SEC = 28
+const AUTO_SCROLL_PX_PER_SEC = 40
 const DRAG_THRESHOLD_PX = 6
 
 export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
@@ -46,8 +46,12 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [active])
 
+  // Track floating-point scroll offset so subpixel increments never get truncated back to 0
+  const virtualScrollRef = useRef(0)
+
   // Reset scroll position when switching region filter
   useEffect(() => {
+    virtualScrollRef.current = 0
     if (scrollerRef.current) {
       scrollerRef.current.scrollLeft = 0
     }
@@ -61,21 +65,21 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
 
     let rafId = 0
     let lastTime = performance.now()
-    let virtualScroll = el.scrollLeft
+    virtualScrollRef.current = el.scrollLeft
 
     const step = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTime) / 1000)
+      const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000))
       lastTime = now
 
       if (!pausedRef.current && !dragStateRef.current.active) {
         const half = el.scrollWidth / 2
         if (half > 0) {
-          virtualScroll = el.scrollLeft + AUTO_SCROLL_PX_PER_SEC * dt
-          if (virtualScroll >= half) virtualScroll -= half
-          el.scrollLeft = virtualScroll
+          virtualScrollRef.current += AUTO_SCROLL_PX_PER_SEC * dt
+          if (virtualScrollRef.current >= half) virtualScrollRef.current -= half
+          el.scrollLeft = virtualScrollRef.current
         }
       } else {
-        virtualScroll = el.scrollLeft
+        virtualScrollRef.current = el.scrollLeft
       }
       rafId = requestAnimationFrame(step)
     }
@@ -198,7 +202,7 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerEnd}
               onPointerCancel={handlePointerEnd}
-              className={`flex gap-4 overflow-x-auto py-1 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+              className={`flex gap-4 overflow-x-auto scroll-auto py-1 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
                 isDragging ? 'cursor-grabbing' : 'cursor-grab'
               }`}
               style={{ touchAction: 'pan-y' }}
