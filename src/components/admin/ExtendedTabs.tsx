@@ -1115,7 +1115,7 @@ export function MediaLibraryTab({
             />
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold uppercase tracking-wide text-teal-dark">
-                {vi ? 'Tải lên thành công — Xem trước ảnh vừa tải' : 'Upload complete — Preview'}
+                {vi ? 'Tải lên thành công - Xem trước ảnh vừa tải' : 'Upload complete - Preview'}
               </p>
               <p className="mt-0.5 truncate text-sm font-semibold text-ink">{lastUploaded.name}</p>
               <p className="truncate text-xs text-ink/65">{lastUploaded.url}</p>

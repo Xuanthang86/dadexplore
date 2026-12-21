@@ -84,7 +84,7 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
               src={settings?.logo_url || '/images/dad-logo.png'}
               alt={activeShortName}
               referrerPolicy="no-referrer"
-              className="h-10 w-auto rounded bg-ivory/95 px-1.5 py-0.5 object-contain"
+              className="h-12 w-auto object-contain brightness-125"
             />
             <span>{activeShortName}</span>
           </a>

@@ -79,7 +79,7 @@ export default function Gallery() {
                   ? 'animate-marquee gap-4'
                   : 'flex gap-4'
               }
-              style={items.length >= 2 ? { animationDuration: `${Math.max(28, items.length * 4.5)}s` } : undefined}
+              style={items.length >= 2 ? { animationDuration: `${Math.max(52, items.length * 8)}s` } : undefined}
             >
               {(items.length >= 2 ? [...items, ...items] : items).map((item, idx) => (
                 <button

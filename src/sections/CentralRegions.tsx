@@ -8,7 +8,7 @@ interface CentralRegionsProps {
 }
 
 const VISIBLE_COUNT = 4
-const ROTATE_INTERVAL_MS = 6500
+const ROTATE_INTERVAL_MS = 30000
 
 function pickNextFour(all: DestinationRegion[], prevIds: string[]): DestinationRegion[] {
   if (all.length <= VISIBLE_COUNT) return all
@@ -76,8 +76,8 @@ export default function CentralRegions({ onOpenTourSlug, destinations }: Central
           </h2>
           <p className="mt-2 text-justify text-sm leading-relaxed text-ink/75">
             {lang === 'vi'
-              ? 'Các vùng di sản, biển xanh và cung đường đèo đặc sắc — dễ dàng kết nối linh hoạt trong 1 đến 5 ngày.'
-              : 'Heritage hubs, coastlines, and scenic mountain passes — effortlessly linked across one to five private travel days.'}
+              ? 'Các vùng di sản, biển xanh và cung đường đèo đặc sắc - dễ dàng kết nối linh hoạt trong 1 đến 5 ngày.'
+              : 'Heritage hubs, coastlines, and scenic mountain passes - effortlessly linked across one to five private travel days.'}
           </p>
         </div>
 

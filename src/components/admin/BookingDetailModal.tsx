@@ -175,8 +175,8 @@ export default function BookingDetailModal({
             <p className="mt-0.5 text-ink/85">
               SĐT / WhatsApp: <strong className="text-ink">{booking.customerPhone}</strong>
             </p>
-            <p className="mt-0.5 text-ink/85">Thư điện tử: {booking.customerEmail || '—'}</p>
-            <p className="mt-0.5 text-ink/85">Quốc gia: {booking.customerCountry || '—'}</p>
+            <p className="mt-0.5 text-ink/85">Thư điện tử: {booking.customerEmail || '-'}</p>
+            <p className="mt-0.5 text-ink/85">Quốc gia: {booking.customerCountry || '-'}</p>
             {booking.attribution && (booking.attribution.utm_source || booking.attribution.fbclid || booking.attribution.gclid) && (
               <p className="mt-2.5 rounded-lg bg-amber-soft/70 px-2.5 py-1.5 text-xs font-semibold text-ink">
                 Nguồn QC: {booking.attribution.utm_source || (booking.attribution.fbclid ? 'Facebook' : 'Google')}
@@ -199,7 +199,7 @@ export default function BookingDetailModal({
             {booking.dropoffLocation && <p className="mt-0.5 text-ink/85">Điểm trả: {booking.dropoffLocation}</p>}
             {booking.flightNumber && (
               <p className="mt-0.5 text-ink/85">
-                Chuyến bay: {booking.flightNumber} ({booking.arrivalTime || '—'})
+                Chuyến bay: {booking.flightNumber} ({booking.arrivalTime || '-'})
               </p>
             )}
             {booking.notes && (

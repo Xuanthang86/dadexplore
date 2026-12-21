@@ -690,7 +690,7 @@ export function ContactPage({
           <h2 className="font-serif text-xl font-bold text-ink">{t('quickMessage')}</h2>
           <div className="mt-4 space-y-4">
             <label className="block text-sm font-medium">
-              {t('yourName')}
+              {t('yourName')} <span className="text-red-600">*</span>
               <input required className={inputCls} value={name} placeholder={t('namePlaceholder')} onChange={e => setName(e.target.value)} />
             </label>
             <label className="block text-sm font-medium">
@@ -702,7 +702,7 @@ export function ContactPage({
               <input type="email" className={inputCls} value={email} placeholder={t('emailPlaceholder')} onChange={e => setEmail(e.target.value)} />
             </label>
             <label className="block text-sm font-medium">
-              {t('messageLabel')}
+              {t('messageLabel')} <span className="text-red-600">*</span>
               <textarea required rows={4} className={inputCls} value={message} placeholder={t('messagePlaceholder')} onChange={e => setMessage(e.target.value)} />
             </label>
           </div>

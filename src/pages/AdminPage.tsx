@@ -246,6 +246,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
     onConfirm: () => Promise<void> | void
   } | null>(null)
   const [notice, setNotice] = useState<{ text: string; isError?: boolean } | null>(null)
+  const noticeTimerRef = useRef<number | null>(null)
 
   // Data state strictly from Cloudflare D1 API
   const [dashboard, setDashboard] = useState<DashboardMetrics | null>(null)
@@ -338,8 +339,15 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
   }, [accountMenuOpen])
 
   const flash = useCallback((text: string, isError = false) => {
+    if (noticeTimerRef.current) {
+      window.clearTimeout(noticeTimerRef.current)
+      noticeTimerRef.current = null
+    }
     setNotice({ text, isError })
-    window.setTimeout(() => setNotice(prev => (prev?.text === text ? null : prev)), 4500)
+    noticeTimerRef.current = window.setTimeout(() => {
+      setNotice(prev => (prev?.text === text ? null : prev))
+      noticeTimerRef.current = null
+    }, isError ? 5500 : 3200)
   }, [])
 
   const forceIdleLogout = useCallback(async () => {
@@ -921,13 +929,54 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
         {notice && (
           <div
             role="status"
-            className={`mb-5 rounded-xl border px-4 py-3 text-sm font-semibold shadow-sm ${
-              notice.isError
-                ? 'border-red-200 bg-red-50 text-red-900'
-                : 'border-teal/35 bg-teal/10 text-teal-dark'
-            }`}
+            aria-live="polite"
+            onClick={() => {
+              if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current)
+              setNotice(null)
+            }}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/35 p-4 backdrop-blur-[2px]"
           >
-            {notice.text}
+            <div
+              onClick={e => e.stopPropagation()}
+              className={`flex w-full max-w-md flex-col items-center rounded-3xl border bg-white px-7 py-6 text-center shadow-2xl ${
+                notice.isError ? 'border-red-200' : 'border-teal/30'
+              }`}
+            >
+              <div
+                className={`flex h-12 w-12 items-center justify-center rounded-full ${
+                  notice.isError ? 'bg-red-100 text-red-600' : 'bg-teal/15 text-teal-dark'
+                }`}
+              >
+                {notice.isError ? (
+                  <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                  </svg>
+                ) : (
+                  <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                )}
+              </div>
+              <p
+                className={`mt-3.5 text-base font-bold leading-snug ${
+                  notice.isError ? 'text-red-900' : 'text-ink'
+                }`}
+              >
+                {notice.text}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current)
+                  setNotice(null)
+                }}
+                className={`mt-5 rounded-full px-6 py-2 text-sm font-bold text-white shadow-sm transition ${
+                  notice.isError ? 'bg-red-600 hover:bg-red-700' : 'bg-teal hover:bg-teal-dark'
+                }`}
+              >
+                {vi ? 'Đóng' : 'OK'}
+              </button>
+            </div>
           </div>
         )}
 

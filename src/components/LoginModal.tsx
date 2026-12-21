@@ -211,7 +211,7 @@ export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
         ) : (
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <label className="block text-xs font-semibold text-ink">
-              {lang === 'vi' ? 'Email quản trị' : 'Admin email'}
+              {lang === 'vi' ? 'Email quản trị' : 'Admin email'} <span className="text-red-600">*</span>
               <input
                 type="email"
                 required
@@ -224,7 +224,7 @@ export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
             </label>
 
             <PasswordField
-              label={lang === 'vi' ? 'Mật khẩu' : 'Password'}
+              label={lang === 'vi' ? 'Mật khẩu *' : 'Password *'}
               value={password}
               onChange={setPassword}
               placeholder={lang === 'vi' ? 'Nhập mật khẩu' : 'Enter password'}

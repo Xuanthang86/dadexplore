@@ -27,6 +27,7 @@ interface SearchableComboboxProps {
   suggestedLabel?: string
   maxItems?: number
   id?: string
+  required?: boolean
 }
 
 export function SearchableCombobox({
@@ -35,10 +36,11 @@ export function SearchableCombobox({
   options,
   placeholder,
   inputClassName = '',
-  emptyText = 'Không tìm thấy gợi ý phù hợp — bạn có thể tự nhập.',
+  emptyText = 'Không tìm thấy gợi ý phù hợp - bạn có thể tự nhập.',
   suggestedLabel = 'Gợi ý phổ biến',
   maxItems = 8,
   id,
+  required,
 }: SearchableComboboxProps) {
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
@@ -91,6 +93,7 @@ export function SearchableCombobox({
           id={id}
           type="text"
           role="combobox"
+          required={required}
           aria-expanded={open}
           aria-autocomplete="list"
           value={value}

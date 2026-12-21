@@ -1,11 +1,13 @@
 import { FormEvent, useMemo, useState } from 'react'
 import { FaqItem } from '../../data/faqs'
 import { Review } from '../../data/reviews'
+import { getCountryOptions } from '../../data/suggestions'
 import { categories, Category, categoryLabelsVi, Tour } from '../../data/tours'
 import { Vehicle } from '../../data/vehicles'
 import { useI18n } from '../../lib/i18n'
 import { translateText } from '../../lib/translate'
 import PriceDisplay from '../PriceDisplay'
+import { SearchableCombobox } from '../SearchableCombobox'
 import { ConfirmModal } from './ConfirmModal'
 import { MediaPickerModal } from './MediaPickerModal'
 import { Pagination, usePagination } from './Pagination'
@@ -396,7 +398,7 @@ export function ToursManager({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm font-medium">
-                {vi ? 'Tên Tour (VI)' : 'Tour Name (VI)'}
+                {vi ? 'Tên Tour (VI)' : 'Tour Name (VI)'} <span className="text-red-600">*</span>
                 <input
                   required
                   className={fieldCls}
@@ -406,7 +408,7 @@ export function ToursManager({
                 />
               </label>
               <label className="text-sm font-medium">
-                {vi ? 'Tên Tour (EN)' : 'Tour Name (EN)'}
+                {vi ? 'Tên Tour (EN)' : 'Tour Name (EN)'} <span className="text-red-600">*</span>
                 <input
                   required
                   className={fieldCls}
@@ -836,7 +838,7 @@ export function VehiclesManager({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm font-medium sm:col-span-2">
-                {vi ? 'Tên xe (tự động dịch sang ngôn ngữ còn lại)' : 'Vehicle Name (auto-translated)'}
+                {vi ? 'Tên xe (tự động dịch sang ngôn ngữ còn lại)' : 'Vehicle Name (auto-translated)'} <span className="text-red-600">*</span>
                 <div className="mt-1 flex gap-2">
                   <input
                     required
@@ -1292,7 +1294,7 @@ export function ReviewsManager({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm font-medium">
-                {vi ? 'Tên khách / Nguồn' : 'Guest Name / Outlet'}
+                {vi ? 'Tên khách / Nguồn' : 'Guest Name / Outlet'} <span className="text-red-600">*</span>
                 <input
                   required
                   className={fieldCls}
@@ -1301,16 +1303,26 @@ export function ReviewsManager({
                   onChange={e => setEditing({ ...editing, name: e.target.value })}
                 />
               </label>
-              <label className="text-sm font-medium">
-                {vi ? 'Quốc gia' : 'Country'}
-                <input
+              <div className="text-sm font-medium">
+                <label htmlFor="review-country-input">
+                  {vi ? 'Quốc gia' : 'Country'} <span className="text-red-600">*</span>
+                </label>
+                <SearchableCombobox
+                  id="review-country-input"
                   required
-                  className={fieldCls}
-                  placeholder={vi ? 'VD: Malaysia, Poland...' : 'e.g. Malaysia, Poland'}
                   value={editing.country}
-                  onChange={e => setEditing({ ...editing, country: e.target.value })}
+                  onChange={val => setEditing({ ...editing, country: val })}
+                  options={getCountryOptions(vi ? 'vi' : 'en')}
+                  inputClassName={fieldCls}
+                  suggestedLabel={vi ? 'Chọn hoặc gõ tên quốc gia' : 'Select or type country'}
+                  emptyText={
+                    vi
+                      ? 'Không có trong danh sách - giữ nguyên tên bạn vừa nhập.'
+                      : 'Not in list - your custom country will be kept.'
+                  }
+                  placeholder={vi ? 'VD: Malaysia, Poland, Việt Nam...' : 'e.g. Malaysia, Poland, Vietnam...'}
                 />
-              </label>
+              </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-sm font-medium">
@@ -1732,23 +1744,23 @@ export function FaqsManager({
               <button type="button" onClick={requestClose} className="flex h-8 w-8 items-center justify-center rounded-full border border-sand text-lg hover:border-teal">×</button>
             </div>
             <label className="block text-sm font-medium">
-              {vi ? 'Chủ đề (Đặt chỗ / Giá / Xe riêng / Thời tiết...)' : 'Topic (Booking / Pricing / Cars / Weather...)'}
+              {vi ? 'Chủ đề (Đặt chỗ / Giá / Xe riêng / Thời tiết...)' : 'Topic (Booking / Pricing / Cars / Weather...)'} <span className="text-red-600">*</span>
               <input required className={fieldCls} value={editing.topic} onChange={e => setEditing({ ...editing, topic: e.target.value })} />
             </label>
             <label className="block text-sm font-medium">
-              {vi ? 'Câu hỏi (VI)' : 'Question (VI)'}
+              {vi ? 'Câu hỏi (VI)' : 'Question (VI)'} <span className="text-red-600">*</span>
               <input required className={fieldCls} value={editing.qVi} onChange={e => setEditing({ ...editing, qVi: e.target.value })} />
             </label>
             <label className="block text-sm font-medium">
-              {vi ? 'Trả lời (VI)' : 'Answer (VI)'}
+              {vi ? 'Trả lời (VI)' : 'Answer (VI)'} <span className="text-red-600">*</span>
               <textarea required rows={3} className={fieldCls} value={editing.aVi} onChange={e => setEditing({ ...editing, aVi: e.target.value })} />
             </label>
             <label className="block text-sm font-medium">
-              {vi ? 'Câu hỏi (EN)' : 'Question (EN)'}
+              {vi ? 'Câu hỏi (EN)' : 'Question (EN)'} <span className="text-red-600">*</span>
               <input required className={fieldCls} value={editing.qEn} onChange={e => setEditing({ ...editing, qEn: e.target.value })} />
             </label>
             <label className="block text-sm font-medium">
-              {vi ? 'Trả lời (EN)' : 'Answer (EN)'}
+              {vi ? 'Trả lời (EN)' : 'Answer (EN)'} <span className="text-red-600">*</span>
               <textarea required rows={3} className={fieldCls} value={editing.aEn} onChange={e => setEditing({ ...editing, aEn: e.target.value })} />
             </label>
             <label className="flex items-center gap-2 text-sm">
