@@ -20,31 +20,33 @@ npm run build      # Xuất bản production ra dist/
   - **Liên hệ (`contact`)**: không điền giá cứng, chỉ hiển thị **Contact / Liên hệ**.
 - Quản trị viên đổi giá trực tiếp tại `/admin` → **Pricing Manager** mà không cần sửa code.
 
-## 3. Quy trình triển khai lên Cloudflare (Workers + D1 + R2)
+## 3. Triển khai production lên Cloudflare (Workers + D1 + R2)
 
-1. Thay thông tin thật trong `src/config.ts` (`url`, `whatsapp`, `email`, `social`) và ảnh/reviews thật (`src/data/reviews.ts`).
-2. Tạo D1 database và R2 bucket trên Cloudflare:
-   ```bash
-   npx wrangler d1 create dad-explore-db
-   npx wrangler r2 bucket create dad-explore-media
-   ```
-   Điền `database_id` vào `wrangler.jsonc` và đặt `vars.SITE_URL` theo tên miền chính thức của bạn.
-3. Chạy migrations & seed:
-   ```bash
-   npx wrangler d1 migrations apply dad-explore-db --remote
-   ```
-4. Tạo tài khoản `super_admin` đầu tiên (KHÔNG có mật khẩu mặc định trong mã nguồn):
-   ```bash
-   ADMIN_EMAIL="you@yourdomain.com" ADMIN_NAME="Hoang Ngo" ADMIN_PASSWORD="your-strong-password" node scripts/bootstrap-admin.mjs > /tmp/admin.sql
-   npx wrangler d1 execute dad-explore-db --remote --file=/tmp/admin.sql
-   rm /tmp/admin.sql
-   ```
-5. Build & Deploy:
-   ```bash
-   npm run build
-   npx wrangler deploy
-   ```
-6. Gắn **Custom Domain** trên Cloudflare Workers → **Settings → Domains & Routes**, đặt SSL/TLS **Full (Strict)**, bật **Always Use HTTPS** và Redirect Rule từ `www` về domain chính.
+Quy trình production hiện được chuẩn hóa bằng `scripts/deploy.mjs`. **Không chạy trực tiếp `npx wrangler deploy`**, vì lệnh đó bỏ qua bước nạp D1 ID từ biến môi trường và có thể gây lỗi binding DB.
+
+1. Trong Cloudflare, xác nhận đã có D1 `dad-explore-db` và R2 `dad-explore-media` trong cùng tài khoản.
+2. Trong Workers Builds của project `dadexplore`, cấu hình:
+   - Root directory: `/`
+   - Build command: `bun run build`
+   - Deploy command: `bun run deploy`
+3. Thêm biến môi trường/secret `CLOUDFLARE_D1_DATABASE_ID` với giá trị UUID Database ID thực tế của D1 `dad-explore-db`. Không đưa API token hoặc mật khẩu vào Git.
+4. Đảm bảo môi trường Workers Builds đã được cấp quyền xác thực Wrangler để triển khai.
+5. Khi build thành công, script sẽ kiểm tra D1 ID, tạo Wrangler config tạm thời, áp dụng các migration còn thiếu lên D1 từ xa, triển khai Worker cùng static assets rồi xóa config tạm.
+
+Hướng dẫn chi tiết và checklist kiểm tra sau triển khai: [CLOUDFLARE_DEPLOY.md](./CLOUDFLARE_DEPLOY.md).
+
+### Khởi tạo tài khoản quản trị đầu tiên
+
+Sau khi triển khai và migration thành công, tạo tài khoản `super_admin` đầu tiên theo hướng dẫn trong `CLOUDFLARE_DEPLOY.md`. Script `scripts/bootstrap-admin.mjs` chỉ tạo câu lệnh SQL từ thông tin môi trường; không có mật khẩu mặc định trong mã nguồn. Không commit file SQL hoặc mật khẩu.
+
+### Kiểm tra website sau triển khai
+
+- Trang chủ: `https://dadexplore.com/`
+- API khởi tạo dữ liệu công khai: `https://dadexplore.com/api/public/bootstrap`
+- Robots: `https://dadexplore.com/robots.txt`
+- Sitemap: `https://dadexplore.com/sitemap.xml`
+
+Chỉ xem website đã online khi build/deploy Cloudflare báo thành công và các URL kiểm tra phản hồi bình thường.
 
 ## 4. Clean links & Analytics
 
