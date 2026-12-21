@@ -10,7 +10,7 @@ const databaseId = (process.env.CLOUDFLARE_D1_DATABASE_ID || '').trim()
 
 if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(databaseId)) {
   console.error(
-    'Missing or invalid CLOUDFLARE_D1_DATABASE_ID. Set it in Cloudflare Workers Builds > Build variables to the ID of the existing dad-explore-db D1 database.'
+    'Missing or invalid CLOUDFLARE_D1_DATABASE_ID. Set it in Cloudflare Workers Builds > Build variables or Secrets to the ID of the existing dad-explore-db D1 database.'
   )
   process.exit(1)
 }
