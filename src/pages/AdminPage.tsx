@@ -279,8 +279,28 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
     email: string
     newPassword: string
   } | null>(null)
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
+  const accountMenuRef = useRef<HTMLDivElement | null>(null)
 
   const lastWriteRef = useRef(0)
+
+  useEffect(() => {
+    if (!accountMenuOpen) return
+    const onPointerDown = (e: MouseEvent) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
+        setAccountMenuOpen(false)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAccountMenuOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [accountMenuOpen])
 
   const flash = useCallback((text: string, isError = false) => {
     setNotice({ text, isError })
@@ -663,137 +683,212 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
   }
 
   return (
-    <div className="min-h-screen bg-ivory lg:flex">
-      {/* Sidebar with Logo, Language Switcher, Profile card & Navigation */}
-      <aside className="border-b border-sand bg-teal-dark text-ivory lg:sticky lg:top-0 lg:h-screen lg:w-72 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
-        <div className="px-4 py-4 lg:p-5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="inline-flex items-center gap-2.5 rounded-xl bg-ivory px-3 py-1.5 shadow-sm">
+    <div className="flex min-h-screen flex-col bg-ivory">
+      {/* Full-width sticky Admin Header: Logo (left, above menu) | Language, Account Icon Menu, Home (right) */}
+      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-sand bg-white/95 pr-4 backdrop-blur sm:pr-6 lg:pr-8">
+        <div className="flex h-full min-w-0 items-center">
+          {/* Logo slot aligned directly above the left sidebar menu */}
+          <div className="flex h-full shrink-0 items-center px-4 lg:w-64 lg:border-r lg:border-teal-dark/15 lg:bg-teal-dark lg:px-5">
+            <button
+              type="button"
+              onClick={() => setTab('dashboard')}
+              className="inline-flex items-center rounded-xl bg-ivory px-2.5 py-1 shadow-sm transition hover:brightness-95"
+              title="DAD Explore"
+            >
               <img
                 src="/images/dad-logo.png"
                 alt="DAD Explore"
                 width={480}
                 height={406}
                 referrerPolicy="no-referrer"
-                className="h-9 w-auto object-contain"
+                className="h-8 w-auto object-contain"
               />
-            </div>
-
-            {/* Bilingual VI / EN Switcher */}
-            <div className="inline-flex overflow-hidden rounded-lg border border-ivory/30 bg-white/10 p-0.5 text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => setLang('vi')}
-                className={`rounded-md px-2.5 py-1 transition ${
-                  lang === 'vi' ? 'bg-ivory text-teal-dark' : 'text-ivory/85 hover:text-white'
-                }`}
-              >
-                VI
-              </button>
-              <button
-                type="button"
-                onClick={() => setLang('en')}
-                className={`rounded-md px-2.5 py-1 transition ${
-                  lang === 'en' ? 'bg-ivory text-teal-dark' : 'text-ivory/85 hover:text-white'
-                }`}
-              >
-                EN
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-3.5 rounded-xl border border-ivory/15 bg-white/10 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="truncate font-serif text-base font-bold text-ivory">{user.name}</p>
-              <span className="shrink-0 rounded-full bg-amber px-2.5 py-0.5 text-[11px] font-bold text-ink">
-                {roleLabel(user.role, lang)}
-              </span>
-            </div>
-
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={onBack}
-                className="min-w-0 rounded-lg border border-ivory/35 px-2 py-1.5 text-center text-xs font-semibold text-ivory transition hover:bg-ivory/15"
-              >
-                <span className="block truncate">{vi ? 'Trang chủ' : 'Home'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditingSelf({ name: user.name, email: user.email, newPassword: '' })}
-                className="min-w-0 rounded-lg border border-ivory/35 px-2 py-1.5 text-center text-xs font-semibold text-ivory transition hover:bg-ivory/15"
-              >
-                <span className="block truncate">{vi ? 'Tài khoản' : 'Profile'}</span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="mt-2 w-full rounded-lg bg-amber px-3 py-1.5 text-center text-xs font-bold text-ink transition hover:brightness-95"
-            >
-              {vi ? 'Đăng xuất' : 'Sign out'}
             </button>
           </div>
+
+          <p className="hidden truncate pl-5 text-sm font-semibold text-ink/70 md:block">
+            {vi ? 'Quản trị' : 'Admin'}{' '}
+            <span className="mx-1 text-ink/35">/</span>
+            <span className="font-bold text-teal-dark">{ADMIN_NAV_LABELS[lang][tab]}</span>
+          </p>
         </div>
 
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:gap-1 lg:px-3 lg:pb-6">
-          {NAV_IDS.map(id => (
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {/* Language Switcher */}
+          <div
+            className="inline-flex overflow-hidden rounded-full border border-sand bg-ivory p-0.5 text-xs font-bold"
+            role="group"
+            aria-label={vi ? 'Ngôn ngữ' : 'Language'}
+          >
             <button
-              key={id}
               type="button"
-              onClick={() => setTab(id)}
-              className={`shrink-0 rounded-xl px-3.5 py-2.5 text-left text-sm sm:text-[15px] transition ${
-                tab === id
-                  ? 'bg-ivory font-bold text-teal-dark shadow-sm'
-                  : 'font-medium text-ivory/90 hover:bg-ivory/12 hover:text-white'
+              onClick={() => setLang('vi')}
+              className={`rounded-full px-2.5 py-1 transition ${
+                lang === 'vi' ? 'bg-teal-dark text-ivory shadow-sm' : 'text-ink/70 hover:text-teal-dark'
               }`}
             >
-              {ADMIN_NAV_LABELS[lang][id]}
-            </button>
-          ))}
-        </nav>
-      </aside>
-
-      {/* Main Column with sticky Admin Header, Workspace & Admin Footer */}
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-sand bg-white/95 px-4 py-3 backdrop-blur sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <img
-              src="/images/dad-logo.png"
-              alt="DAD Explore"
-              width={480}
-              height={406}
-              referrerPolicy="no-referrer"
-              className="hidden h-7 w-auto shrink-0 object-contain sm:block"
-            />
-            <span className="hidden text-sand sm:inline" aria-hidden="true">/</span>
-            <p className="truncate text-sm font-semibold text-ink/70">
-              {vi ? 'Quản trị' : 'Admin'}{' '}
-              <span className="mx-1 text-ink/35">/</span>
-              <span className="font-bold text-teal-dark">{ADMIN_NAV_LABELS[lang][tab]}</span>
-            </p>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={onBack}
-              className="rounded-full border border-sand bg-ivory px-3.5 py-1.5 text-xs font-semibold text-teal-dark transition hover:border-teal hover:bg-teal/5 sm:text-sm"
-            >
-              {vi ? 'Xem trang chủ' : 'View storefront'}
+              VI
             </button>
             <button
               type="button"
-              onClick={() => setEditingSelf({ name: user.name, email: user.email, newPassword: '' })}
-              className="hidden rounded-full border border-sand bg-white px-3.5 py-1.5 text-xs font-semibold text-ink transition hover:border-teal sm:inline-flex sm:text-sm"
+              onClick={() => setLang('en')}
+              className={`rounded-full px-2.5 py-1 transition ${
+                lang === 'en' ? 'bg-teal-dark text-ivory shadow-sm' : 'text-ink/70 hover:text-teal-dark'
+              }`}
             >
-              {user.name}
+              EN
             </button>
           </div>
-        </header>
 
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+          {/* Account Icon Dropdown (Account info & Sign out) */}
+          <div className="relative" ref={accountMenuRef}>
+            <button
+              type="button"
+              onClick={() => setAccountMenuOpen(open => !open)}
+              aria-haspopup="menu"
+              aria-expanded={accountMenuOpen}
+              aria-label={vi ? 'Tài khoản' : 'Account'}
+              title={user.name}
+              className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                accountMenuOpen
+                  ? 'border-teal bg-teal text-white shadow-sm'
+                  : 'border-sand bg-ivory text-teal-dark hover:border-teal hover:bg-teal/10'
+              }`}
+            >
+              <svg
+                className="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </button>
+
+            {accountMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-2 w-64 origin-top-right overflow-hidden rounded-2xl border border-sand bg-white shadow-xl"
+              >
+                <div className="border-b border-sand bg-ivory/80 px-4 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate font-serif text-sm font-bold text-teal-dark">{user.name}</p>
+                    <span className="shrink-0 rounded-full bg-amber px-2 py-0.5 text-[10px] font-bold text-ink">
+                      {roleLabel(user.role, lang)}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-ink/65">{user.email}</p>
+                </div>
+
+                <div className="p-1.5">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setAccountMenuOpen(false)
+                      setEditingSelf({ name: user.name, email: user.email, newPassword: '' })
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-ink transition hover:bg-ivory hover:text-teal-dark"
+                  >
+                    <svg
+                      className="h-4 w-4 text-teal-dark/80"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
+                    </svg>
+                    <span>{vi ? 'Thông tin tài khoản' : 'Account settings'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setAccountMenuOpen(false)
+                      handleLogout()
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold text-red-700 transition hover:bg-red-50"
+                  >
+                    <svg
+                      className="h-4 w-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                      <polyline points="16 17 21 12 16 7" />
+                      <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                    <span>{vi ? 'Đăng xuất' : 'Sign out'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Home Button */}
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 rounded-full border border-sand bg-ivory px-3.5 py-1.5 text-xs font-semibold text-teal-dark transition hover:border-teal hover:bg-teal/5 sm:text-sm"
+          >
+            <svg
+              className="h-4 w-4 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 10.5L12 3l9 7.5" />
+              <path d="M5 10v10h14V10" />
+            </svg>
+            <span className="hidden sm:inline">{vi ? 'Trang chủ' : 'Home'}</span>
+          </button>
+        </div>
+      </header>
+
+      <div className="flex flex-1 flex-col lg:flex-row">
+        {/* Sidebar Navigation (directly underneath logo) */}
+        <aside className="border-b border-sand bg-teal-dark text-ivory lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:border-teal-dark/15">
+          <nav className="flex gap-1 overflow-x-auto px-3 py-3 lg:flex-col lg:gap-1 lg:px-3 lg:py-4">
+            {NAV_IDS.map(id => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                className={`shrink-0 rounded-xl px-3.5 py-2.5 text-left text-sm sm:text-[15px] transition ${
+                  tab === id
+                    ? 'bg-ivory font-bold text-teal-dark shadow-sm'
+                    : 'font-medium text-ivory/90 hover:bg-ivory/12 hover:text-white'
+                }`}
+              >
+                {ADMIN_NAV_LABELS[lang][id]}
+              </button>
+            ))}
+          </nav>
+        </aside>
+
+        {/* Main Workspace & Admin Footer */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
         {notice && (
           <div
             role="status"
@@ -1741,26 +1836,15 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
         )}
         </main>
 
-        <footer className="mt-auto border-t border-sand bg-white/80 px-4 py-4 text-xs text-ink/70 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-medium">
-              © {new Date().getFullYear()} <strong className="text-teal-dark">DAD Explore Travel &amp; Tours</strong>
-              <span className="mx-2 text-ink/30">|</span>
-              {vi ? 'Hệ thống Quản trị Nội dung & Điều hành Tour' : 'CMS & Operations Portal'}
-            </p>
-            <div className="flex flex-wrap items-center gap-4 font-semibold">
-              <button type="button" onClick={onBack} className="hover:text-teal">
-                {vi ? 'Trang chủ' : 'Home'}
-              </button>
-              <button type="button" onClick={() => setTab('bookings')} className="hover:text-teal">
-                {vi ? 'Đặt chỗ' : 'Bookings'}
-              </button>
-              <button type="button" onClick={() => setTab('settings')} className="hover:text-teal">
-                {vi ? 'Cài đặt' : 'Settings'}
-              </button>
-            </div>
-          </div>
+        <footer className="mt-auto border-t border-sand bg-white/80 px-4 py-4 text-center text-xs text-ink/70 sm:px-6 lg:px-8">
+          <p className="font-semibold text-teal-dark">
+            Copyright © 2026 by DAD Explore Travel &amp; Tours
+          </p>
+          <p className="mt-1 text-ink/65">
+            {vi ? 'Hệ thống Quản trị Nội dung & Điều hành Tour' : 'CMS & Operations Portal'}
+          </p>
         </footer>
+        </div>
       </div>
 
       {/* Edit Self Profile Modal */}

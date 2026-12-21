@@ -69,14 +69,17 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
         <nav className="hidden items-center gap-1.5 lg:flex" aria-label={lang === 'vi' ? 'Menu chính' : 'Main'}>
           <div className="group relative">
             <a
-              className={`${link} inline-flex items-center gap-1 ${isActive('/tours', true) ? 'bg-teal/12 text-teal' : ''}`}
+              className={`${link} inline-flex items-center gap-1.5 ${isActive('/tours', true) ? 'bg-teal/12 text-teal' : ''}`}
               href="/tours"
               onClick={e => {
                 e.preventDefault()
                 goPage('/tours')
               }}
             >
-              {t('tours')} <span className="text-[11px] opacity-80">▾</span>
+              {t('tours')}
+              <svg className="h-4 w-4 shrink-0 opacity-90 transition-transform duration-150 group-focus-within:rotate-180 group-hover:rotate-180" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M6 9l6 6 6-6H6z" />
+              </svg>
             </a>
             <div className="invisible absolute left-0 top-full w-56 rounded-xl border border-sand bg-white p-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
               <button
@@ -116,10 +119,13 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
           <div className="group relative">
             <button
               type="button"
-              className={`${link} inline-flex items-center gap-1 ${exploreActive ? 'bg-teal/12 text-teal' : ''}`}
+              className={`${link} inline-flex items-center gap-1.5 ${exploreActive ? 'bg-teal/12 text-teal' : ''}`}
               aria-haspopup="menu"
             >
-              {lang === 'vi' ? 'Khám phá' : 'Explore'} <span className="text-[11px] opacity-80">▾</span>
+              {lang === 'vi' ? 'Khám phá' : 'Explore'}
+              <svg className="h-4 w-4 shrink-0 opacity-90 transition-transform duration-150 group-focus-within:rotate-180 group-hover:rotate-180" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M6 9l6 6 6-6H6z" />
+              </svg>
             </button>
             <div className="invisible absolute left-0 top-full w-52 rounded-xl border border-sand bg-white p-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
               <a href="/#regions" onClick={e => { e.preventDefault(); goSection('#regions') }} className={dropdownItem}>
@@ -144,10 +150,13 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
           <div className="group relative">
             <button
               type="button"
-              className={`${link} inline-flex items-center gap-1 ${supportActive ? 'bg-teal/12 text-teal' : ''}`}
+              className={`${link} inline-flex items-center gap-1.5 ${supportActive ? 'bg-teal/12 text-teal' : ''}`}
               aria-haspopup="menu"
             >
-              {lang === 'vi' ? 'Thông tin' : 'Info'} <span className="text-[11px] opacity-80">▾</span>
+              {lang === 'vi' ? 'Thông tin' : 'Info'}
+              <svg className="h-4 w-4 shrink-0 opacity-90 transition-transform duration-150 group-focus-within:rotate-180 group-hover:rotate-180" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M6 9l6 6 6-6H6z" />
+              </svg>
             </button>
             <div className="invisible absolute left-0 top-full w-52 rounded-xl border border-sand bg-white p-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
               <a
