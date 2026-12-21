@@ -8,7 +8,7 @@ interface CentralRegionsProps {
 }
 
 const VISIBLE_COUNT = 4
-const ROTATE_INTERVAL_MS = 30000
+const ROTATE_INTERVAL_MS = 25000
 
 function pickNextFour(all: DestinationRegion[], prevIds: string[]): DestinationRegion[] {
   if (all.length <= VISIBLE_COUNT) return all

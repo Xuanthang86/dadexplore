@@ -52,7 +52,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
             e.preventDefault()
             onNavigate('/', '#top')
           }}
-          className="flex shrink-0 items-center gap-2 transition-opacity hover:opacity-90"
+          className="ml-1 flex shrink-0 items-center gap-2 transition-opacity hover:opacity-90 sm:ml-3 lg:ml-5"
           aria-label="DAD Explore"
         >
           <img

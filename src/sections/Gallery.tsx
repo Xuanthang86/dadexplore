@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { PointerEvent, useEffect, useRef, useState } from 'react'
 import { GalleryItem, galleryItems } from '../data/destinations'
 import { useI18n } from '../lib/i18n'
 
@@ -13,12 +13,28 @@ const REGION_LABELS_VI: Record<(typeof REGIONS)[number], string> = {
   Fleet: 'Đội xe',
 }
 
+const AUTO_SCROLL_PX_PER_SEC = 28
+const DRAG_THRESHOLD_PX = 6
+
 export default function Gallery() {
   const { lang, t } = useI18n()
   const [region, setRegion] = useState<(typeof REGIONS)[number]>('All')
   const [active, setActive] = useState<GalleryItem | null>(null)
+  const [isDragging, setIsDragging] = useState(false)
+
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  const pausedRef = useRef(false)
+  const dragStateRef = useRef<{ active: boolean; startX: number; startScrollLeft: number; moved: boolean }>({
+    active: false,
+    startX: 0,
+    startScrollLeft: 0,
+    moved: false,
+  })
+  const suppressClickRef = useRef(false)
 
   const items = region === 'All' ? galleryItems : galleryItems.filter(i => i.region === region)
+  const loopable = items.length >= 2
+  const displayItems = loopable ? [...items, ...items] : items
 
   useEffect(() => {
     if (!active) return
@@ -28,6 +44,101 @@ export default function Gallery() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [active])
+
+  // Reset scroll position when switching region filter
+  useEffect(() => {
+    if (scrollerRef.current) {
+      scrollerRef.current.scrollLeft = 0
+    }
+  }, [region])
+
+  // Seamless auto-scrolling loop that pauses on hover or drag
+  useEffect(() => {
+    if (!loopable) return
+    const el = scrollerRef.current
+    if (!el) return
+
+    let rafId = 0
+    let lastTime = performance.now()
+    let virtualScroll = el.scrollLeft
+
+    const step = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000)
+      lastTime = now
+
+      if (!pausedRef.current && !dragStateRef.current.active) {
+        const half = el.scrollWidth / 2
+        if (half > 0) {
+          virtualScroll = el.scrollLeft + AUTO_SCROLL_PX_PER_SEC * dt
+          if (virtualScroll >= half) virtualScroll -= half
+          el.scrollLeft = virtualScroll
+        }
+      } else {
+        virtualScroll = el.scrollLeft
+      }
+      rafId = requestAnimationFrame(step)
+    }
+
+    rafId = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(rafId)
+  }, [loopable, region])
+
+  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    const el = scrollerRef.current
+    if (!el) return
+    dragStateRef.current = {
+      active: true,
+      startX: e.clientX,
+      startScrollLeft: el.scrollLeft,
+      moved: false,
+    }
+    suppressClickRef.current = false
+  }
+
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const state = dragStateRef.current
+    const el = scrollerRef.current
+    if (!state.active || !el) return
+    const dx = e.clientX - state.startX
+    if (!state.moved && Math.abs(dx) > DRAG_THRESHOLD_PX) {
+      state.moved = true
+      setIsDragging(true)
+      try {
+        el.setPointerCapture(e.pointerId)
+      } catch {
+        // Ignore pointer capture errors on unsupported devices
+      }
+    }
+    if (!state.moved) return
+    let next = state.startScrollLeft - dx
+    if (loopable) {
+      const half = el.scrollWidth / 2
+      if (half > 0) {
+        if (next < 0) {
+          next += half
+          state.startScrollLeft += half
+        } else if (next >= half) {
+          next -= half
+          state.startScrollLeft -= half
+        }
+      }
+    }
+    el.scrollLeft = next
+  }
+
+  const handlePointerEnd = (e: PointerEvent<HTMLDivElement>) => {
+    const state = dragStateRef.current
+    if (!state.active) return
+    suppressClickRef.current = state.moved
+    state.active = false
+    setIsDragging(false)
+    try {
+      scrollerRef.current?.releasePointerCapture(e.pointerId)
+    } catch {
+      // Ignore release errors
+    }
+  }
 
   return (
     <section id="gallery" className="bg-sand/50 py-8 md:py-12">
@@ -70,31 +181,44 @@ export default function Gallery() {
         </div>
 
         {items.length > 0 && (
-          <div className="relative mt-5 overflow-hidden py-1">
+          <div className="relative mt-5">
             <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-sand/70 to-transparent" aria-hidden="true" />
             <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-sand/70 to-transparent" aria-hidden="true" />
             <div
-              className={
-                items.length >= 2
-                  ? 'animate-marquee gap-4'
-                  : 'flex gap-4'
-              }
-              style={items.length >= 2 ? { animationDuration: `${Math.max(52, items.length * 8)}s` } : undefined}
+              ref={scrollerRef}
+              onMouseEnter={() => { pausedRef.current = true }}
+              onMouseLeave={() => { pausedRef.current = false }}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerEnd}
+              onPointerCancel={handlePointerEnd}
+              className={`flex gap-4 overflow-x-auto py-1 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+                isDragging ? 'cursor-grabbing' : 'cursor-grab'
+              }`}
+              style={{ touchAction: 'pan-y' }}
             >
-              {(items.length >= 2 ? [...items, ...items] : items).map((item, idx) => (
+              {displayItems.map((item, idx) => (
                 <button
                   key={`${item.id}-${idx}`}
                   type="button"
-                  onClick={() => setActive(item)}
-                  aria-hidden={items.length >= 2 && idx >= items.length ? true : undefined}
-                  tabIndex={items.length >= 2 && idx >= items.length ? -1 : undefined}
+                  draggable={false}
+                  onClick={() => {
+                    if (suppressClickRef.current) {
+                      suppressClickRef.current = false
+                      return
+                    }
+                    setActive(item)
+                  }}
+                  aria-hidden={loopable && idx >= items.length ? true : undefined}
+                  tabIndex={loopable && idx >= items.length ? -1 : undefined}
                   className="group relative w-64 shrink-0 overflow-hidden rounded-xl border border-sand bg-white text-left shadow-sm transition hover:border-teal hover:shadow-md sm:w-72 md:w-80"
                 >
                   <img
                     src={item.src}
                     alt={lang === 'vi' ? item.altVi : item.altEn}
                     loading="lazy"
-                    className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105"
+                    draggable={false}
+                    className="pointer-events-none aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/85 via-ink/35 to-transparent p-3 text-xs font-medium text-ivory">
                     {lang === 'vi' ? item.captionVi : item.captionEn}
@@ -107,7 +231,7 @@ export default function Gallery() {
 
         {active && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-ink/85 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-ink/85 p-4 backdrop-blur-sm"
             onClick={() => setActive(null)}
             role="dialog"
             aria-modal="true"
@@ -117,7 +241,7 @@ export default function Gallery() {
               <img
                 src={active.src}
                 alt={lang === 'vi' ? active.altVi : active.altEn}
-                className="max-h-[75vh] w-full object-contain bg-ink"
+                className="max-h-[75vh] w-full bg-ink object-contain"
               />
               <div className="flex items-center justify-between gap-4 px-5 py-3">
                 <p className="text-sm font-semibold text-ink">
