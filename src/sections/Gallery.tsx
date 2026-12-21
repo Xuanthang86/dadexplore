@@ -144,44 +144,45 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
   return (
     <section id="gallery" className="bg-sand/50 py-8 md:py-12">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
-              {lang === 'vi' ? 'Góc nhìn miền Trung' : 'Central Vietnam Highlights'}
-            </p>
-            <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">{t('gallery')}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink/75">{t('gallerySubtitle')}</p>
-          </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
+            {lang === 'vi' ? 'Góc nhìn miền Trung' : 'Central Vietnam Highlights'}
+          </p>
+          <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">{t('gallery')}</h2>
 
-          <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
-            <label htmlFor="gallery-region-select" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-teal-dark">
-              {lang === 'vi' ? 'Khu vực:' : 'Region:'}
-            </label>
-            <div className="relative flex-1 sm:w-52">
-              <select
-                id="gallery-region-select"
-                value={region}
-                onChange={e => setRegion(e.target.value as (typeof REGIONS)[number])}
-                className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2 pr-9 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
-              >
-                {REGIONS.map(r => (
-                  <option key={r} value={r}>
-                    {lang === 'vi' ? REGION_LABELS_VI[r] : r === 'All' ? t('all') : r}
-                  </option>
-                ))}
-              </select>
-              <DropdownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
+            <p className="min-w-0 flex-1 text-sm leading-relaxed text-ink/75">{t('gallerySubtitle')}</p>
+
+            <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto sm:shrink-0">
+              <label htmlFor="gallery-region-select" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-teal-dark">
+                {lang === 'vi' ? 'Khu vực:' : 'Region:'}
+              </label>
+              <div className="relative flex-1 sm:w-52">
+                <select
+                  id="gallery-region-select"
+                  value={region}
+                  onChange={e => setRegion(e.target.value as (typeof REGIONS)[number])}
+                  className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2 pr-9 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
+                >
+                  {REGIONS.map(r => (
+                    <option key={r} value={r}>
+                      {lang === 'vi' ? REGION_LABELS_VI[r] : r === 'All' ? t('all') : r}
+                    </option>
+                  ))}
+                </select>
+                <DropdownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
+              </div>
+              {onViewAll && (
+                <button
+                  type="button"
+                  onClick={onViewAll}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-teal/30 bg-white px-4 py-2 text-xs font-bold text-teal-dark shadow-sm transition hover:border-teal hover:bg-teal hover:text-white"
+                >
+                  <span>{lang === 'vi' ? 'Xem tất cả' : 'View all'}</span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              )}
             </div>
-            {onViewAll && (
-              <button
-                type="button"
-                onClick={onViewAll}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-teal/30 bg-white px-4 py-2 text-xs font-bold text-teal-dark shadow-sm transition hover:border-teal hover:bg-teal hover:text-white"
-              >
-                <span>{lang === 'vi' ? 'Xem tất cả' : 'View all'}</span>
-                <span aria-hidden="true">→</span>
-              </button>
-            )}
           </div>
         </div>
 

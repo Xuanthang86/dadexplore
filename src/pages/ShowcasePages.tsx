@@ -147,43 +147,46 @@ export function GalleryPage({ onBack }: { onBack: () => void }) {
         ]}
       />
 
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
-            {lang === 'vi' ? 'Góc nhìn miền Trung' : 'Central Vietnam Highlights'}
-          </p>
-          <h1 className="mt-2 font-serif text-3xl font-bold text-teal-dark md:text-4xl">
-            {t('gallery')}
-          </h1>
-          <p className="mt-2 text-sm text-ink/80">{t('gallerySubtitle')}</p>
-          <p className="mt-1 text-xs text-ink/60">
-            {lang === 'vi'
-              ? `${filtered.length} hình ảnh thực tế tại Đà Nẵng, Hội An, Huế, Bà Nà Hills và đội xe DAD Explore.`
-              : `${filtered.length} real photos from Da Nang, Hoi An, Hue, Ba Na Hills, and our private fleet.`}
-          </p>
-        </div>
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
+          {lang === 'vi' ? 'Góc nhìn miền Trung' : 'Central Vietnam Highlights'}
+        </p>
+        <h1 className="mt-2 font-serif text-3xl font-bold text-teal-dark md:text-4xl">
+          {t('gallery')}
+        </h1>
 
-        <div className="flex w-full items-center gap-2.5 sm:w-auto">
-          <label htmlFor="gallery-page-region" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-teal-dark">
-            {lang === 'vi' ? 'Khu vực:' : 'Region:'}
-          </label>
-          <div className="relative flex-1 sm:w-56">
-            <select
-              id="gallery-page-region"
-              value={region}
-              onChange={e => setRegion(e.target.value as (typeof GALLERY_REGIONS)[number])}
-              className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2.5 pr-10 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
-            >
-              {GALLERY_REGIONS.map(r => {
-                const count = r === 'All' ? galleryItems.length : galleryItems.filter(i => i.region === r).length
-                return (
-                  <option key={r} value={r}>
-                    {lang === 'vi' ? REGION_LABELS_VI[r] : r === 'All' ? t('all') : r} ({count})
-                  </option>
-                )
-              })}
-            </select>
-            <DropdownIcon className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-ink/80">{t('gallerySubtitle')}</p>
+            <p className="mt-1 text-xs text-ink/60">
+              {lang === 'vi'
+                ? `${filtered.length} hình ảnh thực tế tại Đà Nẵng, Hội An, Huế, Bà Nà Hills và đội xe DAD Explore.`
+                : `${filtered.length} real photos from Da Nang, Hoi An, Hue, Ba Na Hills, and our private fleet.`}
+            </p>
+          </div>
+
+          <div className="flex w-full items-center gap-2.5 sm:w-auto sm:shrink-0">
+            <label htmlFor="gallery-page-region" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-teal-dark">
+              {lang === 'vi' ? 'Khu vực:' : 'Region:'}
+            </label>
+            <div className="relative flex-1 sm:w-56">
+              <select
+                id="gallery-page-region"
+                value={region}
+                onChange={e => setRegion(e.target.value as (typeof GALLERY_REGIONS)[number])}
+                className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2.5 pr-10 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
+              >
+                {GALLERY_REGIONS.map(r => {
+                  const count = r === 'All' ? galleryItems.length : galleryItems.filter(i => i.region === r).length
+                  return (
+                    <option key={r} value={r}>
+                      {lang === 'vi' ? REGION_LABELS_VI[r] : r === 'All' ? t('all') : r} ({count})
+                    </option>
+                  )
+                })}
+              </select>
+              <DropdownIcon className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
+            </div>
           </div>
         </div>
       </div>
@@ -276,7 +279,7 @@ export function ReviewsPage({
   const [starFilter, setStarFilter] = useState<'all' | '5' | '4' | '3' | '2' | '1'>('all')
   const [photoPage, setPhotoPage] = useState(1)
   const [textPage, setTextPage] = useState(1)
-  const [lightbox, setLightbox] = useState<{ src: string; caption: string } | null>(null)
+  const [lightbox, setLightbox] = useState<{ src: string; caption: string; imageOnly?: boolean } | null>(null)
 
   useEffect(() => {
     setTab(initialTab)
@@ -459,6 +462,8 @@ export function ReviewsPage({
                 <div className="mb-5 space-y-4">
                   {featuredPressReviews.map(r => {
                     const displayCaption = `${r.name}${r.country ? `, ${r.country}` : ''}`
+                    const zoomSrc =
+                      r.id === 'press-kosmo-2025' ? '/assets/aistudio/b_o_malaysia_b04f872b.jfif' : r.imageUrl!
                     return (
                       <figure
                         key={r.id}
@@ -466,8 +471,8 @@ export function ReviewsPage({
                       >
                         <button
                           type="button"
-                          onClick={() => setLightbox({ src: r.imageUrl!, caption: displayCaption })}
-                          className="group relative block w-full overflow-hidden bg-[#0b1f3f]"
+                          onClick={() => setLightbox({ src: zoomSrc, caption: displayCaption, imageOnly: true })}
+                          className="group relative block w-full cursor-zoom-in overflow-hidden bg-[#0b1f3f]"
                         >
                           <img
                             src={r.imageUrl}
@@ -475,7 +480,7 @@ export function ReviewsPage({
                             loading="lazy"
                             className="mx-auto block h-auto max-h-[440px] w-full object-contain transition duration-300 group-hover:scale-[1.01]"
                           />
-                          <span className="absolute left-3 top-3 rounded-md bg-amber px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ink shadow-sm">
+                          <span className="absolute right-3 top-3 rounded-md bg-amber px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ink shadow-sm">
                             {lang === 'vi' ? 'Nổi bật' : 'Highlight'}
                           </span>
                           <span className="absolute bottom-3 right-3 rounded-full bg-ink/80 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
@@ -627,31 +632,51 @@ export function ReviewsPage({
 
       {lightbox && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/85 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/90 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
+          aria-label={lightbox.caption}
           onClick={() => setLightbox(null)}
         >
-          <div
-            className="max-h-[92vh] max-w-4xl overflow-hidden rounded-2xl bg-ivory shadow-2xl"
-            onClick={e => e.stopPropagation()}
-          >
-            <img
-              src={lightbox.src}
-              alt={lightbox.caption}
-              className="max-h-[80vh] w-full bg-ink object-contain"
-            />
-            <div className="flex items-center justify-between gap-4 px-5 py-3">
-              <p className="text-sm font-semibold text-ink">{lightbox.caption}</p>
+          {lightbox.imageOnly ? (
+            <div className="relative flex max-h-[94vh] max-w-[94vw] items-center justify-center">
               <button
                 type="button"
                 onClick={() => setLightbox(null)}
-                className="rounded-full border border-sand px-4 py-1 text-xs font-semibold hover:border-teal"
+                aria-label={t('close')}
+                className="absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-ink/75 text-lg font-bold text-white shadow-lg backdrop-blur-sm transition hover:bg-ink"
               >
-                {t('close')}
+                ×
               </button>
+              <img
+                src={lightbox.src}
+                alt={lightbox.caption}
+                onClick={e => e.stopPropagation()}
+                className="max-h-[92vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
+              />
             </div>
-          </div>
+          ) : (
+            <div
+              className="max-h-[92vh] max-w-4xl overflow-hidden rounded-2xl bg-ivory shadow-2xl"
+              onClick={e => e.stopPropagation()}
+            >
+              <img
+                src={lightbox.src}
+                alt={lightbox.caption}
+                className="max-h-[80vh] w-full bg-ink object-contain"
+              />
+              <div className="flex items-center justify-between gap-4 px-5 py-3">
+                <p className="text-sm font-semibold text-ink">{lightbox.caption}</p>
+                <button
+                  type="button"
+                  onClick={() => setLightbox(null)}
+                  className="rounded-full border border-sand px-4 py-1 text-xs font-semibold hover:border-teal"
+                >
+                  {t('close')}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </section>

@@ -53,7 +53,7 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
   const { t, lang } = useI18n()
   const [f, setF] = useState<'All' | Category>('All')
   const [starFilter, setStarFilter] = useState<'all' | '5' | '4' | '3' | '2' | '1'>('all')
-  const [lightbox, setLightbox] = useState<{ src: string; caption: string } | null>(null)
+  const [lightbox, setLightbox] = useState<{ src: string; caption: string; imageOnly?: boolean } | null>(null)
   const [fadingText, setFadingText] = useState(false)
   const [pausedText, setPausedText] = useState(false)
 
@@ -232,6 +232,7 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
 
   const renderPressBanner = (r: Review) => {
     const displayCaption = `${r.name}${r.country ? `, ${r.country}` : ''}`
+    const zoomSrc = r.id === 'press-kosmo-2025' ? '/assets/aistudio/b_o_malaysia_b04f872b.jfif' : r.imageUrl!
     return (
       <figure
         key={r.id}
@@ -239,8 +240,8 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
       >
         <button
           type="button"
-          onClick={() => setLightbox({ src: r.imageUrl!, caption: displayCaption })}
-          className="group relative block w-full overflow-hidden bg-[#0b1f3f]"
+          onClick={() => setLightbox({ src: zoomSrc, caption: displayCaption, imageOnly: true })}
+          className="group relative block w-full cursor-zoom-in overflow-hidden bg-[#0b1f3f]"
         >
           <img
             src={r.imageUrl}
@@ -248,7 +249,7 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
             loading="lazy"
             className="mx-auto block h-auto max-h-[420px] w-full object-contain transition duration-300 group-hover:scale-[1.01]"
           />
-          <span className="absolute left-3 top-3 rounded-md bg-amber px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ink shadow-sm">
+          <span className="absolute right-3 top-3 rounded-md bg-amber px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ink shadow-sm">
             {lang === 'vi' ? 'Nổi bật' : 'Highlight'}
           </span>
           <span className="absolute bottom-3 right-3 rounded-full bg-ink/80 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
@@ -387,31 +388,51 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
 
       {lightbox && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/85 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/90 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
+          aria-label={lightbox.caption}
           onClick={() => setLightbox(null)}
         >
-          <div
-            className="max-h-[92vh] max-w-4xl overflow-hidden rounded-2xl bg-ivory shadow-2xl"
-            onClick={e => e.stopPropagation()}
-          >
-            <img
-              src={lightbox.src}
-              alt={lightbox.caption}
-              className="max-h-[80vh] w-full bg-ink object-contain"
-            />
-            <div className="flex items-center justify-between gap-4 px-5 py-3">
-              <p className="text-sm font-semibold text-ink">{lightbox.caption}</p>
+          {lightbox.imageOnly ? (
+            <div className="relative flex max-h-[94vh] max-w-[94vw] items-center justify-center">
               <button
                 type="button"
                 onClick={() => setLightbox(null)}
-                className="rounded-full border border-sand px-4 py-1 text-xs font-semibold hover:border-teal"
+                aria-label={t('close')}
+                className="absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-ink/75 text-lg font-bold text-white shadow-lg backdrop-blur-sm transition hover:bg-ink"
               >
-                {t('close')}
+                ×
               </button>
+              <img
+                src={lightbox.src}
+                alt={lightbox.caption}
+                onClick={e => e.stopPropagation()}
+                className="max-h-[92vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
+              />
             </div>
-          </div>
+          ) : (
+            <div
+              className="max-h-[92vh] max-w-4xl overflow-hidden rounded-2xl bg-ivory shadow-2xl"
+              onClick={e => e.stopPropagation()}
+            >
+              <img
+                src={lightbox.src}
+                alt={lightbox.caption}
+                className="max-h-[80vh] w-full bg-ink object-contain"
+              />
+              <div className="flex items-center justify-between gap-4 px-5 py-3">
+                <p className="text-sm font-semibold text-ink">{lightbox.caption}</p>
+                <button
+                  type="button"
+                  onClick={() => setLightbox(null)}
+                  className="rounded-full border border-sand px-4 py-1 text-xs font-semibold hover:border-teal"
+                >
+                  {t('close')}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </section>
