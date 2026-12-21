@@ -10,7 +10,7 @@
     "run_worker_first": ["/api/*", "/sitemap.xml", "/robots.txt"]
   },
   "vars": {
-    "SITE_URL": "https://dadexplore.com"
+    "SITE_URL": "https://dadexplore.xuanthang.io.vn"
   },
   "d1_databases": [
     {
