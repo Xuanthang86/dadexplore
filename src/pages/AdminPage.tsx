@@ -664,8 +664,8 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
 
   return (
     <div className="min-h-screen bg-ivory lg:flex">
-      {/* Sidebar with Logo, Language Switcher, Profile button & Larger Nav */}
-      <aside className="border-b border-sand bg-teal-dark text-ivory lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+      {/* Sidebar with Logo, Language Switcher, Profile card & Navigation */}
+      <aside className="border-b border-sand bg-teal-dark text-ivory lg:sticky lg:top-0 lg:h-screen lg:w-72 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
         <div className="px-4 py-4 lg:p-5">
           <div className="flex items-center justify-between gap-3">
             <div className="inline-flex items-center gap-2.5 rounded-xl bg-ivory px-3 py-1.5 shadow-sm">
@@ -704,8 +704,8 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
 
           <div className="mt-3.5 rounded-xl border border-ivory/15 bg-white/10 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-serif text-base font-bold text-ivory">{user.name}</p>
-              <span className="inline-block rounded-full bg-amber px-2.5 py-0.5 text-[11px] font-bold text-ink">
+              <p className="truncate font-serif text-base font-bold text-ivory">{user.name}</p>
+              <span className="shrink-0 rounded-full bg-amber px-2.5 py-0.5 text-[11px] font-bold text-ink">
                 {roleLabel(user.role, lang)}
               </span>
             </div>
@@ -714,16 +714,16 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
               <button
                 type="button"
                 onClick={onBack}
-                className="rounded-lg border border-ivory/35 px-2.5 py-1.5 text-center text-xs font-semibold text-ivory whitespace-nowrap transition hover:bg-ivory/15"
+                className="min-w-0 rounded-lg border border-ivory/35 px-2 py-1.5 text-center text-xs font-semibold text-ivory transition hover:bg-ivory/15"
               >
-                {vi ? 'Xem website' : 'Storefront'}
+                <span className="block truncate">{vi ? 'Trang chủ' : 'Home'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setEditingSelf({ name: user.name, email: user.email, newPassword: '' })}
-                className="rounded-lg border border-ivory/35 px-2.5 py-1.5 text-center text-xs font-semibold text-ivory whitespace-nowrap transition hover:bg-ivory/15"
+                className="min-w-0 rounded-lg border border-ivory/35 px-2 py-1.5 text-center text-xs font-semibold text-ivory transition hover:bg-ivory/15"
               >
-                {vi ? 'Tài khoản' : 'Profile'}
+                <span className="block truncate">{vi ? 'Tài khoản' : 'Profile'}</span>
               </button>
             </div>
 
@@ -755,8 +755,45 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
         </nav>
       </aside>
 
-      {/* Main Content */}
-      <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+      {/* Main Column with sticky Admin Header, Workspace & Admin Footer */}
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-sand bg-white/95 px-4 py-3 backdrop-blur sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <img
+              src="/images/dad-logo.png"
+              alt="DAD Explore"
+              width={480}
+              height={406}
+              referrerPolicy="no-referrer"
+              className="hidden h-7 w-auto shrink-0 object-contain sm:block"
+            />
+            <span className="hidden text-sand sm:inline" aria-hidden="true">/</span>
+            <p className="truncate text-sm font-semibold text-ink/70">
+              {vi ? 'Quản trị' : 'Admin'}{' '}
+              <span className="mx-1 text-ink/35">/</span>
+              <span className="font-bold text-teal-dark">{ADMIN_NAV_LABELS[lang][tab]}</span>
+            </p>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={onBack}
+              className="rounded-full border border-sand bg-ivory px-3.5 py-1.5 text-xs font-semibold text-teal-dark transition hover:border-teal hover:bg-teal/5 sm:text-sm"
+            >
+              {vi ? 'Xem trang chủ' : 'View storefront'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditingSelf({ name: user.name, email: user.email, newPassword: '' })}
+              className="hidden rounded-full border border-sand bg-white px-3.5 py-1.5 text-xs font-semibold text-ink transition hover:border-teal sm:inline-flex sm:text-sm"
+            >
+              {user.name}
+            </button>
+          </div>
+        </header>
+
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
         {notice && (
           <div
             role="status"
@@ -1153,50 +1190,74 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
                       </div>
                       <PriceDisplay price={price} variant="inline" />
                     </div>
-                    <div className="grid gap-3 sm:grid-cols-3 text-sm">
-                      <select
-                        className={`${fieldCls} mt-0`}
-                        value={price.mode}
-                        onChange={e =>
-                          setPricingMap(prev => ({
-                            ...prev,
-                            [key]: { ...price, mode: e.target.value as PriceMode },
-                          }))
-                        }
-                      >
-                        <option value="fixed">{vi ? 'Giá cố định' : 'Fixed price'}</option>
-                        <option value="contact">{vi ? 'Liên hệ' : 'Contact'}</option>
-                      </select>
-                      <select
-                        className={`${fieldCls} mt-0`}
-                        value={price.unit}
-                        onChange={e =>
-                          setPricingMap(prev => ({
-                            ...prev,
-                            [key]: { ...price, unit: e.target.value as PriceUnit },
-                          }))
-                        }
-                      >
-                        <option value="per_person">{vi ? '/ khách' : '/ person'}</option>
-                        <option value="per_vehicle">{vi ? '/ xe' : '/ vehicle'}</option>
-                        <option value="package">{vi ? '/ gói' : '/ package'}</option>
-                      </select>
-                      <input
-                        type="number"
-                        min={0}
-                        step="1"
-                        disabled={price.mode === 'contact'}
-                        className={`${fieldCls} mt-0`}
-                        placeholder="USD"
-                        value={price.amountUsd ?? ''}
-                        onChange={e =>
-                          setPricingMap(prev => ({
-                            ...prev,
-                            [key]: { ...price, amountUsd: e.target.value ? Number(e.target.value) : undefined },
-                          }))
-                        }
-                      />
+                    <div className="grid gap-3 text-sm sm:grid-cols-3">
+                      <label className="text-xs font-semibold text-ink/75">
+                        {vi ? 'Chế độ giá' : 'Pricing mode'}
+                        <select
+                          className={fieldCls}
+                          value={price.mode}
+                          onChange={e =>
+                            setPricingMap(prev => ({
+                              ...prev,
+                              [key]: { ...price, mode: e.target.value as PriceMode },
+                            }))
+                          }
+                        >
+                          <option value="fixed">{vi ? 'Giá cố định' : 'Fixed price'}</option>
+                          <option value="contact">{vi ? 'Liên hệ' : 'Contact'}</option>
+                        </select>
+                      </label>
+                      <label className="text-xs font-semibold text-ink/75">
+                        {vi ? 'Đơn vị tính' : 'Unit'}
+                        <select
+                          className={fieldCls}
+                          value={price.unit}
+                          onChange={e =>
+                            setPricingMap(prev => ({
+                              ...prev,
+                              [key]: { ...price, unit: e.target.value as PriceUnit },
+                            }))
+                          }
+                        >
+                          <option value="per_person">{vi ? '/ khách' : '/ person'}</option>
+                          <option value="per_vehicle">{vi ? '/ xe' : '/ vehicle'}</option>
+                          <option value="package">{vi ? '/ gói' : '/ package'}</option>
+                        </select>
+                      </label>
+                      <label className="text-xs font-semibold text-ink/75">
+                        {vi ? 'Giá gốc (USD)' : 'Base price (USD)'}
+                        <div className="relative mt-1.5">
+                          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-ink/55">
+                            $
+                          </span>
+                          <input
+                            type="number"
+                            min={0}
+                            step="1"
+                            disabled={price.mode === 'contact'}
+                            className="block min-h-[2.6rem] w-full rounded-xl border border-sand bg-ivory py-2 pl-7 pr-12 text-sm font-semibold text-ink focus:border-teal focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal/15 disabled:opacity-55"
+                            placeholder="0"
+                            value={price.amountUsd ?? ''}
+                            onChange={e =>
+                              setPricingMap(prev => ({
+                                ...prev,
+                                [key]: { ...price, amountUsd: e.target.value ? Number(e.target.value) : undefined },
+                              }))
+                            }
+                          />
+                          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-ink/50">
+                            USD
+                          </span>
+                        </div>
+                      </label>
                     </div>
+                    {price.mode === 'fixed' && price.amountUsd ? (
+                      <p className="text-xs font-medium text-ink/65">
+                        {vi
+                          ? `Giá nhập bằng USD (${price.amountUsd} USD). Quy đổi hiển thị tiếng Việt khoảng ${(price.amountUsd * (Number(settings.usd_to_vnd) || 25000)).toLocaleString('vi-VN')}đ (1 USD ≈ ${(Number(settings.usd_to_vnd) || 25000).toLocaleString('vi-VN')}đ).`
+                          : `Base price stored in USD ($${price.amountUsd}). Approx. VND display: ${(price.amountUsd * (Number(settings.usd_to_vnd) || 25000)).toLocaleString('en-US')} VND.`}
+                      </p>
+                    ) : null}
                     <button
                       type="button"
                       onClick={async () => {
@@ -1678,6 +1739,28 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
             <Pagination page={pgAudit.page} totalPages={pgAudit.totalPages} total={pgAudit.total} pageSize={pgAudit.pageSize} onChange={pgAudit.setPage} />
           </div>
         )}
+        </main>
+
+        <footer className="mt-auto border-t border-sand bg-white/80 px-4 py-4 text-xs text-ink/70 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-medium">
+              © {new Date().getFullYear()} <strong className="text-teal-dark">DAD Explore Travel &amp; Tours</strong>
+              <span className="mx-2 text-ink/30">|</span>
+              {vi ? 'Hệ thống Quản trị Nội dung & Điều hành Tour' : 'CMS & Operations Portal'}
+            </p>
+            <div className="flex flex-wrap items-center gap-4 font-semibold">
+              <button type="button" onClick={onBack} className="hover:text-teal">
+                {vi ? 'Trang chủ' : 'Home'}
+              </button>
+              <button type="button" onClick={() => setTab('bookings')} className="hover:text-teal">
+                {vi ? 'Đặt chỗ' : 'Bookings'}
+              </button>
+              <button type="button" onClick={() => setTab('settings')} className="hover:text-teal">
+                {vi ? 'Cài đặt' : 'Settings'}
+              </button>
+            </div>
+          </div>
+        </footer>
       </div>
 
       {/* Edit Self Profile Modal */}

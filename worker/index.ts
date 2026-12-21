@@ -410,7 +410,19 @@ export default {
     }
 
     if (!path.startsWith('/api/')) {
-      return env.ASSETS.fetch(request)
+      const assetRes = await env.ASSETS.fetch(request)
+      const contentType = assetRes.headers.get('content-type') || ''
+      if (contentType.includes('text/html') && url.origin && url.origin !== 'https://dadexplore.com') {
+        const html = await assetRes.text()
+        const rewritten = html
+          .replaceAll('https://dadexplore.com/og-share.jpg', `${url.origin}/og-share.jpg`)
+          .replaceAll('https://dadexplore.com/images/dad-logo.png', `${url.origin}/images/dad-logo.png`)
+          .replaceAll('https://dadexplore.com/"', `${url.origin}/"`)
+        const headers = new Headers(assetRes.headers)
+        headers.delete('content-length')
+        return new Response(rewritten, { status: assetRes.status, headers })
+      }
+      return assetRes
     }
 
     const cors = getCorsHeaders(request, env)

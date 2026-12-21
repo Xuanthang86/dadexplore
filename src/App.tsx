@@ -316,7 +316,8 @@ export default function App() {
       if (el) el.setAttribute(attr, value)
     }
     const cleanCanonical = canonicalUrl(path)
-    const ogImageUrl = `${(liveSettings.site_url || SITE.url).replace(/\/+$/, '')}/og.jpg?v=2`
+    const shareOrigin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : (liveSettings.site_url || SITE.url).replace(/\/+$/, '')
+    const ogImageUrl = `${shareOrigin}/og-share.jpg`
     setMeta('link[rel="canonical"]', 'href', cleanCanonical)
     setMeta('meta[name="description"]', 'content', description)
     setMeta('meta[property="og:locale"]', 'content', lang === 'vi' ? 'vi_VN' : 'en_US')
