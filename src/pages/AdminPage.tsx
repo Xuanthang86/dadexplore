@@ -702,32 +702,35 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
             </div>
           </div>
 
-          <div className="mt-3">
-            <p className="font-serif text-base font-bold text-ivory">{user.name}</p>
-            <span className="mt-1 inline-block rounded-full bg-amber/90 px-2.5 py-0.5 text-xs font-bold text-ink">
-              {roleLabel(user.role, lang)}
-            </span>
-          </div>
+          <div className="mt-3.5 rounded-xl border border-ivory/15 bg-white/10 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-serif text-base font-bold text-ivory">{user.name}</p>
+              <span className="inline-block rounded-full bg-amber px-2.5 py-0.5 text-[11px] font-bold text-ink">
+                {roleLabel(user.role, lang)}
+              </span>
+            </div>
 
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={onBack}
-              className="rounded-full border border-ivory/35 px-3 py-1.5 text-xs font-semibold text-ivory transition hover:bg-ivory/15"
-            >
-              {vi ? 'Xem website' : 'Storefront'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditingSelf({ name: user.name, email: user.email, newPassword: '' })}
-              className="rounded-full border border-ivory/35 px-3 py-1.5 text-xs font-semibold text-ivory transition hover:bg-ivory/15"
-            >
-              {vi ? 'Tài khoản' : 'Profile'}
-            </button>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={onBack}
+                className="rounded-lg border border-ivory/35 px-2.5 py-1.5 text-center text-xs font-semibold text-ivory whitespace-nowrap transition hover:bg-ivory/15"
+              >
+                {vi ? 'Xem website' : 'Storefront'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditingSelf({ name: user.name, email: user.email, newPassword: '' })}
+                className="rounded-lg border border-ivory/35 px-2.5 py-1.5 text-center text-xs font-semibold text-ivory whitespace-nowrap transition hover:bg-ivory/15"
+              >
+                {vi ? 'Tài khoản' : 'Profile'}
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={handleLogout}
-              className="rounded-full bg-amber px-3.5 py-1.5 text-xs font-bold text-ink transition hover:brightness-95"
+              className="mt-2 w-full rounded-lg bg-amber px-3 py-1.5 text-center text-xs font-bold text-ink transition hover:brightness-95"
             >
               {vi ? 'Đăng xuất' : 'Sign out'}
             </button>
@@ -771,7 +774,7 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
         {tab === 'dashboard' && <DashboardTab dashboard={dashboard} bookings={bookings} />}
 
         {/* REPORTS */}
-        {tab === 'reports' && <ReportsTab reports={reports} />}
+        {tab === 'reports' && <ReportsTab reports={reports} onReload={() => loadTabData('reports')} />}
 
         {/* BOOKINGS */}
         {tab === 'bookings' && (
@@ -911,7 +914,7 @@ export default function AdminPage({ initialUser = null, onBack, onDataChanged, o
                   {bookings.length === 0 && (
                     <tr>
                       <td colSpan={7} className="px-4 py-8 text-center text-ink/65">
-                        {vi ? 'Chưa có đơn đặt chỗ phù hợp.' : 'No matching bookings found.'}
+                        {vi ? 'Chưa có đơn đặt chỗ.' : 'No bookings yet.'}
                       </td>
                     </tr>
                   )}

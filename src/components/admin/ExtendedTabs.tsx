@@ -75,14 +75,38 @@ const BUILTIN_GALLERY: { url: string; labelVi: string; labelEn: string }[] = [
 ]
 
 /* ------------------- REPORTS TAB ------------------- */
-export function ReportsTab({ reports }: { reports: ReportsData | null }) {
+export function ReportsTab({ reports, onReload }: { reports: ReportsData | null; onReload?: () => void }) {
   const { lang } = useI18n()
   const vi = lang === 'vi'
 
   if (!reports) {
     return (
-      <div className="rounded-2xl border border-sand bg-white p-6 text-sm text-ink/75">
-        {vi ? 'Chưa tải được báo cáo từ máy chủ.' : 'Reports are not loaded from the server yet.'}
+      <div className="space-y-5">
+        <div>
+          <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+            {vi ? 'Báo cáo kinh doanh' : 'Business Reports'}
+          </h1>
+          <p className="mt-1 text-sm font-medium text-ink/80">
+            {vi
+              ? 'Thống kê doanh thu, tỷ lệ chuyển đổi, nguồn khách hàng và hiệu suất nhân sự.'
+              : 'Revenue, conversion rate, customer channels, and staff performance overview.'}
+          </p>
+        </div>
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-sand bg-white px-6 py-12 text-center shadow-sm">
+          <p className="font-serif text-xl font-bold text-ink">
+            {vi ? 'Chưa có báo cáo.' : 'No reports yet.'}
+          </p>
+          <p className="mt-1.5 max-w-md text-sm text-ink/70">
+            {vi
+              ? 'Khi có dữ liệu đơn đặt chỗ và giao dịch, hệ thống sẽ tự động tổng hợp báo cáo tại đây.'
+              : 'Reports will appear here automatically once bookings and transactions are recorded.'}
+          </p>
+          {onReload && (
+            <button type="button" onClick={onReload} className={`${btnSecondary} mt-4`}>
+              {vi ? 'Tải lại báo cáo' : 'Refresh'}
+            </button>
+          )}
+        </div>
       </div>
     )
   }
