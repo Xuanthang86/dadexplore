@@ -201,7 +201,7 @@ export default function BlogPage({
   }
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-8 md:py-12">
+    <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8 md:py-12">
       <nav
         aria-label="Breadcrumb"
         className="mb-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-teal/25 bg-white px-4 py-1.5 text-xs shadow-sm"

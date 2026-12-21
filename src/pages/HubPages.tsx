@@ -85,7 +85,7 @@ export function ToursCatalogPage({
   const activeWa = whatsappNumber || SITE.whatsapp
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-8 md:py-12">
+    <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8 md:py-12">
       <PageBreadcrumb label={t('tours')} onBack={onBack} />
 
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -341,7 +341,7 @@ export function PrivateCarsPage({
   }
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-8 md:py-12">
+    <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8 md:py-12">
       <PageBreadcrumb label={t('privateCars')} onBack={onBack} />
 
       <div className="flex flex-wrap items-end justify-between gap-4">

@@ -1300,6 +1300,35 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     return ctx.json({ users: rows.results ?? [] })
   }
 
+  // Self-profile update for the currently authenticated admin user
+  if (path === '/api/admin/me' && method === 'PATCH') {
+    const body = await ctx.readJson<{ name?: string; email?: string; newPassword?: string }>(20_000)
+    if (!body) return ctx.json({ error: 'Invalid JSON' }, 400)
+    const nextName = body.name !== undefined ? String(body.name).trim() : ctx.user.name
+    if (!nextName) return ctx.json({ error: 'Name is required' }, 400)
+    let nextEmail = ctx.user.email
+    if (body.email !== undefined && String(body.email).trim().length > 0) {
+      const normalized = normalizeEmail(body.email)
+      if (!normalized || !isValidEmail(normalized)) return ctx.json({ error: 'Valid email required' }, 400)
+      if (normalized !== ctx.user.email.toLowerCase()) {
+        const dup = await db.prepare('SELECT id FROM users WHERE lower(email) = ? AND id != ?').bind(normalized, ctx.user.id).first()
+        if (dup) return ctx.json({ error: 'Email already exists' }, 409)
+      }
+      nextEmail = normalized
+    }
+    if (body.newPassword !== undefined && String(body.newPassword).length > 0) {
+      if (String(body.newPassword).length < 8) return ctx.json({ error: 'Password must be at least 8 characters' }, 400)
+      const pwHash = await hashPassword(String(body.newPassword))
+      await db.prepare("UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?").bind(pwHash, ctx.user.id).run()
+    }
+    await db
+      .prepare("UPDATE users SET name = ?, email = ?, updated_at = datetime('now') WHERE id = ?")
+      .bind(nextName, nextEmail, ctx.user.id)
+      .run()
+    await ctx.audit('UPDATE_SELF_PROFILE', 'user', nextEmail, { changedPassword: Boolean(body.newPassword) })
+    return ctx.json({ ok: true, user: { id: ctx.user.id, email: nextEmail, name: nextName, role: ctx.user.role, active: ctx.user.active } })
+  }
+
   if (path === '/api/admin/users' && method === 'POST') {
     const deny = requirePerm(ctx, 'users:write')
     if (deny) return deny
@@ -1309,8 +1338,8 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     const password = String(body?.password || '')
     const role = body?.role && VALID_ROLES.has(body.role) ? body.role : 'staff'
     if (!email || !isValidEmail(email) || !name) return ctx.json({ error: 'Valid email and name required' }, 400)
-    if (password.length < 10) return ctx.json({ error: 'Password must be at least 10 characters' }, 400)
-    const exists = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first()
+    if (password.length < 8) return ctx.json({ error: 'Password must be at least 8 characters' }, 400)
+    const exists = await db.prepare('SELECT id FROM users WHERE lower(email) = ?').bind(email).first()
     if (exists) return ctx.json({ error: 'Email already exists' }, 409)
     const id = `usr-${crypto.randomUUID().slice(0, 10)}`
     const pwHash = await hashPassword(password)
@@ -1327,6 +1356,11 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     const deny = requirePerm(ctx, 'users:write')
     if (deny) return deny
     const id = decodeURIComponent(revokeMatch[1])
+    const target = await db.prepare('SELECT id, role FROM users WHERE id = ?').bind(id).first<{ id: string; role: AdminRole }>()
+    if (!target) return ctx.json({ error: 'User not found' }, 404)
+    if (target.role === 'super_admin' && target.id !== ctx.user.id) {
+      return ctx.json({ error: 'Protected super_admin account cannot have its sessions revoked by another user' }, 403)
+    }
     await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run()
     await ctx.audit('REVOKE_SESSIONS', 'user', id)
     return ctx.json({ ok: true })
@@ -1337,48 +1371,61 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     if (deny) return deny
     const id = decodeURIComponent(path.slice('/api/admin/users/'.length))
     const target = await db
-      .prepare('SELECT id, email, role, active FROM users WHERE id = ?')
+      .prepare('SELECT id, email, name, role, active FROM users WHERE id = ?')
       .bind(id)
-      .first<{ id: string; email: string; role: AdminRole; active: number }>()
+      .first<{ id: string; email: string; name: string; role: AdminRole; active: number }>()
     if (!target) return ctx.json({ error: 'User not found' }, 404)
 
-    const body = await ctx.readJson<{ name?: string; role?: AdminRole; active?: number | boolean; newPassword?: string }>(20_000)
+    const body = await ctx.readJson<{ name?: string; email?: string; role?: AdminRole; active?: number | boolean; newPassword?: string }>(20_000)
     if (!body) return ctx.json({ error: 'Invalid JSON' }, 400)
+
+    const isSelf = id === ctx.user.id
+    // Strictly protect super_admin accounts from external modification/locking/demotion
+    if (target.role === 'super_admin' && !isSelf) {
+      return ctx.json({ error: 'Protected super_admin account can only be modified by its owner' }, 403)
+    }
 
     const nextRole = body.role && VALID_ROLES.has(body.role) ? body.role : target.role
     const nextActive = body.active !== undefined ? (body.active ? 1 : 0) : target.active
 
-    if (id === ctx.user.id && nextActive === 0) {
+    if (isSelf && nextActive === 0) {
       return ctx.json({ error: 'Cannot deactivate your own account' }, 400)
     }
+    if (target.role === 'super_admin' && (nextRole !== 'super_admin' || nextActive === 0)) {
+      return ctx.json({ error: 'Cannot disable or demote a protected super_admin account' }, 403)
+    }
 
-    // Prevent locking/demoting the last active super_admin
-    if (target.role === 'super_admin' && target.active === 1 && (nextRole !== 'super_admin' || nextActive === 0)) {
-      const countRow = await db
-        .prepare("SELECT COUNT(*) AS cnt FROM users WHERE role = 'super_admin' AND active = 1")
-        .first<{ cnt: number }>()
-      if (Number(countRow?.cnt ?? 0) <= 1) {
-        return ctx.json({ error: 'Cannot disable or demote the last active super_admin' }, 400)
+    let nextEmail = target.email
+    if (body.email !== undefined && String(body.email).trim().length > 0) {
+      const normalized = normalizeEmail(body.email)
+      if (!normalized || !isValidEmail(normalized)) return ctx.json({ error: 'Valid email required' }, 400)
+      if (normalized !== target.email.toLowerCase()) {
+        const dup = await db.prepare('SELECT id FROM users WHERE lower(email) = ? AND id != ?').bind(normalized, id).first()
+        if (dup) return ctx.json({ error: 'Email already exists' }, 409)
       }
+      nextEmail = normalized
     }
 
     if (body.newPassword !== undefined && String(body.newPassword).length > 0) {
-      if (String(body.newPassword).length < 10) return ctx.json({ error: 'Password must be at least 10 characters' }, 400)
+      if (String(body.newPassword).length < 8) return ctx.json({ error: 'Password must be at least 8 characters' }, 400)
       const pwHash = await hashPassword(String(body.newPassword))
       await db.prepare("UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?").bind(pwHash, id).run()
-      await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run()
+      if (!isSelf) {
+        await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run()
+      }
     }
 
+    const nextName = body.name && String(body.name).trim() ? String(body.name).trim() : target.name
     await db
-      .prepare("UPDATE users SET name = COALESCE(?, name), role = ?, active = ?, updated_at = datetime('now') WHERE id = ?")
-      .bind(body.name ? String(body.name).trim() : null, nextRole, nextActive, id)
+      .prepare("UPDATE users SET name = ?, email = ?, role = ?, active = ?, updated_at = datetime('now') WHERE id = ?")
+      .bind(nextName, nextEmail, nextRole, nextActive, id)
       .run()
 
     if (nextActive === 0) {
       await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run()
     }
-    await ctx.audit('UPDATE_USER', 'user', target.email, { role: nextRole, active: nextActive, resetPassword: Boolean(body.newPassword) })
-    return ctx.json({ ok: true })
+    await ctx.audit('UPDATE_USER', 'user', nextEmail, { role: nextRole, active: nextActive, resetPassword: Boolean(body.newPassword) })
+    return ctx.json({ ok: true, user: { id, email: nextEmail, name: nextName, role: nextRole, active: nextActive } })
   }
 
   if (path.startsWith('/api/admin/users/') && method === 'DELETE') {
@@ -1388,9 +1435,8 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     if (id === ctx.user.id) return ctx.json({ error: 'Cannot delete your own account' }, 400)
     const target = await db.prepare('SELECT id, email, role, active FROM users WHERE id = ?').bind(id).first<{ id: string; email: string; role: AdminRole; active: number }>()
     if (!target) return ctx.json({ error: 'User not found' }, 404)
-    if (target.role === 'super_admin' && target.active === 1) {
-      const cnt = await db.prepare("SELECT COUNT(*) AS cnt FROM users WHERE role = 'super_admin' AND active = 1").first<{ cnt: number }>()
-      if (Number(cnt?.cnt ?? 0) <= 1) return ctx.json({ error: 'Cannot delete the last active super_admin' }, 400)
+    if (target.role === 'super_admin') {
+      return ctx.json({ error: 'Protected super_admin account cannot be deleted' }, 403)
     }
     await db.prepare('DELETE FROM users WHERE id = ?').bind(id).run()
     await ctx.audit('DELETE_USER', 'user', target.email)

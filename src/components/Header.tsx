@@ -15,10 +15,11 @@ interface HeaderProps {
 export default function Header({ route, onNavigate, onPick, whatsappNumber }: HeaderProps) {
   const { t, lang, setLang, currency } = useI18n()
   const [open, setOpen] = useState(false)
-  const link = 'px-2.5 py-2 text-sm font-medium transition-colors hover:text-teal whitespace-nowrap'
+  const link =
+    'px-3.5 py-2 rounded-lg text-[15px] font-semibold text-teal-dark tracking-[-0.01em] transition-all hover:bg-teal/10 hover:text-teal whitespace-nowrap'
   const dropdownItem =
-    'block w-full rounded-lg px-3 py-2 text-left text-sm text-ink transition hover:bg-sand hover:text-teal-dark'
-  const mobileLink = 'rounded-lg px-2.5 py-2.5 text-sm font-medium transition-colors hover:bg-sand/60 hover:text-teal'
+    'block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-ink transition hover:bg-sand hover:text-teal-dark'
+  const mobileLink = 'rounded-lg px-2.5 py-2.5 text-sm font-semibold text-teal-dark transition-colors hover:bg-sand/60 hover:text-teal'
   const waMsg = lang === 'vi' ? 'Xin chào DAD Explore, tôi cần tư vấn tour và xe riêng.' : 'Hi DAD Explore!'
   const waHref = whatsappNumber
     ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(waMsg)}`
@@ -43,33 +44,39 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
 
   return (
     <header className="sticky top-0 z-30 border-b border-sand bg-ivory/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-4">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <a
           href="/"
           onClick={e => {
             e.preventDefault()
             onNavigate('/', '#top')
           }}
-          className="flex shrink-0 items-center gap-2 font-serif text-lg font-bold text-teal-dark sm:text-xl"
+          className="flex shrink-0 items-center gap-2 transition-opacity hover:opacity-90"
+          aria-label="DAD Explore"
         >
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal font-sans text-xs font-bold text-ivory">
-            DAD
-          </span>
-          <span>DAD Explore</span>
+          <img
+            src="/images/dad-logo.png"
+            alt="DAD Explore"
+            width={480}
+            height={406}
+            referrerPolicy="no-referrer"
+            className="h-11 w-auto object-contain sm:h-12"
+          />
+          <span className="sr-only">DAD Explore</span>
         </a>
 
-        {/* Compact grouped desktop navigation */}
-        <nav className="hidden items-center gap-1 lg:flex" aria-label={lang === 'vi' ? 'Menu chính' : 'Main'}>
+        {/* Prominent desktop navigation */}
+        <nav className="hidden items-center gap-1.5 lg:flex" aria-label={lang === 'vi' ? 'Menu chính' : 'Main'}>
           <div className="group relative">
             <a
-              className={`${link} ${isActive('/tours', true) ? 'font-semibold text-teal' : ''}`}
+              className={`${link} inline-flex items-center gap-1 ${isActive('/tours', true) ? 'bg-teal/12 text-teal' : ''}`}
               href="/tours"
               onClick={e => {
                 e.preventDefault()
                 goPage('/tours')
               }}
             >
-              {t('tours')} ▾
+              {t('tours')} <span className="text-[11px] opacity-80">▾</span>
             </a>
             <div className="invisible absolute left-0 top-full w-56 rounded-xl border border-sand bg-white p-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
               <button
@@ -99,7 +106,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
           </div>
 
           <a
-            className={`${link} ${isActive('/cars') ? 'font-semibold text-teal' : ''}`}
+            className={`${link} ${isActive('/cars') ? 'bg-teal/12 text-teal' : ''}`}
             href="/cars"
             onClick={e => { e.preventDefault(); goPage('/cars') }}
           >
@@ -109,10 +116,10 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
           <div className="group relative">
             <button
               type="button"
-              className={`${link} ${exploreActive ? 'font-semibold text-teal' : ''}`}
+              className={`${link} inline-flex items-center gap-1 ${exploreActive ? 'bg-teal/12 text-teal' : ''}`}
               aria-haspopup="menu"
             >
-              {lang === 'vi' ? 'Khám phá' : 'Explore'} ▾
+              {lang === 'vi' ? 'Khám phá' : 'Explore'} <span className="text-[11px] opacity-80">▾</span>
             </button>
             <div className="invisible absolute left-0 top-full w-52 rounded-xl border border-sand bg-white p-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
               <a href="/#regions" onClick={e => { e.preventDefault(); goSection('#regions') }} className={dropdownItem}>
@@ -137,10 +144,10 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
           <div className="group relative">
             <button
               type="button"
-              className={`${link} ${supportActive ? 'font-semibold text-teal' : ''}`}
+              className={`${link} inline-flex items-center gap-1 ${supportActive ? 'bg-teal/12 text-teal' : ''}`}
               aria-haspopup="menu"
             >
-              {lang === 'vi' ? 'Thông tin' : 'Info'} ▾
+              {lang === 'vi' ? 'Thông tin' : 'Info'} <span className="text-[11px] opacity-80">▾</span>
             </button>
             <div className="invisible absolute left-0 top-full w-52 rounded-xl border border-sand bg-white p-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
               <a
@@ -202,10 +209,10 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
           </span>
 
           <a
-            href="/admin"
+            href={lang === 'vi' ? '/dang-nhap' : '/login'}
             onClick={e => {
               e.preventDefault()
-              goPage('/admin')
+              goPage(lang === 'vi' ? '/dang-nhap' : '/login')
             }}
             className="hidden items-center gap-1 whitespace-nowrap rounded-full border border-teal/30 bg-white px-3 py-1.5 text-xs font-semibold text-teal-dark transition hover:border-teal hover:bg-teal hover:text-white md:inline-flex"
             title={lang === 'vi' ? 'Đăng nhập quản trị CMS' : 'Admin CMS Login'}
@@ -296,8 +303,8 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber }: He
             </a>
             <a
               className="w-full rounded-full border border-sand bg-white px-4 py-2 text-center text-xs font-semibold text-teal-dark hover:border-teal"
-              href="/admin"
-              onClick={e => { e.preventDefault(); goPage('/admin') }}
+              href={lang === 'vi' ? '/dang-nhap' : '/login'}
+              onClick={e => { e.preventDefault(); goPage(lang === 'vi' ? '/dang-nhap' : '/login') }}
             >
               {lang === 'vi' ? 'Đăng nhập Quản trị (CMS)' : 'Admin CMS Login'}
             </a>

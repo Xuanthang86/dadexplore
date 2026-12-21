@@ -70,7 +70,7 @@ export default function Tours({ tours, filter, setFilter, onOpenDetail, onCustom
   }
 
   return (
-    <section id="tours" className="mx-auto max-w-6xl px-4 py-8 md:py-12">
+    <section id="tours" className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8 md:py-12">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">

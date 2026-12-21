@@ -4,6 +4,7 @@ import { SITE } from '../config'
 import { Tour } from '../data/tours'
 import { Vehicle } from '../data/vehicles'
 import { getAdAttribution, trackEvent } from '../lib/analytics'
+import { todayIsoLocal } from '../lib/adminI18n'
 import { createBooking } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { estimateBookingPrice, formatMoney, isWeekendDate, ServicePrice } from '../lib/pricing'
@@ -363,7 +364,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
 
   return (
     <section id="booking" className="bg-sand py-8 md:py-12">
-      <div className="mx-auto max-w-5xl px-4">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
             {lang === 'vi' ? 'Đặt dịch vụ & Báo giá' : 'Booking Engine & Trip Builder'}
@@ -433,6 +434,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                 {lang === 'vi' ? 'Ngày đi dự kiến' : 'Preferred date'}
                 <input
                   type="date"
+                  min={todayIsoLocal()}
                   className={`${input} appearance-none text-left`}
                   value={travelDate}
                   onChange={e => setTravelDate(e.target.value)}

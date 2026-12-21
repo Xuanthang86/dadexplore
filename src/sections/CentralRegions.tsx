@@ -11,7 +11,7 @@ export default function CentralRegions({ onOpenTourSlug, destinations }: Central
   const list = destinations ?? defaultDestinations
 
   return (
-    <section id="regions" className="mx-auto max-w-6xl px-4 py-8 md:py-12">
+    <section id="regions" className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8 md:py-12">
       <div className="max-w-2xl">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
           {lang === 'vi' ? 'Điểm đến cốt lõi' : 'Explore Central Vietnam'}

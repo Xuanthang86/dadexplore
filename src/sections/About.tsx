@@ -4,7 +4,7 @@ export default function About() {
   const { t, lang } = useI18n()
   return (
     <section id="about" className="bg-sand py-8 md:py-12">
-      <div className="mx-auto max-w-6xl px-4">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div className="grid gap-6 md:grid-cols-12 md:items-center">
           <div className="md:col-span-7">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">

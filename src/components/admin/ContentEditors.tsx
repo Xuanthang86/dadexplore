@@ -1,12 +1,15 @@
 import { FormEvent, useState } from 'react'
 import { FaqItem } from '../../data/faqs'
 import { Review } from '../../data/reviews'
-import { categories, Category, Tour } from '../../data/tours'
+import { categories, Category, categoryLabelsVi, Tour } from '../../data/tours'
 import { Vehicle } from '../../data/vehicles'
+import { useI18n } from '../../lib/i18n'
 import PriceDisplay from '../PriceDisplay'
+import { MediaPickerModal } from './MediaPickerModal'
+import { Pagination, usePagination } from './Pagination'
 
 const fieldCls =
-  'mt-1 block min-h-[2.4rem] w-full rounded-lg border border-sand bg-ivory px-3 py-1.5 text-sm text-ink focus:border-teal focus:outline-none'
+  'mt-1 block min-h-[2.6rem] w-full rounded-xl border border-sand bg-ivory/70 px-3.5 py-2 text-sm text-ink focus:border-teal focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal/15'
 
 /* ------------------- TOURS CMS ------------------- */
 export function ToursManager({
@@ -18,12 +21,15 @@ export function ToursManager({
   onSave: (tour: Tour) => void
   onDelete: (id: string) => void
 }) {
+  const { lang } = useI18n()
   const [editing, setEditing] = useState<Tour | null>(null)
+  const [showPicker, setShowPicker] = useState(false)
   const [stopsText, setStopsText] = useState('')
   const [includedEnText, setIncludedEnText] = useState('')
   const [includedViText, setIncludedViText] = useState('')
   const [excludedEnText, setExcludedEnText] = useState('')
   const [excludedViText, setExcludedViText] = useState('')
+  const pager = usePagination(tours, 6)
 
   const openEdit = (t: Tour) => {
     setEditing({ ...t })
@@ -40,38 +46,38 @@ export function ToursManager({
       id,
       slug: id,
       name: 'New Private Tour',
-      nameVi: 'Tour rieng moi',
+      nameVi: 'Tour riêng mới',
       category: 'City Tours',
       pricing: { mode: 'contact', unit: 'per_person', needsConfirmation: true },
       duration: 'Full day',
-      durationVi: '1 ngay',
+      durationVi: '1 ngày',
       departureTime: '08:00 (flexible)',
-      departureTimeVi: '08:00 (linh hoat)',
+      departureTimeVi: '08:00 (linh hoạt)',
       groupSize: '1-16 guests',
-      groupSizeVi: '1-16 khach',
+      groupSizeVi: '1-16 khách',
       vehicle: 'Private 4, 7, 9, or 16-seat car',
-      vehicleVi: 'Xe rieng 4, 7, 9 hoac 16 cho',
+      vehicleVi: 'Xe riêng 4, 7, 9 hoặc 16 chỗ',
       pickup: 'Hotel in Da Nang or Hoi An',
-      pickupVi: 'Khach san tai Da Nang hoac Hoi An',
+      pickupVi: 'Khách sạn tại Đà Nẵng hoặc Hội An',
       summary: 'Customizable private tour in Central Vietnam.',
-      summaryVi: 'Hanh trinh rieng linh hoat tai mien Trung Viet Nam.',
+      summaryVi: 'Hành trình riêng linh hoạt tại miền Trung Việt Nam.',
       description: 'Private tour tailored to your schedule.',
-      descriptionVi: 'Tour rieng duoc thiet ke theo lich trinh cua ban.',
+      descriptionVi: 'Tour riêng được thiết kế theo lịch trình của bạn.',
       image: '/images/danang-city.webp',
       imageAlt: 'DAD Explore private tour in Da Nang',
-      imageAltVi: 'Tour rieng DAD Explore tai Da Nang',
-      gallery: [{ src: '/images/danang-city.webp', alt: 'Tour cover', altVi: 'Anh tour' }],
+      imageAltVi: 'Tour riêng DAD Explore tại Đà Nẵng',
+      gallery: [{ src: '/images/danang-city.webp', alt: 'Tour cover', altVi: 'Ảnh tour' }],
       destinations: ['Da Nang'],
       stops: ['Stop 1', 'Stop 2'],
       itinerary: [],
       included: ['Private air-conditioned car', 'Bottled water'],
-      includedVi: ['Xe rieng may lanh', 'Nuoc uong'],
+      includedVi: ['Xe riêng máy lạnh', 'Nước uống'],
       excluded: ['Personal expenses'],
-      excludedVi: ['Chi phi ca nhan'],
+      excludedVi: ['Chi phí cá nhân'],
       optionalServices: [],
       faqs: [],
       cancellationPolicyEn: 'Free reschedule up to 24h before departure.',
-      cancellationPolicyVi: 'Ho tro doi lich mien phi truoc 24 gio.',
+      cancellationPolicyVi: 'Hỗ trợ đổi lịch miễn phí trước 24 giờ.',
       seo: {
         title: 'New Private Tour - DAD Explore',
         description: 'Private tour across Da Nang, Hoi An, and Hue with local English-speaking guide.',
@@ -98,46 +104,79 @@ export function ToursManager({
   }
 
   return (
-    <div className="mt-6 space-y-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-ink/75">Them, sua, bat/tat hien thi va toi uu SEO cho tung tour (cap nhat truc tiep ra website).</p>
-        <button type="button" onClick={openNew} className="rounded-full bg-teal px-5 py-2 text-xs font-bold text-white hover:bg-teal-dark">
-          + Them Tour moi
+        <div>
+          <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+            {lang === 'vi' ? 'Quản lý Tour' : 'Tours Management'}
+          </h1>
+          <p className="mt-1 text-sm font-medium text-ink/80">
+            {lang === 'vi'
+              ? 'Thêm, sửa, bật/tắt hiển thị và tối ưu SEO cho từng tour (cập nhật trực tiếp ra website).'
+              : 'Create, edit, show/hide, and optimize SEO for every tour synced directly to the website.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={openNew}
+          className="rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark"
+        >
+          {lang === 'vi' ? 'Thêm Tour mới' : 'Add New Tour'}
         </button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {tours.map(t => (
-          <div key={t.id} className="flex gap-4 rounded-2xl border border-sand bg-white p-4">
-            <img src={t.image} alt={t.name} className="h-24 w-28 shrink-0 rounded-xl object-cover bg-sand" />
+        {pager.pageItems.map(t => (
+          <div key={t.id} className="flex gap-4 rounded-2xl border border-sand bg-white p-4 shadow-sm transition hover:shadow-md">
+            <img src={t.image} alt={lang === 'vi' ? t.nameVi : t.name} className="h-24 w-28 shrink-0 rounded-xl bg-sand object-cover" />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${t.active === false ? 'bg-red-100 text-red-700' : 'bg-teal/15 text-teal-dark'}`}>
-                  {t.active === false ? 'Dang an' : 'Dang hien'}
+                <span
+                  className={`rounded-md px-2.5 py-0.5 text-xs font-bold ${
+                    t.active === false ? 'bg-red-100 text-red-700' : 'bg-teal/15 text-teal-dark'
+                  }`}
+                >
+                  {t.active === false
+                    ? lang === 'vi' ? 'Đang ẩn' : 'Hidden'
+                    : lang === 'vi' ? 'Đang hiển thị' : 'Published'}
                 </span>
                 <PriceDisplay price={t.pricing} variant="inline" />
               </div>
-              <h3 className="mt-1 truncate font-serif text-base font-bold text-ink">{t.nameVi}</h3>
-              <p className="truncate text-xs text-ink/65">{t.name} | /tours/{t.slug}</p>
+              <h3 className="mt-1.5 truncate font-serif text-lg font-bold text-ink">
+                {lang === 'vi' ? t.nameVi : t.name}
+              </h3>
+              <p className="truncate text-sm text-ink/65">
+                {lang === 'vi' ? t.name : t.nameVi} | /tours/{t.slug}
+              </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" onClick={() => openEdit(t)} className="rounded-full border border-teal px-3 py-1 text-xs font-semibold text-teal hover:bg-teal hover:text-white">
-                  Sua / SEO
+                <button
+                  type="button"
+                  onClick={() => openEdit(t)}
+                  className="rounded-full border border-teal bg-teal/5 px-3.5 py-1.5 text-sm font-semibold text-teal-dark transition hover:bg-teal hover:text-white"
+                >
+                  {lang === 'vi' ? 'Sửa / SEO' : 'Edit / SEO'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => onSave({ ...t, active: t.active === false ? true : false })}
-                  className="rounded-full border border-sand px-3 py-1 text-xs font-medium hover:border-teal"
+                  onClick={() => onSave({ ...t, active: t.active === false })}
+                  className="rounded-full border border-sand bg-ivory px-3.5 py-1.5 text-sm font-semibold text-ink/80 transition hover:border-teal"
                 >
-                  {t.active === false ? 'Bat hien thi' : 'An tour'}
+                  {t.active === false
+                    ? lang === 'vi' ? 'Hiện tour' : 'Show'
+                    : lang === 'vi' ? 'Ẩn tour' : 'Hide'}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
-                    if (window.confirm(`Xoa tour "${t.name}"?`)) onDelete(t.id)
+                    const msg =
+                      lang === 'vi'
+                        ? `Xóa tour "${t.nameVi}"?`
+                        : `Delete tour "${t.name}"?`
+                    if (window.confirm(msg)) onDelete(t.id)
                   }}
-                  className="rounded-full border border-red-200 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
+                  className="rounded-full border border-red-200 bg-red-50/60 px-3.5 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-100"
                 >
-                  Xoa
+                  {lang === 'vi' ? 'Xóa' : 'Delete'}
                 </button>
               </div>
             </div>
@@ -145,99 +184,133 @@ export function ToursManager({
         ))}
       </div>
 
+      <Pagination
+        page={pager.page}
+        totalPages={pager.totalPages}
+        total={pager.total}
+        pageSize={pager.pageSize}
+        onChange={pager.setPage}
+      />
+
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4" onClick={() => setEditing(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={() => setEditing(null)}>
           <form
             onSubmit={handleSubmit}
             onClick={e => e.stopPropagation()}
             className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-sand pb-3">
-              <h3 className="font-serif text-xl font-bold text-teal-dark">Chinh sua Tour</h3>
-              <button type="button" onClick={() => setEditing(null)} className="px-2 text-lg">x</button>
+              <h3 className="font-serif text-xl font-bold text-teal-dark">
+                {lang === 'vi' ? 'Chỉnh sửa Tour' : 'Edit Tour'}
+              </h3>
+              <button type="button" onClick={() => setEditing(null)} className="flex h-8 w-8 items-center justify-center rounded-full border border-sand text-lg hover:border-teal">×</button>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-xs font-medium">
-                Ten Tour (EN)
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Tên Tour (EN)' : 'Tour Name (EN)'}
                 <input required className={fieldCls} value={editing.name} onChange={e => setEditing({ ...editing, name: e.target.value })} />
               </label>
-              <label className="text-xs font-medium">
-                Ten Tour (VI)
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Tên Tour (VI)' : 'Tour Name (VI)'}
                 <input required className={fieldCls} value={editing.nameVi} onChange={e => setEditing({ ...editing, nameVi: e.target.value })} />
               </label>
-              <label className="text-xs font-medium">
-                URL Slug
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Đường dẫn (Slug)' : 'URL Slug'}
                 <input required className={fieldCls} value={editing.slug} onChange={e => setEditing({ ...editing, slug: e.target.value })} />
               </label>
-              <label className="text-xs font-medium">
-                Danh muc
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Danh mục' : 'Category'}
                 <select className={fieldCls} value={editing.category} onChange={e => setEditing({ ...editing, category: e.target.value as Category })}>
-                  {categories.map(c => <option key={c} value={c}>{c}</option>)}
+                  {categories.map(c => (
+                    <option key={c} value={c}>{lang === 'vi' ? categoryLabelsVi[c] : c}</option>
+                  ))}
                 </select>
               </label>
-              <label className="text-xs font-medium">
-                Thoi luong (EN)
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Thời lượng (EN)' : 'Duration (EN)'}
                 <input className={fieldCls} value={editing.duration} onChange={e => setEditing({ ...editing, duration: e.target.value })} />
               </label>
-              <label className="text-xs font-medium">
-                Thoi luong (VI)
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Thời lượng (VI)' : 'Duration (VI)'}
                 <input className={fieldCls} value={editing.durationVi} onChange={e => setEditing({ ...editing, durationVi: e.target.value })} />
               </label>
-              <label className="text-xs font-medium sm:col-span-2">
-                Anh bia (URL hoac /images/...)
-                <input className={fieldCls} value={editing.image} onChange={e => setEditing({ ...editing, image: e.target.value })} />
-              </label>
-              <label className="text-xs font-medium sm:col-span-2">
-                Tom tat (EN)
+              <div className="sm:col-span-2">
+                <label className="block text-sm font-medium">
+                  {lang === 'vi' ? 'Ảnh bìa (URL hoặc chọn từ thư viện)' : 'Cover Image (URL or pick from library)'}
+                </label>
+                <div className="mt-1 flex gap-2">
+                  <input className={`${fieldCls} mt-0 flex-1`} value={editing.image} onChange={e => setEditing({ ...editing, image: e.target.value })} />
+                  <button
+                    type="button"
+                    onClick={() => setShowPicker(true)}
+                    className="shrink-0 rounded-xl border border-teal bg-teal/5 px-4 py-2 text-sm font-semibold text-teal-dark hover:bg-teal hover:text-white"
+                  >
+                    {lang === 'vi' ? 'Chọn ảnh' : 'Pick image'}
+                  </button>
+                </div>
+              </div>
+              <label className="text-sm font-medium sm:col-span-2">
+                {lang === 'vi' ? 'Tóm tắt (EN)' : 'Summary (EN)'}
                 <textarea rows={2} className={fieldCls} value={editing.summary} onChange={e => setEditing({ ...editing, summary: e.target.value })} />
               </label>
-              <label className="text-xs font-medium sm:col-span-2">
-                Tom tat (VI)
+              <label className="text-sm font-medium sm:col-span-2">
+                {lang === 'vi' ? 'Tóm tắt (VI)' : 'Summary (VI)'}
                 <textarea rows={2} className={fieldCls} value={editing.summaryVi} onChange={e => setEditing({ ...editing, summaryVi: e.target.value })} />
               </label>
-              <label className="text-xs font-medium sm:col-span-2">
-                Diem dung (moi dong 1 diem)
+              <label className="text-sm font-medium sm:col-span-2">
+                {lang === 'vi' ? 'Điểm dừng (mỗi dòng 1 điểm)' : 'Stops (one per line)'}
                 <textarea rows={3} className={fieldCls} value={stopsText} onChange={e => setStopsText(e.target.value)} />
               </label>
-              <label className="text-xs font-medium">
-                Bao gom (VI, moi dong 1 muc)
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Bao gồm (VI, mỗi dòng 1 mục)' : 'Included (VI, one per line)'}
                 <textarea rows={3} className={fieldCls} value={includedViText} onChange={e => setIncludedViText(e.target.value)} />
               </label>
-              <label className="text-xs font-medium">
-                Included (EN, moi dong 1 muc)
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Bao gồm (EN, mỗi dòng 1 mục)' : 'Included (EN, one per line)'}
                 <textarea rows={3} className={fieldCls} value={includedEnText} onChange={e => setIncludedEnText(e.target.value)} />
               </label>
-              <label className="text-xs font-medium">
-                Khong bao gom (VI)
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Không bao gồm (VI)' : 'Excluded (VI)'}
                 <textarea rows={2} className={fieldCls} value={excludedViText} onChange={e => setExcludedViText(e.target.value)} />
               </label>
-              <label className="text-xs font-medium">
-                Excluded (EN)
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Không bao gồm (EN)' : 'Excluded (EN)'}
                 <textarea rows={2} className={fieldCls} value={excludedEnText} onChange={e => setExcludedEnText(e.target.value)} />
               </label>
-              <label className="text-xs font-medium sm:col-span-2">
-                SEO Title
+              <label className="text-sm font-medium sm:col-span-2">
+                {lang === 'vi' ? 'Tiêu đề SEO' : 'SEO Title'}
                 <input className={fieldCls} value={editing.seo.title} onChange={e => setEditing({ ...editing, seo: { ...editing.seo, title: e.target.value } })} />
               </label>
-              <label className="text-xs font-medium sm:col-span-2">
-                SEO Meta Description
+              <label className="text-sm font-medium sm:col-span-2">
+                {lang === 'vi' ? 'Mô tả SEO' : 'SEO Meta Description'}
                 <textarea rows={2} className={fieldCls} value={editing.seo.description} onChange={e => setEditing({ ...editing, seo: { ...editing.seo, description: e.target.value } })} />
               </label>
-              <label className="flex items-center gap-2 text-xs font-medium">
+              <label className="flex items-center gap-2 text-sm font-medium">
                 <input type="checkbox" checked={editing.active !== false} onChange={e => setEditing({ ...editing, active: e.target.checked })} />
-                Hien thi tren website
+                {lang === 'vi' ? 'Hiển thị trên website' : 'Published on website'}
               </label>
-              <label className="flex items-center gap-2 text-xs font-medium">
+              <label className="flex items-center gap-2 text-sm font-medium">
                 <input type="checkbox" checked={Boolean(editing.featured)} onChange={e => setEditing({ ...editing, featured: e.target.checked })} />
-                Danh dau tour noi bat
+                {lang === 'vi' ? 'Đánh dấu tour nổi bật' : 'Mark as featured'}
               </label>
             </div>
             <div className="flex justify-end gap-2 border-t border-sand pt-4">
-              <button type="button" onClick={() => setEditing(null)} className="rounded-full border border-sand px-5 py-2 text-xs font-semibold">Huy</button>
-              <button type="submit" className="rounded-full bg-teal px-6 py-2 text-xs font-bold text-white hover:bg-teal-dark">Luu Tour</button>
+              <button type="button" onClick={() => setEditing(null)} className="rounded-full border border-sand px-5 py-2 text-sm font-semibold">
+                {lang === 'vi' ? 'Hủy' : 'Cancel'}
+              </button>
+              <button type="submit" className="rounded-full bg-teal px-6 py-2 text-sm font-bold text-white hover:bg-teal-dark">
+                {lang === 'vi' ? 'Lưu Tour' : 'Save Tour'}
+              </button>
             </div>
           </form>
         </div>
+      )}
+
+      {showPicker && editing && (
+        <MediaPickerModal
+          onSelect={url => setEditing(prev => (prev ? { ...prev, image: url } : null))}
+          onClose={() => setShowPicker(false)}
+        />
       )}
     </div>
   )
@@ -253,9 +326,12 @@ export function VehiclesManager({
   onSave: (vehicle: Vehicle) => void
   onDelete: (id: string) => void
 }) {
+  const { lang } = useI18n()
   const [editing, setEditing] = useState<Vehicle | null>(null)
+  const [showPicker, setShowPicker] = useState(false)
   const [featuresEn, setFeaturesEn] = useState('')
   const [featuresVi, setFeaturesVi] = useState('')
+  const pager = usePagination(vehicles, 6)
 
   const openEdit = (v: Vehicle) => {
     setEditing({ ...v })
@@ -299,34 +375,61 @@ export function VehiclesManager({
   }
 
   return (
-    <div className="mt-6 space-y-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-ink/75">Quan ly danh sach xe rieng (4, 7, 9, 16 cho) hien thi tren website.</p>
-        <button type="button" onClick={openNew} className="rounded-full bg-teal px-5 py-2 text-xs font-bold text-white hover:bg-teal-dark">
-          + Them xe moi
+        <div>
+          <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+            {lang === 'vi' ? 'Quản lý loại xe' : 'Vehicles Management'}
+          </h1>
+          <p className="mt-1 text-sm font-medium text-ink/80">
+            {lang === 'vi'
+              ? 'Quản lý danh sách xe riêng (4, 7, 9, 16 chỗ) hiển thị trên website.'
+              : 'Manage private vehicle types (4, 7, 9, 16 seats) displayed on the website.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={openNew}
+          className="rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark"
+        >
+          {lang === 'vi' ? 'Thêm xe mới' : 'Add Vehicle'}
         </button>
       </div>
+
       <div className="grid gap-4 sm:grid-cols-2">
-        {vehicles.map(v => (
-          <div key={v.id} className="flex gap-4 rounded-2xl border border-sand bg-white p-4">
-            <img src={v.image} alt={v.nameEn} className="h-20 w-24 shrink-0 rounded-xl object-cover bg-sand" />
+        {pager.pageItems.map(v => (
+          <div key={v.id} className="flex gap-4 rounded-2xl border border-sand bg-white p-4 shadow-sm transition hover:shadow-md">
+            <img src={v.image} alt={lang === 'vi' ? v.nameVi : v.nameEn} className="h-24 w-28 shrink-0 rounded-xl bg-sand object-cover" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="rounded bg-ink px-2 py-0.5 text-[10px] font-bold text-ivory">{v.seats} cho</span>
+                <span className="rounded-md bg-ink px-2.5 py-0.5 text-xs font-bold text-ivory">
+                  {v.seats} {lang === 'vi' ? 'chỗ' : 'seats'}
+                </span>
                 <PriceDisplay price={v.pricing} variant="inline" />
               </div>
-              <h3 className="mt-1 font-serif text-base font-bold">{v.nameVi}</h3>
-              <p className="text-xs text-ink/65">{v.passengersLabelVi} | {v.luggageVi}</p>
+              <h3 className="mt-1.5 font-serif text-lg font-bold text-ink">
+                {lang === 'vi' ? v.nameVi : v.nameEn}
+              </h3>
+              <p className="text-sm text-ink/65">
+                {lang === 'vi' ? `${v.passengersLabelVi} - ${v.luggageVi}` : `${v.passengersLabel} - ${v.luggageEn}`}
+              </p>
               <div className="mt-3 flex gap-2">
-                <button type="button" onClick={() => openEdit(v)} className="rounded-full border border-teal px-3 py-1 text-xs font-semibold text-teal hover:bg-teal hover:text-white">Sua</button>
+                <button
+                  type="button"
+                  onClick={() => openEdit(v)}
+                  className="rounded-full border border-teal bg-teal/5 px-3.5 py-1.5 text-sm font-semibold text-teal-dark hover:bg-teal hover:text-white"
+                >
+                  {lang === 'vi' ? 'Sửa' : 'Edit'}
+                </button>
                 <button
                   type="button"
                   onClick={() => {
-                    if (window.confirm(`Xoa xe "${v.nameVi}"?`)) onDelete(v.id)
+                    const msg = lang === 'vi' ? `Xóa xe "${v.nameVi}"?` : `Delete vehicle "${v.nameEn}"?`
+                    if (window.confirm(msg)) onDelete(v.id)
                   }}
-                  className="rounded-full border border-red-200 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
+                  className="rounded-full border border-red-200 bg-red-50/60 px-3.5 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-100"
                 >
-                  Xoa
+                  {lang === 'vi' ? 'Xóa' : 'Delete'}
                 </button>
               </div>
             </div>
@@ -334,59 +437,91 @@ export function VehiclesManager({
         ))}
       </div>
 
+      <Pagination
+        page={pager.page}
+        totalPages={pager.totalPages}
+        total={pager.total}
+        pageSize={pager.pageSize}
+        onChange={pager.setPage}
+      />
+
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4" onClick={() => setEditing(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={() => setEditing(null)}>
           <form onSubmit={submit} onClick={e => e.stopPropagation()} className="max-h-[90vh] w-full max-w-xl space-y-3 overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
-            <h3 className="font-serif text-xl font-bold text-teal-dark">Chinh sua thong tin xe</h3>
+            <h3 className="font-serif text-xl font-bold text-teal-dark">
+              {lang === 'vi' ? 'Chỉnh sửa thông tin xe' : 'Edit Vehicle'}
+            </h3>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-xs font-medium">
-                Ten xe (VI)
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Tên xe (VI)' : 'Vehicle Name (VI)'}
                 <input required className={fieldCls} value={editing.nameVi} onChange={e => setEditing({ ...editing, nameVi: e.target.value })} />
               </label>
-              <label className="text-xs font-medium">
-                Ten xe (EN)
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Tên xe (EN)' : 'Vehicle Name (EN)'}
                 <input required className={fieldCls} value={editing.nameEn} onChange={e => setEditing({ ...editing, nameEn: e.target.value })} />
               </label>
-              <label className="text-xs font-medium">
-                Số chỗ
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Số chỗ' : 'Seats'}
                 <select
                   className={fieldCls}
                   value={editing.seats}
                   onChange={e => setEditing({ ...editing, seats: Number(e.target.value) as Vehicle['seats'] })}
                 >
-                  <option value={4}>4 chỗ</option>
-                  <option value={7}>7 chỗ</option>
-                  <option value={9}>9 chỗ</option>
-                  <option value={16}>16 chỗ</option>
+                  <option value={4}>4 {lang === 'vi' ? 'chỗ' : 'seats'}</option>
+                  <option value={7}>7 {lang === 'vi' ? 'chỗ' : 'seats'}</option>
+                  <option value={9}>9 {lang === 'vi' ? 'chỗ' : 'seats'}</option>
+                  <option value={16}>16 {lang === 'vi' ? 'chỗ' : 'seats'}</option>
                 </select>
               </label>
-              <label className="text-xs font-medium">
-                Anh xe (URL)
-                <input className={fieldCls} value={editing.image} onChange={e => setEditing({ ...editing, image: e.target.value })} />
-              </label>
-              <label className="text-xs font-medium">
-                Suc chua (VI)
+              <div>
+                <label className="block text-sm font-medium">
+                  {lang === 'vi' ? 'Ảnh xe' : 'Vehicle Image'}
+                </label>
+                <div className="mt-1 flex gap-2">
+                  <input className={`${fieldCls} mt-0 flex-1`} value={editing.image} onChange={e => setEditing({ ...editing, image: e.target.value })} />
+                  <button
+                    type="button"
+                    onClick={() => setShowPicker(true)}
+                    className="shrink-0 rounded-xl border border-teal bg-teal/5 px-3 py-2 text-xs font-semibold text-teal-dark hover:bg-teal hover:text-white"
+                  >
+                    {lang === 'vi' ? 'Chọn ảnh' : 'Pick'}
+                  </button>
+                </div>
+              </div>
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Sức chứa (VI)' : 'Capacity (VI)'}
                 <input className={fieldCls} value={editing.passengersLabelVi} onChange={e => setEditing({ ...editing, passengersLabelVi: e.target.value })} />
               </label>
-              <label className="text-xs font-medium">
-                Hanh ly (VI)
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Hành lý (VI)' : 'Luggage (VI)'}
                 <input className={fieldCls} value={editing.luggageVi} onChange={e => setEditing({ ...editing, luggageVi: e.target.value })} />
               </label>
-              <label className="text-xs font-medium">
-                Tien ich (VI, moi dong 1 muc)
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Tiện ích (VI, mỗi dòng 1 mục)' : 'Features (VI, one per line)'}
                 <textarea rows={3} className={fieldCls} value={featuresVi} onChange={e => setFeaturesVi(e.target.value)} />
               </label>
-              <label className="text-xs font-medium">
-                Features (EN)
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Tiện ích (EN)' : 'Features (EN)'}
                 <textarea rows={3} className={fieldCls} value={featuresEn} onChange={e => setFeaturesEn(e.target.value)} />
               </label>
             </div>
             <div className="flex justify-end gap-2 pt-3">
-              <button type="button" onClick={() => setEditing(null)} className="rounded-full border border-sand px-5 py-2 text-xs font-semibold">Huy</button>
-              <button type="submit" className="rounded-full bg-teal px-6 py-2 text-xs font-bold text-white">Luu xe</button>
+              <button type="button" onClick={() => setEditing(null)} className="rounded-full border border-sand px-5 py-2 text-sm font-semibold">
+                {lang === 'vi' ? 'Hủy' : 'Cancel'}
+              </button>
+              <button type="submit" className="rounded-full bg-teal px-6 py-2 text-sm font-bold text-white">
+                {lang === 'vi' ? 'Lưu xe' : 'Save Vehicle'}
+              </button>
             </div>
           </form>
         </div>
+      )}
+
+      {showPicker && editing && (
+        <MediaPickerModal
+          onSelect={url => setEditing(prev => (prev ? { ...prev, image: url } : null))}
+          onClose={() => setShowPicker(false)}
+        />
       )}
     </div>
   )
@@ -402,7 +537,9 @@ export function ReviewsManager({
   onSave: (review: Review & { published?: boolean }) => void
   onDelete: (id: string) => void
 }) {
+  const { lang } = useI18n()
   const [editing, setEditing] = useState<(Review & { published?: boolean }) | null>(null)
+  const pager = usePagination(reviews, 6)
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -412,9 +549,18 @@ export function ReviewsManager({
   }
 
   return (
-    <div className="mt-6 space-y-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-ink/75">Quan ly danh gia thuc te tu du khach (tu dong dong bo ra trang chu va trang chi tiet tour).</p>
+        <div>
+          <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+            {lang === 'vi' ? 'Quản lý đánh giá' : 'Guest Reviews'}
+          </h1>
+          <p className="mt-1 text-sm font-medium text-ink/80">
+            {lang === 'vi'
+              ? 'Quản lý đánh giá thực tế từ du khách (tự động đồng bộ ra trang chủ và trang chi tiết tour).'
+              : 'Manage guest testimonials (automatically synced to homepage and tour pages).'}
+          </p>
+        </div>
         <button
           type="button"
           onClick={() =>
@@ -429,76 +575,125 @@ export function ReviewsManager({
               published: true,
             })
           }
-          className="rounded-full bg-teal px-5 py-2 text-xs font-bold text-white hover:bg-teal-dark"
+          className="rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark"
         >
-          + Them danh gia
+          {lang === 'vi' ? 'Thêm đánh giá' : 'Add Review'}
         </button>
       </div>
 
       <div className="space-y-3">
-        {reviews.map(r => (
-          <div key={r.id} className="rounded-2xl border border-sand bg-white p-4">
+        {pager.pageItems.map(r => (
+          <div key={r.id} className="rounded-2xl border border-sand bg-white p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-sm font-bold text-ink">{r.name} <span className="font-normal text-ink/60">({r.country}) - {r.category}</span></p>
-                {r.isSample && <span className="rounded bg-amber-soft px-2 py-0.5 text-[10px] font-bold text-ink">Sample</span>}
-                {r.published === false && <span className="ml-1 rounded bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">Hidden</span>}
+                <p className="text-base font-bold text-ink">
+                  {r.name}{' '}
+                  <span className="font-normal text-ink/65">
+                    ({r.country}) - {lang === 'vi' ? categoryLabelsVi[r.category] : r.category}
+                  </span>
+                </p>
+                <div className="mt-1 flex gap-1.5">
+                  {r.isSample && (
+                    <span className="rounded bg-amber-soft px-2 py-0.5 text-xs font-bold text-ink">
+                      {lang === 'vi' ? 'Đánh giá mẫu' : 'Sample'}
+                    </span>
+                  )}
+                  {r.published === false && (
+                    <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">
+                      {lang === 'vi' ? 'Đang ẩn' : 'Hidden'}
+                    </span>
+                  )}
+                </div>
               </div>
               <div className="flex gap-2">
-                <button type="button" onClick={() => onSave({ ...r, published: r.published === false })} className="rounded-full border border-sand px-3 py-1 text-xs">
-                  {r.published === false ? 'Hien' : 'An'}
+                <button
+                  type="button"
+                  onClick={() => onSave({ ...r, published: r.published === false })}
+                  className="rounded-full border border-sand bg-ivory px-3.5 py-1.5 text-sm font-semibold hover:border-teal"
+                >
+                  {r.published === false
+                    ? lang === 'vi' ? 'Hiện' : 'Show'
+                    : lang === 'vi' ? 'Ẩn' : 'Hide'}
                 </button>
-                <button type="button" onClick={() => setEditing({ ...r })} className="rounded-full border border-teal px-3 py-1 text-xs font-semibold text-teal">Sua</button>
-                <button type="button" onClick={() => onDelete(r.id)} className="rounded-full border border-red-200 px-3 py-1 text-xs text-red-700">Xoa</button>
+                <button
+                  type="button"
+                  onClick={() => setEditing({ ...r })}
+                  className="rounded-full border border-teal bg-teal/5 px-3.5 py-1.5 text-sm font-semibold text-teal-dark hover:bg-teal hover:text-white"
+                >
+                  {lang === 'vi' ? 'Sửa' : 'Edit'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(r.id)}
+                  className="rounded-full border border-red-200 bg-red-50/60 px-3.5 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-100"
+                >
+                  {lang === 'vi' ? 'Xóa' : 'Delete'}
+                </button>
               </div>
             </div>
-            <p className="mt-2 text-xs text-ink/85">{r.textVi}</p>
-            <p className="mt-1 text-xs italic text-ink/60">{r.text}</p>
+            <p className="mt-2.5 text-sm leading-relaxed text-ink/90">{lang === 'vi' ? r.textVi : r.text}</p>
+            <p className="mt-1 text-xs italic text-ink/60">{lang === 'vi' ? r.text : r.textVi}</p>
           </div>
         ))}
       </div>
 
+      <Pagination
+        page={pager.page}
+        totalPages={pager.totalPages}
+        total={pager.total}
+        pageSize={pager.pageSize}
+        onChange={pager.setPage}
+      />
+
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4" onClick={() => setEditing(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={() => setEditing(null)}>
           <form onSubmit={submit} onClick={e => e.stopPropagation()} className="w-full max-w-lg space-y-3 rounded-2xl bg-white p-6 shadow-2xl">
-            <h3 className="font-serif text-xl font-bold text-teal-dark">Them / Sua danh gia</h3>
+            <h3 className="font-serif text-xl font-bold text-teal-dark">
+              {lang === 'vi' ? 'Thêm / Sửa đánh giá' : 'Add / Edit Review'}
+            </h3>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-xs font-medium">
-                Ten khach
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Tên khách' : 'Guest Name'}
                 <input required className={fieldCls} value={editing.name} onChange={e => setEditing({ ...editing, name: e.target.value })} />
               </label>
-              <label className="text-xs font-medium">
-                Quoc gia
+              <label className="text-sm font-medium">
+                {lang === 'vi' ? 'Quốc gia' : 'Country'}
                 <input required className={fieldCls} value={editing.country} onChange={e => setEditing({ ...editing, country: e.target.value })} />
               </label>
             </div>
-            <label className="block text-xs font-medium">
-              Nhom tour
+            <label className="block text-sm font-medium">
+              {lang === 'vi' ? 'Nhóm tour' : 'Tour Category'}
               <select className={fieldCls} value={editing.category} onChange={e => setEditing({ ...editing, category: e.target.value as Category })}>
-                {categories.map(c => <option key={c} value={c}>{c}</option>)}
+                {categories.map(c => (
+                  <option key={c} value={c}>{lang === 'vi' ? categoryLabelsVi[c] : c}</option>
+                ))}
               </select>
             </label>
-            <label className="block text-xs font-medium">
-              Noi dung (EN)
+            <label className="block text-sm font-medium">
+              {lang === 'vi' ? 'Nội dung (EN)' : 'Review Text (EN)'}
               <textarea required rows={3} className={fieldCls} value={editing.text} onChange={e => setEditing({ ...editing, text: e.target.value })} />
             </label>
-            <label className="block text-xs font-medium">
-              Noi dung (VI)
+            <label className="block text-sm font-medium">
+              {lang === 'vi' ? 'Nội dung (VI)' : 'Review Text (VI)'}
               <textarea required rows={3} className={fieldCls} value={editing.textVi} onChange={e => setEditing({ ...editing, textVi: e.target.value })} />
             </label>
-            <div className="flex gap-4 text-xs">
-              <label className="flex items-center gap-1.5">
+            <div className="flex gap-4 text-sm">
+              <label className="flex items-center gap-2">
                 <input type="checkbox" checked={editing.published !== false} onChange={e => setEditing({ ...editing, published: e.target.checked })} />
-                Cong khai
+                {lang === 'vi' ? 'Công khai' : 'Published'}
               </label>
-              <label className="flex items-center gap-1.5">
+              <label className="flex items-center gap-2">
                 <input type="checkbox" checked={Boolean(editing.isSample)} onChange={e => setEditing({ ...editing, isSample: e.target.checked })} />
-                La danh gia mau
+                {lang === 'vi' ? 'Là đánh giá mẫu' : 'Mark as sample'}
               </label>
             </div>
             <div className="flex justify-end gap-2 pt-3">
-              <button type="button" onClick={() => setEditing(null)} className="rounded-full border border-sand px-5 py-2 text-xs font-semibold">Huy</button>
-              <button type="submit" className="rounded-full bg-teal px-6 py-2 text-xs font-bold text-white">Luu</button>
+              <button type="button" onClick={() => setEditing(null)} className="rounded-full border border-sand px-5 py-2 text-sm font-semibold">
+                {lang === 'vi' ? 'Hủy' : 'Cancel'}
+              </button>
+              <button type="submit" className="rounded-full bg-teal px-6 py-2 text-sm font-bold text-white">
+                {lang === 'vi' ? 'Lưu' : 'Save'}
+              </button>
             </div>
           </form>
         </div>
@@ -517,7 +712,9 @@ export function FaqsManager({
   onSave: (faq: FaqItem & { published?: boolean }) => void
   onDelete: (id: string) => void
 }) {
+  const { lang } = useI18n()
   const [editing, setEditing] = useState<(FaqItem & { published?: boolean }) | null>(null)
+  const pager = usePagination(faqs, 6)
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -527,9 +724,18 @@ export function FaqsManager({
   }
 
   return (
-    <div className="mt-6 space-y-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-ink/75">Quan ly FAQ (tu dong dong bo Schema.org FAQPage SEO tren Google).</p>
+        <div>
+          <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+            {lang === 'vi' ? 'Quản lý câu hỏi thường gặp' : 'FAQs Management'}
+          </h1>
+          <p className="mt-1 text-sm font-medium text-ink/80">
+            {lang === 'vi'
+              ? 'Quản lý câu hỏi thường gặp (tự động đồng bộ Schema.org FAQPage SEO trên Google).'
+              : 'Manage frequently asked questions synced automatically with Google FAQPage Schema.'}
+          </p>
+        </div>
         <button
           type="button"
           onClick={() =>
@@ -543,62 +749,94 @@ export function FaqsManager({
               published: true,
             })
           }
-          className="rounded-full bg-teal px-5 py-2 text-xs font-bold text-white hover:bg-teal-dark"
+          className="rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark"
         >
-          + Them FAQ
+          {lang === 'vi' ? 'Thêm câu hỏi' : 'Add FAQ'}
         </button>
       </div>
 
       <div className="space-y-3">
-        {faqs.map(f => (
-          <div key={f.id} className="rounded-2xl border border-sand bg-white p-4">
+        {pager.pageItems.map(f => (
+          <div key={f.id} className="rounded-2xl border border-sand bg-white p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="rounded bg-sand px-2 py-0.5 text-[10px] font-bold uppercase text-ink/70">{f.topic}</span>
+              <span className="rounded-md bg-sand px-2.5 py-0.5 text-xs font-bold uppercase text-ink/80">{f.topic}</span>
               <div className="flex gap-2">
-                <button type="button" onClick={() => onSave({ ...f, published: f.published === false })} className="rounded-full border border-sand px-3 py-1 text-xs">
-                  {f.published === false ? 'Hien' : 'An'}
+                <button
+                  type="button"
+                  onClick={() => onSave({ ...f, published: f.published === false })}
+                  className="rounded-full border border-sand bg-ivory px-3.5 py-1.5 text-sm font-semibold hover:border-teal"
+                >
+                  {f.published === false
+                    ? lang === 'vi' ? 'Hiện' : 'Show'
+                    : lang === 'vi' ? 'Ẩn' : 'Hide'}
                 </button>
-                <button type="button" onClick={() => setEditing({ ...f })} className="rounded-full border border-teal px-3 py-1 text-xs font-semibold text-teal">Sua</button>
-                <button type="button" onClick={() => onDelete(f.id)} className="rounded-full border border-red-200 px-3 py-1 text-xs text-red-700">Xoa</button>
+                <button
+                  type="button"
+                  onClick={() => setEditing({ ...f })}
+                  className="rounded-full border border-teal bg-teal/5 px-3.5 py-1.5 text-sm font-semibold text-teal-dark hover:bg-teal hover:text-white"
+                >
+                  {lang === 'vi' ? 'Sửa' : 'Edit'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(f.id)}
+                  className="rounded-full border border-red-200 bg-red-50/60 px-3.5 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-100"
+                >
+                  {lang === 'vi' ? 'Xóa' : 'Delete'}
+                </button>
               </div>
             </div>
-            <p className="mt-2 text-sm font-bold text-ink">{f.qVi}</p>
-            <p className="mt-1 text-xs text-ink/80">{f.aVi}</p>
+            <p className="mt-2.5 text-base font-bold text-ink">{lang === 'vi' ? f.qVi : f.qEn}</p>
+            <p className="mt-1 text-sm leading-relaxed text-ink/85">{lang === 'vi' ? f.aVi : f.aEn}</p>
           </div>
         ))}
       </div>
 
+      <Pagination
+        page={pager.page}
+        totalPages={pager.totalPages}
+        total={pager.total}
+        pageSize={pager.pageSize}
+        onChange={pager.setPage}
+      />
+
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4" onClick={() => setEditing(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={() => setEditing(null)}>
           <form onSubmit={submit} onClick={e => e.stopPropagation()} className="w-full max-w-lg space-y-3 rounded-2xl bg-white p-6 shadow-2xl">
-            <h3 className="font-serif text-xl font-bold text-teal-dark">Them / Sua FAQ</h3>
-            <label className="block text-xs font-medium">
-              Chu de (Booking / Pricing / Cars / Guides...)
+            <h3 className="font-serif text-xl font-bold text-teal-dark">
+              {lang === 'vi' ? 'Thêm / Sửa câu hỏi' : 'Add / Edit FAQ'}
+            </h3>
+            <label className="block text-sm font-medium">
+              {lang === 'vi' ? 'Chủ đề (Đặt chỗ / Giá / Xe riêng / Thời tiết...)' : 'Topic (Booking / Pricing / Cars / Weather...)'}
               <input required className={fieldCls} value={editing.topic} onChange={e => setEditing({ ...editing, topic: e.target.value })} />
             </label>
-            <label className="block text-xs font-medium">
-              Cau hoi (VI)
+            <label className="block text-sm font-medium">
+              {lang === 'vi' ? 'Câu hỏi (VI)' : 'Question (VI)'}
               <input required className={fieldCls} value={editing.qVi} onChange={e => setEditing({ ...editing, qVi: e.target.value })} />
             </label>
-            <label className="block text-xs font-medium">
-              Tra loi (VI)
+            <label className="block text-sm font-medium">
+              {lang === 'vi' ? 'Trả lời (VI)' : 'Answer (VI)'}
               <textarea required rows={3} className={fieldCls} value={editing.aVi} onChange={e => setEditing({ ...editing, aVi: e.target.value })} />
             </label>
-            <label className="block text-xs font-medium">
-              Question (EN)
+            <label className="block text-sm font-medium">
+              {lang === 'vi' ? 'Câu hỏi (EN)' : 'Question (EN)'}
               <input required className={fieldCls} value={editing.qEn} onChange={e => setEditing({ ...editing, qEn: e.target.value })} />
             </label>
-            <label className="block text-xs font-medium">
-              Answer (EN)
+            <label className="block text-sm font-medium">
+              {lang === 'vi' ? 'Trả lời (EN)' : 'Answer (EN)'}
               <textarea required rows={3} className={fieldCls} value={editing.aEn} onChange={e => setEditing({ ...editing, aEn: e.target.value })} />
             </label>
-            <label className="flex items-center gap-1.5 text-xs">
+            <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={editing.published !== false} onChange={e => setEditing({ ...editing, published: e.target.checked })} />
-              Hien thi tren website
+              {lang === 'vi' ? 'Hiển thị trên website' : 'Show on website'}
             </label>
             <div className="flex justify-end gap-2 pt-3">
-              <button type="button" onClick={() => setEditing(null)} className="rounded-full border border-sand px-5 py-2 text-xs font-semibold">Huy</button>
-              <button type="submit" className="rounded-full bg-teal px-6 py-2 text-xs font-bold text-white">Luu FAQ</button>
+              <button type="button" onClick={() => setEditing(null)} className="rounded-full border border-sand px-5 py-2 text-sm font-semibold">
+                {lang === 'vi' ? 'Hủy' : 'Cancel'}
+              </button>
+              <button type="submit" className="rounded-full bg-teal px-6 py-2 text-sm font-bold text-white">
+                {lang === 'vi' ? 'Lưu câu hỏi' : 'Save FAQ'}
+              </button>
             </div>
           </form>
         </div>

@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react'
 import type { DestinationRegion } from '../../data/destinations'
+import { paymentTypeLabel, todayIsoLocal } from '../../lib/adminI18n'
 import {
   addCustomerInteraction,
   createAdminExpense,
@@ -26,6 +27,7 @@ import {
   updateAdminMediaMeta,
   uploadAdminMedia,
 } from '../../lib/api'
+import { useI18n } from '../../lib/i18n'
 import type {
   BlogPost,
   BookingRecord,
@@ -42,61 +44,107 @@ import type {
   PressMediaItem,
   ReportsData,
 } from '../../lib/types'
+import { MediaPickerModal } from './MediaPickerModal'
+import { Pagination, usePagination } from './Pagination'
 
 const fieldCls =
-  'mt-1 block min-h-[2.3rem] w-full rounded-lg border border-sand bg-ivory px-3 py-1.5 text-xs sm:text-sm text-ink focus:border-teal focus:outline-none'
+  'mt-1.5 block min-h-[2.6rem] w-full rounded-xl border border-sand bg-ivory px-3.5 py-2 text-sm text-ink focus:border-teal focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal/15'
+
+const btnPrimary =
+  'inline-flex items-center justify-center rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark disabled:opacity-50'
+
+const btnAmber =
+  'inline-flex items-center justify-center rounded-full bg-amber px-5 py-2.5 text-sm font-bold text-ink shadow-sm transition hover:brightness-95 disabled:opacity-50'
+
+const btnSecondary =
+  'inline-flex items-center justify-center rounded-full border border-teal/40 bg-white px-4 py-2 text-sm font-semibold text-teal-dark transition hover:border-teal hover:bg-teal/5'
+
+const BUILTIN_GALLERY: { url: string; labelVi: string; labelEn: string }[] = [
+  { url: '/images/hero-danang.webp', labelVi: 'Đà Nẵng (Cầu Rồng)', labelEn: 'Da Nang Hero' },
+  { url: '/images/danang-city.webp', labelVi: 'Nội thành Đà Nẵng', labelEn: 'Da Nang City' },
+  { url: '/images/bana-hills.webp', labelVi: 'Cầu Vàng Bà Nà Hills', labelEn: 'Ba Na Hills' },
+  { url: '/images/french-village.webp', labelVi: 'Làng Pháp Bà Nà', labelEn: 'French Village' },
+  { url: '/images/hoian-town.webp', labelVi: 'Phố cổ Hội An', labelEn: 'Hoi An Ancient Town' },
+  { url: '/images/cam-thanh.webp', labelVi: 'Rừng dừa Cẩm Thanh', labelEn: 'Cam Thanh Coconut' },
+  { url: '/images/hue-haivan.webp', labelVi: 'Đèo Hải Vân - Huế', labelEn: 'Hai Van Pass - Hue' },
+  { url: '/images/central-hue.webp', labelVi: 'Đại Nội Huế', labelEn: 'Hue Imperial City' },
+  { url: '/images/marble-mountains.webp', labelVi: 'Ngũ Hành Sơn', labelEn: 'Marble Mountains' },
+  { url: '/images/incense-village.webp', labelVi: 'Làng hương', labelEn: 'Incense Village' },
+  { url: '/images/fleet-cars.webp', labelVi: 'Đội xe riêng', labelEn: 'Private Cars Fleet' },
+  { url: '/images/custom-sunrise.webp', labelVi: 'Bình minh miền Trung', labelEn: 'Central Sunrise' },
+]
 
 /* ------------------- REPORTS TAB ------------------- */
 export function ReportsTab({ reports }: { reports: ReportsData | null }) {
+  const { lang } = useI18n()
+  const vi = lang === 'vi'
+
   if (!reports) {
     return (
-      <div className="rounded-2xl border border-sand bg-white p-6 text-sm text-ink/70">
-        Chưa tải được báo cáo từ máy chủ D1.
+      <div className="rounded-2xl border border-sand bg-white p-6 text-sm text-ink/75">
+        {vi ? 'Chưa tải được báo cáo từ máy chủ.' : 'Reports are not loaded from the server yet.'}
       </div>
     )
   }
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+          {vi ? 'Báo cáo kinh doanh' : 'Business Reports'}
+        </h1>
+        <p className="mt-1 text-sm font-medium text-ink/80">
+          {vi
+            ? 'Thống kê doanh thu, tỷ lệ chuyển đổi, nguồn khách hàng và hiệu suất nhân sự.'
+            : 'Revenue, conversion rate, customer channels, and staff performance overview.'}
+        </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: 'Tổng doanh thu (USD)', value: `$${reports.revenueUsd.toLocaleString()}` },
-          { label: 'Tổng chi phí (USD)', value: `$${reports.expensesUsd.toLocaleString()}` },
-          { label: 'Lợi nhuận ròng (USD)', value: `$${reports.profitUsd.toLocaleString()}` },
-          { label: 'Tỷ lệ chuyển đổi', value: `${reports.conversionRate}%` },
-          { label: 'Tỷ lệ hủy', value: `${reports.cancelRate}%` },
-          { label: 'Khách quay lại', value: `${reports.returnCustomerRate}%` },
-          { label: 'Giá trị đơn TB', value: `$${reports.avgBookingValueUsd}` },
-          { label: 'Tổng booking', value: String(reports.totalBookings) },
+          { label: vi ? 'Tổng doanh thu (USD)' : 'Total revenue (USD)', value: `$${reports.revenueUsd.toLocaleString()}` },
+          { label: vi ? 'Tổng chi phí (USD)' : 'Total expenses (USD)', value: `$${reports.expensesUsd.toLocaleString()}` },
+          { label: vi ? 'Lợi nhuận ròng (USD)' : 'Net profit (USD)', value: `$${reports.profitUsd.toLocaleString()}` },
+          { label: vi ? 'Tỷ lệ chuyển đổi' : 'Conversion rate', value: `${reports.conversionRate}%` },
+          { label: vi ? 'Tỷ lệ hủy' : 'Cancellation rate', value: `${reports.cancelRate}%` },
+          { label: vi ? 'Khách quay lại' : 'Returning customers', value: `${reports.returnCustomerRate}%` },
+          { label: vi ? 'Giá trị đơn trung bình' : 'Avg. booking value', value: `$${reports.avgBookingValueUsd}` },
+          { label: vi ? 'Tổng đơn đặt chỗ' : 'Total bookings', value: String(reports.totalBookings) },
         ].map(card => (
-          <div key={card.label} className="rounded-2xl border border-sand bg-white p-4 shadow-sm">
-            <p className="text-xs font-medium text-ink/60">{card.label}</p>
-            <p className="mt-1 font-serif text-2xl font-bold text-teal-dark">{card.value}</p>
+          <div key={card.label} className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
+            <p className="text-sm font-medium text-ink/70">{card.label}</p>
+            <p className="mt-1.5 font-serif text-2xl font-bold text-teal-dark sm:text-3xl">{card.value}</p>
           </div>
         ))}
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className="rounded-2xl border border-sand bg-white p-5">
-          <h3 className="font-serif text-lg font-bold text-ink">Nguồn khách hàng</h3>
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-sand text-ink/60">
+        <div className="overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
+          <div className="border-b border-sand bg-ivory/80 px-5 py-3.5">
+            <h3 className="font-serif text-lg font-bold text-ink">
+              {vi ? 'Nguồn khách hàng' : 'Acquisition channels'}
+            </h3>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-sand bg-ivory/50 text-ink/75">
                 <tr>
-                  <th className="py-2">Nguồn</th>
-                  <th className="py-2 text-right">Số booking</th>
+                  <th className="px-5 py-3 font-semibold">{vi ? 'Nguồn' : 'Source'}</th>
+                  <th className="px-5 py-3 text-right font-semibold">{vi ? 'Số đơn' : 'Bookings'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-sand">
                 {reports.sourceBreakdown.map(row => (
-                  <tr key={row.source}>
-                    <td className="py-2 font-medium">{row.source}</td>
-                    <td className="py-2 text-right font-bold">{row.count}</td>
+                  <tr key={row.source} className="hover:bg-ivory/40">
+                    <td className="px-5 py-3 font-medium text-ink">{row.source}</td>
+                    <td className="px-5 py-3 text-right font-bold text-teal-dark">{row.count}</td>
                   </tr>
                 ))}
                 {reports.sourceBreakdown.length === 0 && (
                   <tr>
-                    <td colSpan={2} className="py-4 text-center text-ink/60">Chưa có dữ liệu.</td>
+                    <td colSpan={2} className="px-5 py-6 text-center text-ink/65">
+                      {vi ? 'Chưa có dữ liệu.' : 'No data yet.'}
+                    </td>
                   </tr>
                 )}
               </tbody>
@@ -104,30 +152,36 @@ export function ReportsTab({ reports }: { reports: ReportsData | null }) {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-sand bg-white p-5">
-          <h3 className="font-serif text-lg font-bold text-ink">Hiệu suất nhân viên</h3>
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-sand text-ink/60">
+        <div className="overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
+          <div className="border-b border-sand bg-ivory/80 px-5 py-3.5">
+            <h3 className="font-serif text-lg font-bold text-ink">
+              {vi ? 'Hiệu suất nhân viên' : 'Staff performance'}
+            </h3>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-sand bg-ivory/50 text-ink/75">
                 <tr>
-                  <th className="py-2">Nhân viên</th>
-                  <th className="py-2 text-right">Đơn</th>
-                  <th className="py-2 text-right">Chốt</th>
-                  <th className="py-2 text-right">Doanh thu</th>
+                  <th className="px-4 py-3 font-semibold">{vi ? 'Nhân viên' : 'Staff'}</th>
+                  <th className="px-4 py-3 text-right font-semibold">{vi ? 'Đơn' : 'Total'}</th>
+                  <th className="px-4 py-3 text-right font-semibold">{vi ? 'Chốt' : 'Confirmed'}</th>
+                  <th className="px-4 py-3 text-right font-semibold">{vi ? 'Doanh thu' : 'Revenue'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-sand">
                 {reports.staffPerformance.map(row => (
-                  <tr key={row.staff}>
-                    <td className="py-2 font-medium">{row.staff}</td>
-                    <td className="py-2 text-right">{row.bookings}</td>
-                    <td className="py-2 text-right">{row.confirmed}</td>
-                    <td className="py-2 text-right font-bold text-teal-dark">${row.revenue.toLocaleString()}</td>
+                  <tr key={row.staff} className="hover:bg-ivory/40">
+                    <td className="px-4 py-3 font-medium text-ink">{row.staff}</td>
+                    <td className="px-4 py-3 text-right">{row.bookings}</td>
+                    <td className="px-4 py-3 text-right">{row.confirmed}</td>
+                    <td className="px-4 py-3 text-right font-bold text-teal-dark">${row.revenue.toLocaleString()}</td>
                   </tr>
                 ))}
                 {reports.staffPerformance.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="py-4 text-center text-ink/60">Chưa có dữ liệu.</td>
+                    <td colSpan={4} className="px-5 py-6 text-center text-ink/65">
+                      {vi ? 'Chưa có dữ liệu.' : 'No data yet.'}
+                    </td>
                   </tr>
                 )}
               </tbody>
@@ -136,28 +190,34 @@ export function ReportsTab({ reports }: { reports: ReportsData | null }) {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-sand bg-white p-5">
-        <h3 className="font-serif text-lg font-bold text-ink">Chuỗi theo tháng</h3>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-sand text-ink/60">
+      <div className="overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
+        <div className="border-b border-sand bg-ivory/80 px-5 py-3.5">
+          <h3 className="font-serif text-lg font-bold text-ink">
+            {vi ? 'Chuỗi doanh thu theo tháng' : 'Monthly series'}
+          </h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-sand bg-ivory/50 text-ink/75">
               <tr>
-                <th className="py-2">Tháng</th>
-                <th className="py-2 text-right">Booking</th>
-                <th className="py-2 text-right">Doanh thu (USD)</th>
+                <th className="px-5 py-3 font-semibold">{vi ? 'Tháng' : 'Month'}</th>
+                <th className="px-5 py-3 text-right font-semibold">{vi ? 'Số đơn' : 'Bookings'}</th>
+                <th className="px-5 py-3 text-right font-semibold">{vi ? 'Doanh thu (USD)' : 'Revenue (USD)'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-sand">
               {reports.monthlySeries.map(row => (
-                <tr key={row.month}>
-                  <td className="py-2 font-medium">{row.month}</td>
-                  <td className="py-2 text-right">{row.bookings}</td>
-                  <td className="py-2 text-right font-bold">${row.revenue.toLocaleString()}</td>
+                <tr key={row.month} className="hover:bg-ivory/40">
+                  <td className="px-5 py-3 font-medium text-ink">{row.month}</td>
+                  <td className="px-5 py-3 text-right">{row.bookings}</td>
+                  <td className="px-5 py-3 text-right font-bold text-teal-dark">${row.revenue.toLocaleString()}</td>
                 </tr>
               ))}
               {reports.monthlySeries.length === 0 && (
                 <tr>
-                  <td colSpan={3} className="py-4 text-center text-ink/60">Chưa có dữ liệu.</td>
+                  <td colSpan={3} className="px-5 py-6 text-center text-ink/65">
+                    {vi ? 'Chưa có dữ liệu.' : 'No data yet.'}
+                  </td>
                 </tr>
               )}
             </tbody>
@@ -178,25 +238,38 @@ export function DestinationsTab({
   onReload: () => void
   flash: (msg: string) => void
 }) {
+  const { lang } = useI18n()
+  const vi = lang === 'vi'
   const [editing, setEditing] = useState<(Partial<DestinationRegion> & { nameEn: string; published?: boolean; sortOrder?: number }) | null>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const pg = usePagination(items, 6)
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault()
     if (!editing) return
     const res = await saveAdminDestination(editing)
     if (!res.ok) {
-      flash(`Lỗi lưu điểm đến: ${res.error || 'Thất bại'}`)
+      flash(vi ? `Lỗi lưu điểm đến: ${res.error || 'Thất bại'}` : `Save failed: ${res.error || 'Error'}`)
       return
     }
     setEditing(null)
-    flash('Đã lưu điểm đến vào D1.')
+    flash(vi ? 'Đã lưu điểm đến thành công.' : 'Destination saved.')
     onReload()
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-serif text-2xl font-bold text-ink">Điểm đến miền Trung ({items.length})</h2>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+            {vi ? 'Điểm đến miền Trung' : 'Central Vietnam Destinations'}
+          </h1>
+          <p className="mt-1 text-sm font-medium text-ink/80">
+            {vi
+              ? 'Quản lý danh sách điểm đến nổi bật hiển thị trên trang chủ và liên kết tới tour.'
+              : 'Manage featured regional destinations shown on the storefront and linked to tours.'}
+          </p>
+        </div>
         <button
           type="button"
           onClick={() =>
@@ -217,84 +290,114 @@ export function DestinationsTab({
               sortOrder: items.length + 1,
             })
           }
-          className="rounded-full bg-teal px-4 py-2 text-xs font-bold text-white hover:bg-teal-dark"
+          className={btnPrimary}
         >
-          + Thêm điểm đến
+          {vi ? 'Thêm điểm đến' : 'Add destination'}
         </button>
       </div>
 
       {editing && (
-        <form onSubmit={handleSave} className="grid gap-3 rounded-2xl border border-teal/40 bg-white p-5 sm:grid-cols-2">
-          <label className="text-xs font-medium">
-            Tên tiếng Anh *
+        <form onSubmit={handleSave} className="grid gap-4 rounded-2xl border border-teal/40 bg-white p-5 shadow-sm sm:grid-cols-2">
+          <label className="text-sm font-semibold text-ink">
+            {vi ? 'Tên tiếng Anh *' : 'English name *'}
             <input required className={fieldCls} value={editing.nameEn} onChange={e => setEditing({ ...editing, nameEn: e.target.value })} />
           </label>
-          <label className="text-xs font-medium">
-            Tên tiếng Việt
+          <label className="text-sm font-semibold text-ink">
+            {vi ? 'Tên tiếng Việt' : 'Vietnamese name'}
             <input className={fieldCls} value={editing.nameVi || ''} onChange={e => setEditing({ ...editing, nameVi: e.target.value })} />
           </label>
-          <label className="text-xs font-medium">
-            Mô tả ngắn EN
+          <label className="text-sm font-semibold text-ink">
+            {vi ? 'Mô tả ngắn (EN)' : 'Short subtitle (EN)'}
             <input className={fieldCls} value={editing.subtitleEn || ''} onChange={e => setEditing({ ...editing, subtitleEn: e.target.value })} />
           </label>
-          <label className="text-xs font-medium">
-            Mô tả ngắn VI
+          <label className="text-sm font-semibold text-ink">
+            {vi ? 'Mô tả ngắn (VI)' : 'Short subtitle (VI)'}
             <input className={fieldCls} value={editing.subtitleVi || ''} onChange={e => setEditing({ ...editing, subtitleVi: e.target.value })} />
           </label>
-          <label className="text-xs font-medium sm:col-span-2">
-            Tóm tắt EN
+          <label className="text-sm font-semibold text-ink sm:col-span-2">
+            {vi ? 'Tóm tắt (EN)' : 'Summary (EN)'}
             <textarea rows={2} className={fieldCls} value={editing.descriptionEn || ''} onChange={e => setEditing({ ...editing, descriptionEn: e.target.value })} />
           </label>
-          <label className="text-xs font-medium sm:col-span-2">
-            Tóm tắt VI
+          <label className="text-sm font-semibold text-ink sm:col-span-2">
+            {vi ? 'Tóm tắt (VI)' : 'Summary (VI)'}
             <textarea rows={2} className={fieldCls} value={editing.descriptionVi || ''} onChange={e => setEditing({ ...editing, descriptionVi: e.target.value })} />
           </label>
-          <label className="text-xs font-medium">
-            URL ảnh
-            <input className={fieldCls} value={editing.image || ''} onChange={e => setEditing({ ...editing, image: e.target.value })} />
+          <label className="text-sm font-semibold text-ink">
+            {vi ? 'Ảnh đại diện' : 'Cover image URL'}
+            <div className="mt-1.5 flex gap-2">
+              <input className={`${fieldCls} mt-0 flex-1`} value={editing.image || ''} onChange={e => setEditing({ ...editing, image: e.target.value })} />
+              <button type="button" onClick={() => setPickerOpen(true)} className={`${btnSecondary} shrink-0`}>
+                {vi ? 'Chọn ảnh' : 'Pick'}
+              </button>
+            </div>
           </label>
-          <label className="text-xs font-medium">
-            Slug tour liên kết
+          <label className="text-sm font-semibold text-ink">
+            {vi ? 'Đường dẫn tour liên kết (slug)' : 'Related tour slug'}
             <input className={fieldCls} value={editing.relatedTourSlug || ''} onChange={e => setEditing({ ...editing, relatedTourSlug: e.target.value })} />
           </label>
-          <label className="flex items-center gap-2 text-xs font-medium sm:col-span-2">
+          <label className="flex items-center gap-2 text-sm font-semibold text-ink sm:col-span-2">
             <input type="checkbox" checked={editing.published !== false} onChange={e => setEditing({ ...editing, published: e.target.checked })} />
-            Hiển thị trên website
+            {vi ? 'Hiển thị trên website' : 'Published on storefront'}
           </label>
-          <div className="flex gap-2 sm:col-span-2">
-            <button type="submit" className="rounded-full bg-teal px-5 py-2 text-xs font-bold text-white">Lưu</button>
-            <button type="button" onClick={() => setEditing(null)} className="rounded-full border border-sand px-4 py-2 text-xs">Hủy</button>
+          <div className="flex gap-2.5 sm:col-span-2">
+            <button type="submit" className={btnPrimary}>{vi ? 'Lưu điểm đến' : 'Save destination'}</button>
+            <button type="button" onClick={() => setEditing(null)} className={btnSecondary}>{vi ? 'Hủy' : 'Cancel'}</button>
           </div>
         </form>
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        {items.map(dest => (
-          <div key={dest.id} className="flex gap-3 rounded-2xl border border-sand bg-white p-4">
-            <img src={dest.image} alt={dest.nameVi || dest.nameEn} className="h-20 w-24 shrink-0 rounded-xl object-cover bg-sand" />
+        {pg.pageItems.map(dest => (
+          <div key={dest.id} className="flex gap-4 rounded-2xl border border-sand bg-white p-4 shadow-sm transition hover:border-teal/40">
+            <img src={dest.image} alt={dest.nameVi || dest.nameEn} className="h-24 w-28 shrink-0 rounded-xl bg-sand object-cover" />
             <div className="min-w-0 flex-1">
-              <p className="font-serif text-base font-bold text-ink">{dest.nameVi || dest.nameEn}</p>
-              <p className="text-xs text-ink/60">{dest.nameEn} - {dest.published === false ? 'Ẩn' : 'Hiển thị'}</p>
-              <div className="mt-2 flex gap-2">
-                <button type="button" onClick={() => setEditing(dest)} className="text-xs font-semibold text-teal hover:underline">Sửa</button>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${dest.published === false ? 'bg-sand text-ink/70' : 'bg-teal/15 text-teal-dark'}`}>
+                  {dest.published === false ? (vi ? 'Đang ẩn' : 'Hidden') : (vi ? 'Đang hiện' : 'Visible')}
+                </span>
+              </div>
+              <p className="mt-1.5 font-serif text-lg font-bold text-ink">{vi ? (dest.nameVi || dest.nameEn) : dest.nameEn}</p>
+              <p className="truncate text-sm text-ink/70">{vi ? dest.nameEn : (dest.nameVi || dest.nameEn)}</p>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditing(dest)}
+                  className="rounded-full border border-teal px-3.5 py-1 text-xs font-bold text-teal-dark transition hover:bg-teal hover:text-white"
+                >
+                  {vi ? 'Sửa' : 'Edit'}
+                </button>
                 <button
                   type="button"
                   onClick={async () => {
-                    if (!window.confirm(`Xóa điểm đến "${dest.nameVi || dest.nameEn}"?`)) return
+                    if (!window.confirm(vi ? `Xóa điểm đến "${dest.nameVi || dest.nameEn}"?` : `Delete "${dest.nameEn}"?`)) return
                     const res = await deleteAdminDestination(dest.id)
-                    if (!res.ok) return flash(`Lỗi xóa: ${res.error}`)
-                    flash('Đã xóa điểm đến.')
+                    if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`)
+                    flash(vi ? 'Đã xóa điểm đến.' : 'Destination deleted.')
                     onReload()
                   }}
-                  className="text-xs font-semibold text-red-700 hover:underline"
+                  className="rounded-full border border-red-200 px-3.5 py-1 text-xs font-bold text-red-700 transition hover:bg-red-50"
                 >
-                  Xóa
+                  {vi ? 'Xóa' : 'Delete'}
                 </button>
               </div>
             </div>
           </div>
         ))}
+        {items.length === 0 && (
+          <p className="rounded-2xl border border-sand bg-white p-6 text-sm text-ink/70 md:col-span-2">
+            {vi ? 'Chưa có điểm đến nào.' : 'No destinations yet.'}
+          </p>
+        )}
       </div>
+
+      <Pagination page={pg.page} totalPages={pg.totalPages} total={pg.total} pageSize={pg.pageSize} onChange={pg.setPage} />
+
+      {pickerOpen && editing && (
+        <MediaPickerModal
+          onSelect={url => setEditing({ ...editing, image: url })}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
     </div>
   )
 }
@@ -309,22 +412,35 @@ export function BlogsTab({
   onReload: () => void
   flash: (msg: string) => void
 }) {
+  const { lang } = useI18n()
+  const vi = lang === 'vi'
   const [editing, setEditing] = useState<(Partial<BlogPost> & { titleEn: string }) | null>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const pg = usePagination(items, 8)
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault()
     if (!editing) return
     const res = await saveAdminBlog(editing)
-    if (!res.ok) return flash(`Lỗi lưu bài viết: ${res.error}`)
+    if (!res.ok) return flash(vi ? `Lỗi lưu bài viết: ${res.error}` : `Save failed: ${res.error}`)
     setEditing(null)
-    flash('Đã lưu bài viết cẩm nang vào D1.')
+    flash(vi ? 'Đã lưu bài viết cẩm nang.' : 'Article saved.')
     onReload()
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-serif text-2xl font-bold text-ink">Cẩm nang du lịch / Blog ({items.length})</h2>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+            {vi ? 'Cẩm nang du lịch / Blog' : 'Travel Guide / Blog'}
+          </h1>
+          <p className="mt-1 text-sm font-medium text-ink/80">
+            {vi
+              ? 'Soạn thảo, tối ưu nội dung song ngữ và xuất bản các bài viết kinh nghiệm du lịch.'
+              : 'Write, manage bilingual content, and publish travel guides and stories.'}
+          </p>
+        </div>
         <button
           type="button"
           onClick={() =>
@@ -343,99 +459,125 @@ export function BlogsTab({
               published: true,
             })
           }
-          className="rounded-full bg-teal px-4 py-2 text-xs font-bold text-white"
+          className={btnPrimary}
         >
-          + Viết bài mới
+          {vi ? 'Viết bài mới' : 'New article'}
         </button>
       </div>
 
       {editing && (
-        <form onSubmit={handleSave} className="grid gap-3 rounded-2xl border border-teal/40 bg-white p-5 sm:grid-cols-2">
-          <label className="text-xs font-medium">
-            Tiêu đề EN *
+        <form onSubmit={handleSave} className="grid gap-4 rounded-2xl border border-teal/40 bg-white p-5 shadow-sm sm:grid-cols-2">
+          <label className="text-sm font-semibold text-ink">
+            {vi ? 'Tiêu đề (EN) *' : 'Title (EN) *'}
             <input required className={fieldCls} value={editing.titleEn} onChange={e => setEditing({ ...editing, titleEn: e.target.value })} />
           </label>
-          <label className="text-xs font-medium">
-            Tiêu đề VI
+          <label className="text-sm font-semibold text-ink">
+            {vi ? 'Tiêu đề (VI)' : 'Title (VI)'}
             <input className={fieldCls} value={editing.titleVi || ''} onChange={e => setEditing({ ...editing, titleVi: e.target.value })} />
           </label>
-          <label className="text-xs font-medium">
-            Slug (để trống tự tạo)
+          <label className="text-sm font-semibold text-ink">
+            {vi ? 'Đường dẫn (để trống tự tạo)' : 'Slug (auto if blank)'}
             <input className={fieldCls} value={editing.slug || ''} onChange={e => setEditing({ ...editing, slug: e.target.value })} />
           </label>
-          <label className="text-xs font-medium">
-            Ảnh bìa URL
-            <input className={fieldCls} value={editing.coverImage || ''} onChange={e => setEditing({ ...editing, coverImage: e.target.value })} />
+          <label className="text-sm font-semibold text-ink">
+            {vi ? 'Ảnh bìa bài viết' : 'Cover image URL'}
+            <div className="mt-1.5 flex gap-2">
+              <input className={`${fieldCls} mt-0 flex-1`} value={editing.coverImage || ''} onChange={e => setEditing({ ...editing, coverImage: e.target.value })} />
+              <button type="button" onClick={() => setPickerOpen(true)} className={`${btnSecondary} shrink-0`}>
+                {vi ? 'Chọn ảnh' : 'Pick'}
+              </button>
+            </div>
           </label>
-          <label className="text-xs font-medium sm:col-span-2">
-            Tóm tắt EN
+          <label className="text-sm font-semibold text-ink sm:col-span-2">
+            {vi ? 'Tóm tắt (EN)' : 'Excerpt (EN)'}
             <textarea rows={2} className={fieldCls} value={editing.excerptEn || ''} onChange={e => setEditing({ ...editing, excerptEn: e.target.value })} />
           </label>
-          <label className="text-xs font-medium sm:col-span-2">
-            Tóm tắt VI
+          <label className="text-sm font-semibold text-ink sm:col-span-2">
+            {vi ? 'Tóm tắt (VI)' : 'Excerpt (VI)'}
             <textarea rows={2} className={fieldCls} value={editing.excerptVi || ''} onChange={e => setEditing({ ...editing, excerptVi: e.target.value })} />
           </label>
-          <label className="text-xs font-medium sm:col-span-2">
-            Nội dung EN
+          <label className="text-sm font-semibold text-ink sm:col-span-2">
+            {vi ? 'Nội dung (EN)' : 'Content (EN)'}
             <textarea rows={5} className={fieldCls} value={editing.contentEn || ''} onChange={e => setEditing({ ...editing, contentEn: e.target.value })} />
           </label>
-          <label className="text-xs font-medium sm:col-span-2">
-            Nội dung VI
+          <label className="text-sm font-semibold text-ink sm:col-span-2">
+            {vi ? 'Nội dung (VI)' : 'Content (VI)'}
             <textarea rows={5} className={fieldCls} value={editing.contentVi || ''} onChange={e => setEditing({ ...editing, contentVi: e.target.value })} />
           </label>
-          <label className="flex items-center gap-2 text-xs font-medium sm:col-span-2">
+          <label className="flex items-center gap-2 text-sm font-semibold text-ink sm:col-span-2">
             <input type="checkbox" checked={editing.published !== false} onChange={e => setEditing({ ...editing, published: e.target.checked })} />
-            Xuất bản công khai
+            {vi ? 'Xuất bản công khai' : 'Publish publicly'}
           </label>
-          <div className="flex gap-2 sm:col-span-2">
-            <button type="submit" className="rounded-full bg-teal px-5 py-2 text-xs font-bold text-white">Lưu bài viết</button>
-            <button type="button" onClick={() => setEditing(null)} className="rounded-full border border-sand px-4 py-2 text-xs">Hủy</button>
+          <div className="flex gap-2.5 sm:col-span-2">
+            <button type="submit" className={btnPrimary}>{vi ? 'Lưu bài viết' : 'Save article'}</button>
+            <button type="button" onClick={() => setEditing(null)} className={btnSecondary}>{vi ? 'Hủy' : 'Cancel'}</button>
           </div>
         </form>
       )}
 
-      <div className="overflow-x-auto rounded-2xl border border-sand bg-white">
-        <table className="w-full min-w-[560px] text-left text-xs">
-          <thead className="border-b border-sand bg-ivory text-ink/65">
+      <div className="overflow-x-auto rounded-2xl border border-sand bg-white shadow-sm">
+        <table className="w-full min-w-[600px] text-left text-sm">
+          <thead className="border-b border-sand bg-ivory/90 text-ink/80">
             <tr>
-              <th className="px-4 py-3">Tiêu đề</th>
-              <th className="px-4 py-3">Slug</th>
-              <th className="px-4 py-3">Trạng thái</th>
-              <th className="px-4 py-3 text-right">Thao tác</th>
+              <th className="px-4 py-3.5 font-semibold">{vi ? 'Tiêu đề' : 'Title'}</th>
+              <th className="px-4 py-3.5 font-semibold">{vi ? 'Đường dẫn' : 'Slug'}</th>
+              <th className="px-4 py-3.5 font-semibold">{vi ? 'Trạng thái' : 'Status'}</th>
+              <th className="px-4 py-3.5 text-right font-semibold">{vi ? 'Thao tác' : 'Actions'}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-sand">
-            {items.map(post => (
-              <tr key={post.id}>
-                <td className="px-4 py-3 font-semibold">{post.titleVi || post.titleEn}</td>
-                <td className="px-4 py-3 text-ink/60">/blog/{post.slug}</td>
-                <td className="px-4 py-3">{post.published ? 'Đã xuất bản' : 'Nháp'}</td>
-                <td className="px-4 py-3 text-right space-x-3">
-                  <button type="button" onClick={() => setEditing(post)} className="font-semibold text-teal hover:underline">Sửa</button>
+            {pg.pageItems.map(post => (
+              <tr key={post.id} className="hover:bg-ivory/40">
+                <td className="px-4 py-3.5 font-semibold text-ink">{vi ? (post.titleVi || post.titleEn) : post.titleEn}</td>
+                <td className="px-4 py-3.5 text-ink/70">/blog/{post.slug}</td>
+                <td className="px-4 py-3.5">
+                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${post.published ? 'bg-teal/15 text-teal-dark' : 'bg-sand text-ink/75'}`}>
+                    {post.published ? (vi ? 'Đã xuất bản' : 'Published') : (vi ? 'Bản nháp' : 'Draft')}
+                  </span>
+                </td>
+                <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => setEditing(post)}
+                    className="rounded-full border border-teal px-3 py-1 text-xs font-bold text-teal-dark hover:bg-teal hover:text-white"
+                  >
+                    {vi ? 'Sửa' : 'Edit'}
+                  </button>
                   <button
                     type="button"
                     onClick={async () => {
-                      if (!window.confirm('Xóa bài viết này?')) return
+                      if (!window.confirm(vi ? 'Xóa bài viết này?' : 'Delete this article?')) return
                       const res = await deleteAdminBlog(post.id)
-                      if (!res.ok) return flash(`Lỗi xóa: ${res.error}`)
-                      flash('Đã xóa bài viết.')
+                      if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`)
+                      flash(vi ? 'Đã xóa bài viết.' : 'Article deleted.')
                       onReload()
                     }}
-                    className="font-semibold text-red-700 hover:underline"
+                    className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
                   >
-                    Xóa
+                    {vi ? 'Xóa' : 'Delete'}
                   </button>
                 </td>
               </tr>
             ))}
             {items.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-ink/60">Chưa có bài viết nào.</td>
+                <td colSpan={4} className="px-4 py-8 text-center text-ink/65">
+                  {vi ? 'Chưa có bài viết nào.' : 'No articles yet.'}
+                </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
+
+      <Pagination page={pg.page} totalPages={pg.totalPages} total={pg.total} pageSize={pg.pageSize} onChange={pg.setPage} />
+
+      {pickerOpen && editing && (
+        <MediaPickerModal
+          onSelect={url => setEditing({ ...editing, coverImage: url })}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
     </div>
   )
 }
@@ -450,89 +592,115 @@ export function PressTab({
   onReload: () => void
   flash: (msg: string) => void
 }) {
+  const { lang } = useI18n()
+  const vi = lang === 'vi'
   const [editing, setEditing] = useState<(Partial<PressMediaItem> & { outlet: string }) | null>(null)
+  const pg = usePagination(items, 8)
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault()
     if (!editing) return
     const res = await saveAdminPressMedia(editing)
-    if (!res.ok) return flash(`Lỗi lưu: ${res.error}`)
+    if (!res.ok) return flash(vi ? `Lỗi lưu: ${res.error}` : `Save failed: ${res.error}`)
     setEditing(null)
-    flash('Đã lưu mục báo chí / truyền thông.')
+    flash(vi ? 'Đã lưu mục báo chí / truyền thông.' : 'Press item saved.')
     onReload()
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-serif text-2xl font-bold text-ink">Báo chí &amp; Truyền thông ({items.length})</h2>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+            {vi ? 'Báo chí & Truyền thông' : 'Press & Media'}
+          </h1>
+          <p className="mt-1 text-sm font-medium text-ink/80">
+            {vi
+              ? 'Cập nhật các bài báo, kênh truyền thông và đối tác nhắc đến thương hiệu.'
+              : 'Manage press features, media mentions, and featured partner links.'}
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => setEditing({ outlet: '', titleEn: '', titleVi: '', url: '', published: true })}
-          className="rounded-full bg-teal px-4 py-2 text-xs font-bold text-white"
+          className={btnPrimary}
         >
-          + Thêm mục
+          {vi ? 'Thêm mục báo chí' : 'Add press item'}
         </button>
       </div>
+
       {editing && (
-        <form onSubmit={handleSave} className="grid gap-3 rounded-2xl border border-teal/40 bg-white p-5 sm:grid-cols-2">
-          <label className="text-xs font-medium">
-            Đơn vị / Kênh *
+        <form onSubmit={handleSave} className="grid gap-4 rounded-2xl border border-teal/40 bg-white p-5 shadow-sm sm:grid-cols-2">
+          <label className="text-sm font-semibold text-ink">
+            {vi ? 'Đơn vị / Kênh *' : 'Outlet / Publication *'}
             <input required className={fieldCls} value={editing.outlet} onChange={e => setEditing({ ...editing, outlet: e.target.value })} />
           </label>
-          <label className="text-xs font-medium">
-            Link bài viết
+          <label className="text-sm font-semibold text-ink">
+            {vi ? 'Liên kết bài viết' : 'Article URL'}
             <input className={fieldCls} value={editing.url || ''} onChange={e => setEditing({ ...editing, url: e.target.value })} />
           </label>
-          <label className="text-xs font-medium">
-            Tiêu đề EN
+          <label className="text-sm font-semibold text-ink">
+            {vi ? 'Tiêu đề (EN)' : 'Title (EN)'}
             <input className={fieldCls} value={editing.titleEn || ''} onChange={e => setEditing({ ...editing, titleEn: e.target.value })} />
           </label>
-          <label className="text-xs font-medium">
-            Tiêu đề VI
+          <label className="text-sm font-semibold text-ink">
+            {vi ? 'Tiêu đề (VI)' : 'Title (VI)'}
             <input className={fieldCls} value={editing.titleVi || ''} onChange={e => setEditing({ ...editing, titleVi: e.target.value })} />
           </label>
-          <label className="flex items-center gap-2 text-xs font-medium sm:col-span-2">
+          <label className="flex items-center gap-2 text-sm font-semibold text-ink sm:col-span-2">
             <input type="checkbox" checked={editing.published !== false} onChange={e => setEditing({ ...editing, published: e.target.checked })} />
-            Hiển thị công khai
+            {vi ? 'Hiển thị công khai' : 'Published publicly'}
           </label>
-          <div className="flex gap-2 sm:col-span-2">
-            <button type="submit" className="rounded-full bg-teal px-5 py-2 text-xs font-bold text-white">Lưu</button>
-            <button type="button" onClick={() => setEditing(null)} className="rounded-full border border-sand px-4 py-2 text-xs">Hủy</button>
+          <div className="flex gap-2.5 sm:col-span-2">
+            <button type="submit" className={btnPrimary}>{vi ? 'Lưu mục' : 'Save item'}</button>
+            <button type="button" onClick={() => setEditing(null)} className={btnSecondary}>{vi ? 'Hủy' : 'Cancel'}</button>
           </div>
         </form>
       )}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {items.map(it => (
-          <div key={it.id} className="rounded-2xl border border-sand bg-white p-4 text-xs">
-            <p className="font-bold text-teal-dark">{it.outlet}</p>
-            <p className="mt-1 font-medium text-ink">{it.titleVi || it.titleEn}</p>
-            {it.url && <p className="mt-1 truncate text-ink/55">{it.url}</p>}
-            <div className="mt-2 flex gap-3">
-              <button type="button" onClick={() => setEditing(it)} className="font-semibold text-teal hover:underline">Sửa</button>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {pg.pageItems.map(it => (
+          <div key={it.id} className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
+            <p className="text-sm font-bold uppercase tracking-wide text-teal-dark">{it.outlet}</p>
+            <p className="mt-1 text-base font-semibold text-ink">{vi ? (it.titleVi || it.titleEn) : (it.titleEn || it.titleVi)}</p>
+            {it.url && <p className="mt-1 truncate text-sm text-ink/65">{it.url}</p>}
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setEditing(it)}
+                className="rounded-full border border-teal px-3.5 py-1 text-xs font-bold text-teal-dark hover:bg-teal hover:text-white"
+              >
+                {vi ? 'Sửa' : 'Edit'}
+              </button>
               <button
                 type="button"
                 onClick={async () => {
-                  if (!window.confirm('Xóa mục này?')) return
+                  if (!window.confirm(vi ? 'Xóa mục này?' : 'Delete this item?')) return
                   const res = await deleteAdminPressMedia(it.id)
-                  if (!res.ok) return flash(`Lỗi xóa: ${res.error}`)
-                  flash('Đã xóa.')
+                  if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`)
+                  flash(vi ? 'Đã xóa mục báo chí.' : 'Deleted.')
                   onReload()
                 }}
-                className="font-semibold text-red-700 hover:underline"
+                className="rounded-full border border-red-200 px-3.5 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
               >
-                Xóa
+                {vi ? 'Xóa' : 'Delete'}
               </button>
             </div>
           </div>
         ))}
-        {items.length === 0 && <p className="text-sm text-ink/65">Chưa có mục báo chí nào.</p>}
+        {items.length === 0 && (
+          <p className="rounded-2xl border border-sand bg-white p-6 text-sm text-ink/70 sm:col-span-2">
+            {vi ? 'Chưa có mục báo chí nào.' : 'No press items yet.'}
+          </p>
+        )}
       </div>
+
+      <Pagination page={pg.page} totalPages={pg.totalPages} total={pg.total} pageSize={pg.pageSize} onChange={pg.setPage} />
     </div>
   )
 }
 
-/* ------------------- MEDIA LIBRARY (IMAGEKIT) ------------------- */
+/* ------------------- MEDIA LIBRARY ------------------- */
 export function MediaLibraryTab({
   items,
   onReload,
@@ -542,104 +710,243 @@ export function MediaLibraryTab({
   onReload: () => void
   flash: (msg: string) => void
 }) {
+  const { lang } = useI18n()
+  const vi = lang === 'vi'
   const [uploading, setUploading] = useState(false)
   const [altVi, setAltVi] = useState('')
   const [altEn, setAltEn] = useState('')
+  const [showPicker, setShowPicker] = useState(false)
+  const [sourceTab, setSourceTab] = useState<'uploaded' | 'builtin'>(items.length > 0 ? 'uploaded' : 'builtin')
+
+  const pgUploaded = usePagination(items, 9)
+  const pgBuiltin = usePagination(BUILTIN_GALLERY, 9)
 
   const handleUpload = async (file: File | null) => {
     if (!file) return
     setUploading(true)
     const res = await uploadAdminMedia(file, { altVi, altEn, category: 'general' })
     setUploading(false)
-    if (!res.ok) return flash(`Tải ảnh thất bại: ${res.error}`)
+    if (!res.ok) return flash(vi ? `Tải ảnh thất bại: ${res.error}` : `Upload failed: ${res.error}`)
     setAltVi('')
     setAltEn('')
-    flash('Đã tải ảnh lên ImageKit thành công.')
+    setSourceTab('uploaded')
+    flash(vi ? 'Đã tự động tăng chất lượng và tải ảnh lên thư viện.' : 'Image enhanced and uploaded.')
     onReload()
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-serif text-2xl font-bold text-ink">Thư viện ảnh (ImageKit - {items.length})</h2>
-        <span className="rounded-full border border-teal/25 bg-white px-3 py-1 text-xs font-semibold text-teal-dark">
-          Lưu trữ CDN ImageKit
-        </span>
-      </div>
-      <div className="grid gap-3 rounded-2xl border border-sand bg-white p-4 sm:grid-cols-3 sm:items-end">
-        <label className="text-xs font-medium">
-          Alt text VI
-          <input className={fieldCls} value={altVi} onChange={e => setAltVi(e.target.value)} />
-        </label>
-        <label className="text-xs font-medium">
-          Alt text EN
-          <input className={fieldCls} value={altEn} onChange={e => setAltEn(e.target.value)} />
-        </label>
-        <label className="block cursor-pointer rounded-full bg-teal px-4 py-2 text-center text-xs font-bold text-white hover:bg-teal-dark">
-          {uploading ? 'Đang tải...' : 'Chọn ảnh tải lên ImageKit'}
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/avif"
-            className="hidden"
-            disabled={uploading}
-            onChange={e => {
-              handleUpload(e.target.files?.[0] ?? null)
-              e.target.value = ''
-            }}
-          />
-        </label>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+            {vi ? 'Thư viện ảnh' : 'Media Library'}
+          </h1>
+          <p className="mt-1 text-sm font-medium text-ink/80">
+            {vi
+              ? 'Mọi hình ảnh tải lên đều được tự động tăng chất lượng, sắc nét và tối ưu tốc độ tải.'
+              : 'All uploaded photos are automatically sharpened, enhanced, and optimized for fast delivery.'}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setSourceTab('uploaded')}
+            className={`rounded-full px-4 py-2 text-sm font-bold transition ${
+              sourceTab === 'uploaded' ? 'bg-teal text-white shadow-sm' : 'border border-sand bg-white text-ink hover:border-teal'
+            }`}
+          >
+            {vi ? `Ảnh đã tải lên (${items.length})` : `Uploaded (${items.length})`}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSourceTab('builtin')}
+            className={`rounded-full px-4 py-2 text-sm font-bold transition ${
+              sourceTab === 'builtin' ? 'bg-teal text-white shadow-sm' : 'border border-sand bg-white text-ink hover:border-teal'
+            }`}
+          >
+            {vi ? `Ảnh có sẵn (${BUILTIN_GALLERY.length})` : `Built-in (${BUILTIN_GALLERY.length})`}
+          </button>
+        </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map(asset => (
-          <div key={asset.id} className="overflow-hidden rounded-2xl border border-sand bg-white">
-            <img src={asset.url} alt={asset.altVi || asset.altEn || asset.key} className="aspect-[4/3] w-full bg-sand object-cover" />
-            <div className="p-3 text-xs">
-              <p className="truncate font-semibold text-ink">{asset.altVi || asset.key}</p>
-              <p className="text-[11px] text-ink/55">{Math.round(asset.sizeBytes / 1024)} KB - {asset.contentType}</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(asset.url)
-                    flash('Đã chép URL ảnh ImageKit.')
-                  }}
-                  className="font-semibold text-teal hover:underline"
-                >
-                  Chép URL
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const next = window.prompt('Nhập Alt text tiếng Việt mới:', asset.altVi || '')
-                    if (next === null) return
-                    const res = await updateAdminMediaMeta(asset.id, { altVi: next })
-                    if (!res.ok) return flash(`Lỗi cập nhật: ${res.error}`)
-                    onReload()
-                  }}
-                  className="font-semibold text-ink/70 hover:underline"
-                >
-                  Sửa alt
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!window.confirm('Xóa ảnh này khỏi ImageKit?')) return
-                    const res = await deleteAdminMedia(asset.id)
-                    if (!res.ok) return flash(`Không thể xóa: ${res.error}`)
-                    flash('Đã xóa ảnh khỏi ImageKit.')
-                    onReload()
-                  }}
-                  className="font-semibold text-red-700 hover:underline"
-                >
-                  Xóa
-                </button>
-              </div>
-            </div>
+      {/* Clean aligned upload bar */}
+      <div className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
+        <div className="grid gap-4 md:grid-cols-12 md:items-end">
+          <label className="text-sm font-semibold text-ink md:col-span-4">
+            {vi ? 'Mô tả ảnh (Tiếng Việt)' : 'Alt text (Vietnamese)'}
+            <input
+              className={fieldCls}
+              placeholder={vi ? 'VD: Cầu Vàng Bà Nà Hills buổi sáng' : 'e.g. Golden Bridge morning'}
+              value={altVi}
+              onChange={e => setAltVi(e.target.value)}
+            />
+          </label>
+          <label className="text-sm font-semibold text-ink md:col-span-4">
+            {vi ? 'Mô tả ảnh (Tiếng Anh)' : 'Alt text (English)'}
+            <input
+              className={fieldCls}
+              placeholder={vi ? 'VD: Golden Bridge at Ba Na Hills' : 'e.g. Golden Bridge at Ba Na Hills'}
+              value={altEn}
+              onChange={e => setAltEn(e.target.value)}
+            />
+          </label>
+          <div className="flex flex-wrap gap-2 md:col-span-4 md:justify-end">
+            <label className={`${btnPrimary} cursor-pointer flex-1 md:flex-none`}>
+              {uploading
+                ? vi
+                  ? 'Đang xử lý ảnh...'
+                  : 'Enhancing...'
+                : vi
+                  ? 'Tải lên từ thiết bị'
+                  : 'Upload from device'}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                className="hidden"
+                disabled={uploading}
+                onChange={e => {
+                  handleUpload(e.target.files?.[0] ?? null)
+                  e.target.value = ''
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowPicker(true)}
+              className={`${btnSecondary} flex-1 md:flex-none`}
+            >
+              {vi ? 'Chọn từ thư viện' : 'From library'}
+            </button>
           </div>
-        ))}
-        {items.length === 0 && <p className="text-sm text-ink/65">Chưa có ảnh tải lên trong ImageKit.</p>}
+        </div>
       </div>
+
+      {sourceTab === 'uploaded' && (
+        <>
+          {items.length > 0 ? (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {pgUploaded.pageItems.map(asset => (
+                  <div key={asset.id} className="overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
+                    <img
+                      src={asset.url}
+                      alt={asset.altVi || asset.altEn || asset.key}
+                      className="aspect-[4/3] w-full bg-sand object-cover"
+                    />
+                    <div className="space-y-2 p-4 text-sm">
+                      <p className="truncate font-semibold text-ink">{asset.altVi || asset.altEn || asset.key}</p>
+                      <p className="text-xs text-ink/65">
+                        {Math.round(asset.sizeBytes / 1024)} KB | {asset.contentType}
+                      </p>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(asset.url)
+                            flash(vi ? 'Đã sao chép đường dẫn ảnh.' : 'Image URL copied.')
+                          }}
+                          className="rounded-full border border-teal px-3 py-1 text-xs font-bold text-teal-dark hover:bg-teal hover:text-white"
+                        >
+                          {vi ? 'Chép link' : 'Copy URL'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const next = window.prompt(vi ? 'Nhập mô tả ảnh tiếng Việt mới:' : 'Enter new alt text:', asset.altVi || '')
+                            if (next === null) return
+                            const res = await updateAdminMediaMeta(asset.id, { altVi: next })
+                            if (!res.ok) return flash(vi ? `Lỗi cập nhật: ${res.error}` : `Update failed: ${res.error}`)
+                            onReload()
+                          }}
+                          className="rounded-full border border-sand px-3 py-1 text-xs font-semibold text-ink/80 hover:border-teal"
+                        >
+                          {vi ? 'Sửa mô tả' : 'Edit alt'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!window.confirm(vi ? 'Xóa ảnh này khỏi thư viện?' : 'Delete this image?')) return
+                            const res = await deleteAdminMedia(asset.id)
+                            if (!res.ok) return flash(vi ? `Không thể xóa: ${res.error}` : `Delete failed: ${res.error}`)
+                            flash(vi ? 'Đã xóa ảnh.' : 'Image deleted.')
+                            onReload()
+                          }}
+                          className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
+                        >
+                          {vi ? 'Xóa' : 'Delete'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <Pagination
+                page={pgUploaded.page}
+                totalPages={pgUploaded.totalPages}
+                total={pgUploaded.total}
+                pageSize={pgUploaded.pageSize}
+                onChange={pgUploaded.setPage}
+              />
+            </>
+          ) : (
+            <div className="rounded-2xl border border-sand bg-white p-8 text-center">
+              <p className="text-base font-semibold text-ink">
+                {vi ? 'Thư viện tải lên chưa có ảnh mới.' : 'No newly uploaded images yet.'}
+              </p>
+              <p className="mt-1 text-sm text-ink/70">
+                {vi
+                  ? 'Hãy nhấn "Tải lên từ thiết bị" hoặc chuyển sang mục "Ảnh có sẵn" để chọn nhanh.'
+                  : 'Click "Upload from device" or browse "Built-in" images to pick quickly.'}
+              </p>
+              <button type="button" onClick={() => setSourceTab('builtin')} className={`${btnSecondary} mt-4`}>
+                {vi ? 'Xem ảnh có sẵn' : 'Browse built-in photos'}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {sourceTab === 'builtin' && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {pgBuiltin.pageItems.map(img => (
+              <div key={img.url} className="overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
+                <img src={img.url} alt={vi ? img.labelVi : img.labelEn} className="aspect-[4/3] w-full bg-sand object-cover" />
+                <div className="flex items-center justify-between gap-2 p-4">
+                  <p className="truncate text-sm font-semibold text-ink">{vi ? img.labelVi : img.labelEn}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(img.url)
+                      flash(vi ? 'Đã sao chép đường dẫn ảnh.' : 'Image URL copied.')
+                    }}
+                    className="shrink-0 rounded-full border border-teal px-3 py-1 text-xs font-bold text-teal-dark hover:bg-teal hover:text-white"
+                  >
+                    {vi ? 'Chép link' : 'Copy URL'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <Pagination
+            page={pgBuiltin.page}
+            totalPages={pgBuiltin.totalPages}
+            total={pgBuiltin.total}
+            pageSize={pgBuiltin.pageSize}
+            onChange={pgBuiltin.setPage}
+          />
+        </>
+      )}
+
+      {showPicker && (
+        <MediaPickerModal
+          onSelect={url => {
+            navigator.clipboard?.writeText(url)
+            flash(vi ? 'Đã chọn và sao chép đường dẫn ảnh.' : 'Selected and copied image URL.')
+          }}
+          onClose={() => setShowPicker(false)}
+        />
+      )}
     </div>
   )
 }
@@ -662,26 +969,42 @@ export function OperationsTab({
   onReload: () => void
   flash: (msg: string) => void
 }) {
+  const { lang } = useI18n()
+  const vi = lang === 'vi'
+  const minDate = todayIsoLocal()
   const [driverForm, setDriverForm] = useState({ name: '', phone: '', languages: 'VI' })
   const [guideForm, setGuideForm] = useState({ name: '', phone: '', languages: 'EN, VI' })
   const [fleetForm, setFleetForm] = useState({ plateNumber: '', model: '', seats: 4 })
   const [dispatchForm, setDispatchForm] = useState({
     bookingId: '',
-    serviceDate: new Date().toISOString().slice(0, 10),
+    serviceDate: minDate,
     fleetUnitId: '',
     driverId: '',
     guideId: '',
     notes: '',
   })
+  const pgAssign = usePagination(assignments, 8)
 
   return (
     <div className="space-y-6">
-      <h2 className="font-serif text-2xl font-bold text-ink">Điều phối xe, Tài xế &amp; Hướng dẫn viên</h2>
+      <div>
+        <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+          {vi ? 'Điều phối xe, Tài xế & Hướng dẫn viên' : 'Dispatch, Drivers & Guides'}
+        </h1>
+        <p className="mt-1 text-sm font-medium text-ink/80">
+          {vi
+            ? 'Phân công lịch chạy cho từng đơn đặt chỗ, quản lý đội xe, tài xế và hướng dẫn viên.'
+            : 'Assign vehicles, drivers, and tour guides to bookings and manage fleet resources.'}
+        </p>
+      </div>
 
       <form
         onSubmit={async e => {
           e.preventDefault()
-          if (!dispatchForm.bookingId) return flash('Vui lòng chọn booking.')
+          if (!dispatchForm.bookingId) return flash(vi ? 'Vui lòng chọn đơn đặt chỗ.' : 'Please choose a booking.')
+          if (dispatchForm.serviceDate < minDate) {
+            return flash(vi ? 'Ngày chạy không được là ngày đã qua.' : 'Service date cannot be in the past.')
+          }
           const res = await saveAdminDispatch({
             bookingId: dispatchForm.bookingId,
             serviceDate: dispatchForm.serviceDate,
@@ -691,171 +1014,192 @@ export function OperationsTab({
             notes: dispatchForm.notes || null,
             status: 'scheduled',
           })
-          if (!res.ok) return flash(`Lỗi điều phối: ${res.error}`)
-          const warn = res.data?.warnings?.length ? ` (Cảnh báo trùng lịch: ${res.data.warnings.join('; ')})` : ''
-          flash(`Đã lưu lịch điều phối${warn}`)
+          if (!res.ok) return flash(vi ? `Lỗi điều phối: ${res.error}` : `Dispatch error: ${res.error}`)
+          const warn = res.data?.warnings?.length
+            ? vi
+              ? ` (Cảnh báo trùng lịch: ${res.data.warnings.join('; ')})`
+              : ` (Schedule warning: ${res.data.warnings.join('; ')})`
+            : ''
+          flash(vi ? `Đã lưu lịch điều phối.${warn}` : `Dispatch schedule saved.${warn}`)
           onReload()
         }}
-        className="grid gap-3 rounded-2xl border border-sand bg-white p-5 sm:grid-cols-2 lg:grid-cols-3"
+        className="grid gap-4 rounded-2xl border border-sand bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-3"
       >
-        <label className="text-xs font-medium">
-          Booking *
+        <label className="text-sm font-semibold text-ink">
+          {vi ? 'Đơn đặt chỗ (Booking) *' : 'Booking *'}
           <select className={fieldCls} value={dispatchForm.bookingId} onChange={e => setDispatchForm({ ...dispatchForm, bookingId: e.target.value })}>
-            <option value="">-- Chọn booking --</option>
+            <option value="">{vi ? 'Chọn đơn đặt chỗ' : 'Select booking'}</option>
             {bookings.map(b => (
               <option key={b.id} value={b.id}>{b.bookingCode} - {b.customerName}</option>
             ))}
           </select>
         </label>
-        <label className="text-xs font-medium">
-          Ngày chạy *
-          <input type="date" className={fieldCls} value={dispatchForm.serviceDate} onChange={e => setDispatchForm({ ...dispatchForm, serviceDate: e.target.value })} />
+        <label className="text-sm font-semibold text-ink">
+          {vi ? 'Ngày chạy *' : 'Service date *'}
+          <input
+            type="date"
+            min={minDate}
+            className={fieldCls}
+            value={dispatchForm.serviceDate}
+            onChange={e => setDispatchForm({ ...dispatchForm, serviceDate: e.target.value })}
+          />
         </label>
-        <label className="text-xs font-medium">
-          Xe (biển số)
+        <label className="text-sm font-semibold text-ink">
+          {vi ? 'Xe (biển số)' : 'Vehicle (plate)'}
           <select className={fieldCls} value={dispatchForm.fleetUnitId} onChange={e => setDispatchForm({ ...dispatchForm, fleetUnitId: e.target.value })}>
-            <option value="">-- Chưa chọn --</option>
+            <option value="">{vi ? 'Chưa chọn xe' : 'Not assigned'}</option>
             {fleetUnits.map(u => <option key={u.id} value={u.id}>{u.plateNumber} ({u.model})</option>)}
           </select>
         </label>
-        <label className="text-xs font-medium">
-          Tài xế
+        <label className="text-sm font-semibold text-ink">
+          {vi ? 'Tài xế' : 'Driver'}
           <select className={fieldCls} value={dispatchForm.driverId} onChange={e => setDispatchForm({ ...dispatchForm, driverId: e.target.value })}>
-            <option value="">-- Chưa chọn --</option>
+            <option value="">{vi ? 'Chưa chọn tài xế' : 'Not assigned'}</option>
             {drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
         </label>
-        <label className="text-xs font-medium">
-          Hướng dẫn viên
+        <label className="text-sm font-semibold text-ink">
+          {vi ? 'Hướng dẫn viên' : 'Tour guide'}
           <select className={fieldCls} value={dispatchForm.guideId} onChange={e => setDispatchForm({ ...dispatchForm, guideId: e.target.value })}>
-            <option value="">-- Không cần --</option>
+            <option value="">{vi ? 'Không cần HDV' : 'None required'}</option>
             {guides.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
         </label>
         <div className="flex items-end">
-          <button type="submit" className="w-full rounded-full bg-teal px-4 py-2 text-xs font-bold text-white hover:bg-teal-dark">
-            + Giao lịch điều phối
+          <button type="submit" className={`${btnPrimary} w-full`}>
+            {vi ? 'Giao lịch điều phối' : 'Assign schedule'}
           </button>
         </div>
       </form>
 
-      <div className="overflow-x-auto rounded-2xl border border-sand bg-white">
-        <table className="w-full min-w-[680px] text-left text-xs">
-          <thead className="border-b border-sand bg-ivory text-ink/65">
+      <div className="overflow-x-auto rounded-2xl border border-sand bg-white shadow-sm">
+        <table className="w-full min-w-[700px] text-left text-sm">
+          <thead className="border-b border-sand bg-ivory/90 text-ink/80">
             <tr>
-              <th className="px-4 py-3">Ngày</th>
-              <th className="px-4 py-3">Booking</th>
-              <th className="px-4 py-3">Xe</th>
-              <th className="px-4 py-3">Tài xế</th>
-              <th className="px-4 py-3">HDV</th>
-              <th className="px-4 py-3 text-right">Xóa</th>
+              <th className="px-4 py-3.5 font-semibold">{vi ? 'Ngày chạy' : 'Date'}</th>
+              <th className="px-4 py-3.5 font-semibold">{vi ? 'Mã đơn' : 'Booking'}</th>
+              <th className="px-4 py-3.5 font-semibold">{vi ? 'Xe' : 'Vehicle'}</th>
+              <th className="px-4 py-3.5 font-semibold">{vi ? 'Tài xế' : 'Driver'}</th>
+              <th className="px-4 py-3.5 font-semibold">{vi ? 'Hướng dẫn viên' : 'Guide'}</th>
+              <th className="px-4 py-3.5 text-right font-semibold">{vi ? 'Thao tác' : 'Action'}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-sand">
-            {assignments.map(a => (
-              <tr key={a.id}>
-                <td className="px-4 py-2.5 font-semibold">{a.serviceDate}</td>
-                <td className="px-4 py-2.5">{a.bookingCode || a.bookingId}</td>
-                <td className="px-4 py-2.5">{a.plateNumber || '-'}</td>
-                <td className="px-4 py-2.5">{a.driverName || '-'}</td>
-                <td className="px-4 py-2.5">{a.guideName || '-'}</td>
-                <td className="px-4 py-2.5 text-right">
+            {pgAssign.pageItems.map(a => (
+              <tr key={a.id} className="hover:bg-ivory/40">
+                <td className="px-4 py-3 font-semibold text-teal-dark">{a.serviceDate}</td>
+                <td className="px-4 py-3 font-medium">{a.bookingCode || a.bookingId}</td>
+                <td className="px-4 py-3">{a.plateNumber || '-'}</td>
+                <td className="px-4 py-3">{a.driverName || '-'}</td>
+                <td className="px-4 py-3">{a.guideName || '-'}</td>
+                <td className="px-4 py-3 text-right">
                   <button
                     type="button"
                     onClick={async () => {
                       const res = await deleteAdminDispatch(a.id)
-                      if (!res.ok) return flash(`Lỗi xóa: ${res.error}`)
+                      if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`)
                       onReload()
                     }}
-                    className="font-semibold text-red-700 hover:underline"
+                    className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
                   >
-                    Xóa
+                    {vi ? 'Xóa' : 'Delete'}
                   </button>
                 </td>
               </tr>
             ))}
             {assignments.length === 0 && (
-              <tr><td colSpan={6} className="px-4 py-5 text-center text-ink/60">Chưa có lịch điều phối.</td></tr>
+              <tr>
+                <td colSpan={6} className="px-4 py-6 text-center text-ink/65">
+                  {vi ? 'Chưa có lịch điều phối nào.' : 'No dispatch schedules yet.'}
+                </td>
+              </tr>
             )}
           </tbody>
         </table>
       </div>
+      <Pagination page={pgAssign.page} totalPages={pgAssign.totalPages} total={pgAssign.total} pageSize={pgAssign.pageSize} onChange={pgAssign.setPage} />
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="rounded-2xl border border-sand bg-white p-4">
-          <h3 className="font-serif text-base font-bold">Tài xế ({drivers.length})</h3>
+        <div className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
+          <h3 className="font-serif text-lg font-bold text-ink">{vi ? `Tài xế (${drivers.length})` : `Drivers (${drivers.length})`}</h3>
           <form
-            className="mt-2 space-y-2"
+            className="mt-3 space-y-2.5"
             onSubmit={async e => {
               e.preventDefault()
               const res = await saveAdminDriver(driverForm)
-              if (!res.ok) return flash(`Lỗi: ${res.error}`)
+              if (!res.ok) return flash(vi ? `Lỗi: ${res.error}` : `Error: ${res.error}`)
               setDriverForm({ name: '', phone: '', languages: 'VI' })
               onReload()
             }}
           >
-            <input required placeholder="Họ tên" className={fieldCls} value={driverForm.name} onChange={e => setDriverForm({ ...driverForm, name: e.target.value })} />
-            <input required placeholder="Số điện thoại" className={fieldCls} value={driverForm.phone} onChange={e => setDriverForm({ ...driverForm, phone: e.target.value })} />
-            <button type="submit" className="w-full rounded-full bg-teal px-3 py-1.5 text-xs font-bold text-white">+ Thêm tài xế</button>
+            <input required placeholder={vi ? 'Họ tên tài xế' : 'Driver name'} className={fieldCls} value={driverForm.name} onChange={e => setDriverForm({ ...driverForm, name: e.target.value })} />
+            <input required placeholder={vi ? 'Số điện thoại' : 'Phone number'} className={fieldCls} value={driverForm.phone} onChange={e => setDriverForm({ ...driverForm, phone: e.target.value })} />
+            <button type="submit" className={`${btnPrimary} w-full`}>{vi ? 'Thêm tài xế' : 'Add driver'}</button>
           </form>
-          <ul className="mt-3 divide-y divide-sand text-xs">
+          <ul className="mt-4 divide-y divide-sand text-sm">
             {drivers.map(d => (
-              <li key={d.id} className="flex justify-between py-2">
-                <span><strong>{d.name}</strong> - {d.phone}</span>
-                <button type="button" onClick={async () => { await deleteAdminDriver(d.id); onReload() }} className="text-red-700 hover:underline">Xóa</button>
+              <li key={d.id} className="flex items-center justify-between gap-2 py-2.5">
+                <span className="truncate"><strong>{d.name}</strong> - {d.phone}</span>
+                <button type="button" onClick={async () => { await deleteAdminDriver(d.id); onReload() }} className="shrink-0 font-bold text-red-700 hover:underline">
+                  {vi ? 'Xóa' : 'Delete'}
+                </button>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="rounded-2xl border border-sand bg-white p-4">
-          <h3 className="font-serif text-base font-bold">Hướng dẫn viên ({guides.length})</h3>
+        <div className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
+          <h3 className="font-serif text-lg font-bold text-ink">{vi ? `Hướng dẫn viên (${guides.length})` : `Tour Guides (${guides.length})`}</h3>
           <form
-            className="mt-2 space-y-2"
+            className="mt-3 space-y-2.5"
             onSubmit={async e => {
               e.preventDefault()
               const res = await saveAdminGuide(guideForm)
-              if (!res.ok) return flash(`Lỗi: ${res.error}`)
+              if (!res.ok) return flash(vi ? `Lỗi: ${res.error}` : `Error: ${res.error}`)
               setGuideForm({ name: '', phone: '', languages: 'EN, VI' })
               onReload()
             }}
           >
-            <input required placeholder="Họ tên" className={fieldCls} value={guideForm.name} onChange={e => setGuideForm({ ...guideForm, name: e.target.value })} />
-            <input required placeholder="Số điện thoại" className={fieldCls} value={guideForm.phone} onChange={e => setGuideForm({ ...guideForm, phone: e.target.value })} />
-            <button type="submit" className="w-full rounded-full bg-teal px-3 py-1.5 text-xs font-bold text-white">+ Thêm HDV</button>
+            <input required placeholder={vi ? 'Họ tên hướng dẫn viên' : 'Guide name'} className={fieldCls} value={guideForm.name} onChange={e => setGuideForm({ ...guideForm, name: e.target.value })} />
+            <input required placeholder={vi ? 'Số điện thoại' : 'Phone number'} className={fieldCls} value={guideForm.phone} onChange={e => setGuideForm({ ...guideForm, phone: e.target.value })} />
+            <button type="submit" className={`${btnPrimary} w-full`}>{vi ? 'Thêm hướng dẫn viên' : 'Add guide'}</button>
           </form>
-          <ul className="mt-3 divide-y divide-sand text-xs">
+          <ul className="mt-4 divide-y divide-sand text-sm">
             {guides.map(g => (
-              <li key={g.id} className="flex justify-between py-2">
-                <span><strong>{g.name}</strong> - {g.phone}</span>
-                <button type="button" onClick={async () => { await deleteAdminGuide(g.id); onReload() }} className="text-red-700 hover:underline">Xóa</button>
+              <li key={g.id} className="flex items-center justify-between gap-2 py-2.5">
+                <span className="truncate"><strong>{g.name}</strong> - {g.phone}</span>
+                <button type="button" onClick={async () => { await deleteAdminGuide(g.id); onReload() }} className="shrink-0 font-bold text-red-700 hover:underline">
+                  {vi ? 'Xóa' : 'Delete'}
+                </button>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="rounded-2xl border border-sand bg-white p-4">
-          <h3 className="font-serif text-base font-bold">Đội xe ({fleetUnits.length})</h3>
+        <div className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
+          <h3 className="font-serif text-lg font-bold text-ink">{vi ? `Đội xe (${fleetUnits.length})` : `Fleet (${fleetUnits.length})`}</h3>
           <form
-            className="mt-2 space-y-2"
+            className="mt-3 space-y-2.5"
             onSubmit={async e => {
               e.preventDefault()
               const res = await saveAdminFleetUnit(fleetForm)
-              if (!res.ok) return flash(`Lỗi: ${res.error}`)
+              if (!res.ok) return flash(vi ? `Lỗi: ${res.error}` : `Error: ${res.error}`)
               setFleetForm({ plateNumber: '', model: '', seats: 4 })
               onReload()
             }}
           >
-            <input required placeholder="Biển số (43A-...)" className={fieldCls} value={fleetForm.plateNumber} onChange={e => setFleetForm({ ...fleetForm, plateNumber: e.target.value })} />
-            <input required placeholder="Dòng xe (Innova, Transit...)" className={fieldCls} value={fleetForm.model} onChange={e => setFleetForm({ ...fleetForm, model: e.target.value })} />
+            <input required placeholder={vi ? 'Biển số (VD: 43A-123.45)' : 'Plate number (43A-...)'} className={fieldCls} value={fleetForm.plateNumber} onChange={e => setFleetForm({ ...fleetForm, plateNumber: e.target.value })} />
+            <input required placeholder={vi ? 'Dòng xe (Innova, Transit...)' : 'Model (Innova, Transit...)'} className={fieldCls} value={fleetForm.model} onChange={e => setFleetForm({ ...fleetForm, model: e.target.value })} />
             <input type="number" min={4} max={45} className={fieldCls} value={fleetForm.seats} onChange={e => setFleetForm({ ...fleetForm, seats: Number(e.target.value) || 4 })} />
-            <button type="submit" className="w-full rounded-full bg-teal px-3 py-1.5 text-xs font-bold text-white">+ Thêm xe</button>
+            <button type="submit" className={`${btnPrimary} w-full`}>{vi ? 'Thêm xe' : 'Add vehicle'}</button>
           </form>
-          <ul className="mt-3 divide-y divide-sand text-xs">
+          <ul className="mt-4 divide-y divide-sand text-sm">
             {fleetUnits.map(u => (
-              <li key={u.id} className="flex justify-between py-2">
-                <span><strong>{u.plateNumber}</strong> - {u.model} ({u.seats}c)</span>
-                <button type="button" onClick={async () => { await deleteAdminFleetUnit(u.id); onReload() }} className="text-red-700 hover:underline">Xóa</button>
+              <li key={u.id} className="flex items-center justify-between gap-2 py-2.5">
+                <span className="truncate"><strong>{u.plateNumber}</strong> - {u.model} ({u.seats} {vi ? 'chỗ' : 'seats'})</span>
+                <button type="button" onClick={async () => { await deleteAdminFleetUnit(u.id); onReload() }} className="shrink-0 font-bold text-red-700 hover:underline">
+                  {vi ? 'Xóa' : 'Delete'}
+                </button>
               </li>
             ))}
           </ul>
@@ -881,38 +1225,56 @@ export function FinanceTab({
   onReload: () => void
   flash: (msg: string) => void
 }) {
+  const { lang } = useI18n()
+  const vi = lang === 'vi'
   const [payForm, setPayForm] = useState({ bookingId: '', amountUsd: 0, paymentType: 'deposit' as PaymentRecord['paymentType'], method: 'bank_transfer' as PaymentRecord['method'] })
-  const [expForm, setExpForm] = useState({ category: 'fuel' as ExpenseRecord['category'], amountUsd: 0, description: '', incurredDate: new Date().toISOString().slice(0, 10) })
+  const [expForm, setExpForm] = useState({ category: 'fuel' as ExpenseRecord['category'], amountUsd: 0, description: '', incurredDate: todayIsoLocal() })
+  const pgPay = usePagination(payments, 8)
+  const pgExp = usePagination(expenses, 8)
 
   return (
-    <div className="space-y-5">
-      <h2 className="font-serif text-2xl font-bold text-ink">Tài chính: Thu tiền, Chi phí &amp; Lợi nhuận</h2>
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+          {vi ? 'Tài chính: Thu tiền, Chi phí & Lợi nhuận' : 'Finance: Payments, Expenses & Profit'}
+        </h1>
+        <p className="mt-1 text-sm font-medium text-ink/80">
+          {vi
+            ? 'Theo dõi các khoản đặt cọc, thanh toán, hoàn tiền và chi phí vận hành tour.'
+            : 'Track deposits, final payments, refunds, and operational expenses.'}
+        </p>
+      </div>
+
       {summary && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[
-            { label: 'Doanh thu ghi nhận', val: `$${summary.recognizedRevenueUsd.toLocaleString()}` },
-            { label: 'Đã thu thực tế', val: `$${summary.collectedUsd.toLocaleString()}` },
-            { label: 'Còn phải thu', val: `$${summary.outstandingUsd.toLocaleString()}` },
-            { label: 'Đã hoàn tiền', val: `$${summary.refundedUsd.toLocaleString()}` },
-            { label: 'Tổng chi phí', val: `$${summary.totalExpensesUsd.toLocaleString()}` },
-            { label: 'Lợi nhuận ròng', val: `$${summary.netProfitUsd.toLocaleString()}` },
+            { label: vi ? 'Doanh thu ghi nhận' : 'Recognized revenue', val: `$${summary.recognizedRevenueUsd.toLocaleString()}` },
+            { label: vi ? 'Đã thu thực tế' : 'Collected', val: `$${summary.collectedUsd.toLocaleString()}` },
+            { label: vi ? 'Còn phải thu' : 'Outstanding', val: `$${summary.outstandingUsd.toLocaleString()}` },
+            { label: vi ? 'Đã hoàn tiền' : 'Refunded', val: `$${summary.refundedUsd.toLocaleString()}` },
+            { label: vi ? 'Tổng chi phí' : 'Total expenses', val: `$${summary.totalExpensesUsd.toLocaleString()}` },
+            { label: vi ? 'Lợi nhuận ròng' : 'Net profit', val: `$${summary.netProfitUsd.toLocaleString()}` },
           ].map(c => (
-            <div key={c.label} className="rounded-2xl border border-sand bg-white p-4">
-              <p className="text-xs text-ink/60">{c.label}</p>
-              <p className="mt-1 font-serif text-2xl font-bold text-teal-dark">{c.val}</p>
+            <div key={c.label} className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
+              <p className="text-sm font-medium text-ink/70">{c.label}</p>
+              <p className="mt-1.5 font-serif text-2xl font-bold text-teal-dark sm:text-3xl">{c.val}</p>
             </div>
           ))}
         </div>
       )}
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className="rounded-2xl border border-sand bg-white p-5">
-          <h3 className="font-serif text-lg font-bold">Ghi nhận thanh toán</h3>
+        <div className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
+          <h3 className="font-serif text-lg font-bold text-ink">
+            {vi ? 'Ghi nhận thanh toán' : 'Record payment'}
+          </h3>
           <form
-            className="mt-3 grid gap-2 sm:grid-cols-2"
+            className="mt-3 grid gap-3 sm:grid-cols-2"
             onSubmit={async e => {
               e.preventDefault()
-              if (!payForm.bookingId || payForm.amountUsd <= 0) return flash('Chọn booking và nhập số tiền > 0.')
+              if (!payForm.bookingId || payForm.amountUsd <= 0) {
+                return flash(vi ? 'Chọn đơn đặt chỗ và nhập số tiền lớn hơn 0.' : 'Select booking and enter amount > 0.')
+              }
               const res = await createAdminPayment({
                 bookingId: payForm.bookingId,
                 amountUsd: payForm.amountUsd,
@@ -920,62 +1282,86 @@ export function FinanceTab({
                 paymentType: payForm.paymentType,
                 method: payForm.method,
                 status: 'paid',
-                paidAt: new Date().toISOString().slice(0, 10),
+                paidAt: todayIsoLocal(),
               })
-              if (!res.ok) return flash(`Lỗi: ${res.error}`)
+              if (!res.ok) return flash(vi ? `Lỗi: ${res.error}` : `Error: ${res.error}`)
               setPayForm({ ...payForm, amountUsd: 0 })
               onReload()
             }}
           >
-            <select className={`${fieldCls} sm:col-span-2`} value={payForm.bookingId} onChange={e => setPayForm({ ...payForm, bookingId: e.target.value })}>
-              <option value="">-- Chọn booking --</option>
+            <select className={`${fieldCls} mt-0 sm:col-span-2`} value={payForm.bookingId} onChange={e => setPayForm({ ...payForm, bookingId: e.target.value })}>
+              <option value="">{vi ? 'Chọn đơn đặt chỗ' : 'Select booking'}</option>
               {bookings.map(b => <option key={b.id} value={b.id}>{b.bookingCode} - {b.customerName}</option>)}
             </select>
-            <input type="number" step="0.01" min={0} placeholder="Số tiền USD" className={fieldCls} value={payForm.amountUsd || ''} onChange={e => setPayForm({ ...payForm, amountUsd: Number(e.target.value) || 0 })} />
-            <select className={fieldCls} value={payForm.paymentType} onChange={e => setPayForm({ ...payForm, paymentType: e.target.value as PaymentRecord['paymentType'] })}>
-              <option value="deposit">Đặt cọc</option>
-              <option value="final">Thanh toán cuối</option>
-              <option value="installment">Trả từng phần</option>
-              <option value="refund">Hoàn tiền</option>
+            <input type="number" step="0.01" min={0} placeholder={vi ? 'Số tiền USD' : 'Amount (USD)'} className={`${fieldCls} mt-0`} value={payForm.amountUsd || ''} onChange={e => setPayForm({ ...payForm, amountUsd: Number(e.target.value) || 0 })} />
+            <select className={`${fieldCls} mt-0`} value={payForm.paymentType} onChange={e => setPayForm({ ...payForm, paymentType: e.target.value as PaymentRecord['paymentType'] })}>
+              <option value="deposit">{vi ? 'Đặt cọc' : 'Deposit'}</option>
+              <option value="final">{vi ? 'Thanh toán cuối' : 'Final payment'}</option>
+              <option value="installment">{vi ? 'Trả từng phần' : 'Installment'}</option>
+              <option value="refund">{vi ? 'Hoàn tiền' : 'Refund'}</option>
             </select>
-            <button type="submit" className="rounded-full bg-teal px-4 py-2 text-xs font-bold text-white sm:col-span-2">+ Lưu khoản thu/hoàn</button>
+            <button type="submit" className={`${btnPrimary} sm:col-span-2`}>
+              {vi ? 'Lưu khoản thu / hoàn tiền' : 'Save payment'}
+            </button>
           </form>
-          <ul className="mt-4 divide-y divide-sand text-xs">
-            {payments.map(p => (
-              <li key={p.id} className="flex justify-between py-2">
-                <span><strong>{p.bookingCode || p.bookingId}</strong> - {p.paymentType} - ${p.amountUsd}</span>
-                <button type="button" onClick={async () => { await deleteAdminPayment(p.id); onReload() }} className="text-red-700 hover:underline">Xóa</button>
+          <ul className="mt-4 divide-y divide-sand text-sm">
+            {pgPay.pageItems.map(p => (
+              <li key={p.id} className="flex items-center justify-between gap-2 py-2.5">
+                <span className="truncate">
+                  <strong>{p.bookingCode || p.bookingId}</strong> - {paymentTypeLabel(p.paymentType, lang)} - ${p.amountUsd}
+                </span>
+                <button type="button" onClick={async () => { await deleteAdminPayment(p.id); onReload() }} className="shrink-0 font-bold text-red-700 hover:underline">
+                  {vi ? 'Xóa' : 'Delete'}
+                </button>
               </li>
             ))}
+            {payments.length === 0 && (
+              <li className="py-4 text-center text-ink/65">{vi ? 'Chưa có khoản thanh toán nào.' : 'No payments recorded yet.'}</li>
+            )}
           </ul>
+          <Pagination page={pgPay.page} totalPages={pgPay.totalPages} total={pgPay.total} pageSize={pgPay.pageSize} onChange={pgPay.setPage} />
         </div>
 
-        <div className="rounded-2xl border border-sand bg-white p-5">
-          <h3 className="font-serif text-lg font-bold">Ghi nhận chi phí</h3>
+        <div className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
+          <h3 className="font-serif text-lg font-bold text-ink">
+            {vi ? 'Ghi nhận chi phí' : 'Record expense'}
+          </h3>
           <form
-            className="mt-3 grid gap-2 sm:grid-cols-2"
+            className="mt-3 grid gap-3 sm:grid-cols-2"
             onSubmit={async e => {
               e.preventDefault()
-              if (expForm.amountUsd <= 0 || !expForm.description.trim()) return flash('Nhập mô tả và số tiền > 0.')
+              if (expForm.amountUsd <= 0 || !expForm.description.trim()) {
+                return flash(vi ? 'Nhập mô tả và số tiền lớn hơn 0.' : 'Enter description and amount > 0.')
+              }
               const res = await createAdminExpense(expForm)
-              if (!res.ok) return flash(`Lỗi: ${res.error}`)
+              if (!res.ok) return flash(vi ? `Lỗi: ${res.error}` : `Error: ${res.error}`)
               setExpForm({ ...expForm, amountUsd: 0, description: '' })
               onReload()
             }}
           >
-            <input required placeholder="Mô tả chi phí" className={`${fieldCls} sm:col-span-2`} value={expForm.description} onChange={e => setExpForm({ ...expForm, description: e.target.value })} />
-            <input type="number" step="0.01" min={0} placeholder="Số tiền USD" className={fieldCls} value={expForm.amountUsd || ''} onChange={e => setExpForm({ ...expForm, amountUsd: Number(e.target.value) || 0 })} />
-            <input type="date" className={fieldCls} value={expForm.incurredDate} onChange={e => setExpForm({ ...expForm, incurredDate: e.target.value })} />
-            <button type="submit" className="rounded-full bg-amber px-4 py-2 text-xs font-bold text-ink sm:col-span-2">+ Lưu chi phí</button>
+            <input required placeholder={vi ? 'Mô tả chi phí' : 'Expense description'} className={`${fieldCls} mt-0 sm:col-span-2`} value={expForm.description} onChange={e => setExpForm({ ...expForm, description: e.target.value })} />
+            <input type="number" step="0.01" min={0} placeholder={vi ? 'Số tiền USD' : 'Amount (USD)'} className={`${fieldCls} mt-0`} value={expForm.amountUsd || ''} onChange={e => setExpForm({ ...expForm, amountUsd: Number(e.target.value) || 0 })} />
+            <input type="date" className={`${fieldCls} mt-0`} value={expForm.incurredDate} onChange={e => setExpForm({ ...expForm, incurredDate: e.target.value })} />
+            <button type="submit" className={`${btnAmber} sm:col-span-2`}>
+              {vi ? 'Lưu chi phí' : 'Save expense'}
+            </button>
           </form>
-          <ul className="mt-4 divide-y divide-sand text-xs">
-            {expenses.map(ex => (
-              <li key={ex.id} className="flex justify-between py-2">
-                <span><strong>{ex.description}</strong> ({ex.incurredDate}) - ${ex.amountUsd}</span>
-                <button type="button" onClick={async () => { await deleteAdminExpense(ex.id); onReload() }} className="text-red-700 hover:underline">Xóa</button>
+          <ul className="mt-4 divide-y divide-sand text-sm">
+            {pgExp.pageItems.map(ex => (
+              <li key={ex.id} className="flex items-center justify-between gap-2 py-2.5">
+                <span className="truncate">
+                  <strong>{ex.description}</strong> ({ex.incurredDate}) - ${ex.amountUsd}
+                </span>
+                <button type="button" onClick={async () => { await deleteAdminExpense(ex.id); onReload() }} className="shrink-0 font-bold text-red-700 hover:underline">
+                  {vi ? 'Xóa' : 'Delete'}
+                </button>
               </li>
             ))}
+            {expenses.length === 0 && (
+              <li className="py-4 text-center text-ink/65">{vi ? 'Chưa có chi phí nào.' : 'No expenses recorded yet.'}</li>
+            )}
           </ul>
+          <Pagination page={pgExp.page} totalPages={pgExp.totalPages} total={pgExp.total} pageSize={pgExp.pageSize} onChange={pgExp.setPage} />
         </div>
       </div>
     </div>
@@ -996,6 +1382,8 @@ export function CustomerDetailPanel({
   onReload: () => void
   flash: (msg: string) => void
 }) {
+  const { lang } = useI18n()
+  const vi = lang === 'vi'
   const [interactions, setInteractions] = useState<CustomerInteraction[]>([])
   const [bookings, setBookings] = useState<{ id: string; bookingCode: string; tourName: string; status: string }[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -1014,66 +1402,90 @@ export function CustomerDetailPanel({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-ink/50" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-ink/50 backdrop-blur-sm" onClick={onClose}>
       <div className="flex h-full w-full max-w-lg flex-col overflow-y-auto bg-ivory p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
-        <div className="flex items-start justify-between border-b border-sand pb-3">
+        <div className="flex items-start justify-between border-b border-sand pb-4">
           <div>
-            <h3 className="font-serif text-xl font-bold text-teal-dark">{customer.name}</h3>
-            <p className="text-xs text-ink/65">{customer.phone} - {customer.email || '-'}</p>
+            <h3 className="font-serif text-2xl font-bold text-teal-dark">{customer.name}</h3>
+            <p className="mt-0.5 text-sm text-ink/75">{customer.phone} | {customer.email || '-'}</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-full border border-sand px-3 py-1 text-sm">×</button>
-        </div>
-
-        <div className="mt-4">
-          <h4 className="text-xs font-bold uppercase tracking-wide text-ink/65">Lịch sử booking ({bookings.length})</h4>
-          <ul className="mt-2 space-y-1.5 text-xs">
-            {bookings.map(b => (
-              <li key={b.id} className="rounded-lg bg-white p-2.5 border border-sand">
-                <strong>{b.bookingCode}</strong> - {b.tourName} ({b.status})
-              </li>
-            ))}
-          </ul>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={vi ? 'Đóng' : 'Close'}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-sand bg-white text-lg hover:border-teal"
+          >
+            ×
+          </button>
         </div>
 
         <div className="mt-5">
-          <h4 className="text-xs font-bold uppercase tracking-wide text-ink/65">Ghi chú chăm sóc khách</h4>
+          <h4 className="text-sm font-bold uppercase tracking-wide text-ink/75">
+            {vi ? `Lịch sử đặt chỗ (${bookings.length})` : `Booking history (${bookings.length})`}
+          </h4>
+          <ul className="mt-2.5 space-y-2 text-sm">
+            {bookings.map(b => (
+              <li key={b.id} className="rounded-xl border border-sand bg-white p-3">
+                <strong className="text-teal-dark">{b.bookingCode}</strong> - {b.tourName} ({b.status})
+              </li>
+            ))}
+            {bookings.length === 0 && (
+              <li className="text-ink/65">{vi ? 'Chưa có đơn đặt chỗ.' : 'No bookings yet.'}</li>
+            )}
+          </ul>
+        </div>
+
+        <div className="mt-6">
+          <h4 className="text-sm font-bold uppercase tracking-wide text-ink/75">
+            {vi ? 'Ghi chú chăm sóc khách hàng' : 'Customer care notes'}
+          </h4>
           <form
-            className="mt-2 space-y-2"
+            className="mt-2.5 space-y-2.5"
             onSubmit={async e => {
               e.preventDefault()
               if (!summary.trim()) return
               const res = await addCustomerInteraction(customer.id, channel, summary.trim())
-              if (!res.ok) return flash(`Lỗi: ${res.error}`)
+              if (!res.ok) return flash(vi ? `Lỗi: ${res.error}` : `Error: ${res.error}`)
               setSummary('')
               const d = await fetchCustomerDetail(customer.id)
               if (d.ok && d.data) setInteractions(d.data.interactions)
-              flash('Đã lưu ghi chú chăm sóc.')
+              flash(vi ? 'Đã lưu ghi chú chăm sóc.' : 'Note saved.')
             }}
           >
             <select className={fieldCls} value={channel} onChange={e => setChannel(e.target.value as CustomerInteraction['channel'])}>
               <option value="whatsapp">WhatsApp</option>
-              <option value="phone">Điện thoại</option>
+              <option value="phone">{vi ? 'Điện thoại' : 'Phone'}</option>
               <option value="email">Email</option>
-              <option value="note">Ghi chú nội bộ</option>
+              <option value="note">{vi ? 'Ghi chú nội bộ' : 'Internal note'}</option>
             </select>
-            <textarea rows={2} className={fieldCls} placeholder="Nội dung trao đổi..." value={summary} onChange={e => setSummary(e.target.value)} />
-            <button type="submit" className="rounded-full bg-teal px-4 py-1.5 text-xs font-bold text-white">+ Lưu ghi chú</button>
+            <textarea
+              rows={2}
+              className={fieldCls}
+              placeholder={vi ? 'Nội dung trao đổi...' : 'Summary of conversation...'}
+              value={summary}
+              onChange={e => setSummary(e.target.value)}
+            />
+            <button type="submit" className={btnPrimary}>
+              {vi ? 'Lưu ghi chú' : 'Save note'}
+            </button>
           </form>
-          <ul className="mt-3 space-y-2 text-xs">
+          <ul className="mt-3 space-y-2 text-sm">
             {interactions.map(it => (
-              <li key={it.id} className="rounded-lg border border-sand bg-white p-2.5">
+              <li key={it.id} className="rounded-xl border border-sand bg-white p-3">
                 <span className="font-bold uppercase text-teal-dark">{it.channel}</span> - {it.createdAt}
-                <p className="mt-1">{it.summary}</p>
+                <p className="mt-1 text-ink/85">{it.summary}</p>
               </li>
             ))}
           </ul>
         </div>
 
         <div className="mt-6 border-t border-sand pt-4">
-          <h4 className="text-xs font-bold uppercase tracking-wide text-ink/65">Gộp hồ sơ trùng lặp</h4>
-          <div className="mt-2 flex gap-2">
-            <select className={fieldCls} value={dupId} onChange={e => setDupId(e.target.value)}>
-              <option value="">-- Chọn hồ sơ trùng để gộp vào đây --</option>
+          <h4 className="text-sm font-bold uppercase tracking-wide text-ink/75">
+            {vi ? 'Gộp hồ sơ trùng lặp' : 'Merge duplicate profile'}
+          </h4>
+          <div className="mt-2.5 flex gap-2">
+            <select className={`${fieldCls} mt-0 flex-1`} value={dupId} onChange={e => setDupId(e.target.value)}>
+              <option value="">{vi ? 'Chọn hồ sơ trùng để gộp' : 'Select duplicate profile'}</option>
               {allCustomers.filter(c => c.id !== customer.id).map(c => (
                 <option key={c.id} value={c.id}>{c.name} ({c.phone})</option>
               ))}
@@ -1082,16 +1494,24 @@ export function CustomerDetailPanel({
               type="button"
               disabled={!dupId}
               onClick={async () => {
-                if (!dupId || !window.confirm('Gộp toàn bộ booking và ghi chú của hồ sơ đã chọn vào khách này?')) return
+                if (
+                  !dupId ||
+                  !window.confirm(
+                    vi
+                      ? 'Gộp toàn bộ đơn đặt chỗ và ghi chú của hồ sơ đã chọn vào khách này?'
+                      : 'Merge all bookings and notes from the selected profile into this customer?'
+                  )
+                )
+                  return
                 const res = await mergeCustomers(customer.id, dupId)
-                if (!res.ok) return flash(`Lỗi gộp: ${res.error}`)
-                flash('Đã gộp hồ sơ khách hàng.')
+                if (!res.ok) return flash(vi ? `Lỗi gộp: ${res.error}` : `Merge failed: ${res.error}`)
+                flash(vi ? 'Đã gộp hồ sơ khách hàng.' : 'Customer profiles merged.')
                 onReload()
                 onClose()
               }}
-              className="shrink-0 rounded-full bg-amber px-4 py-2 text-xs font-bold text-ink disabled:opacity-50"
+              className={`${btnAmber} shrink-0`}
             >
-              Gộp
+              {vi ? 'Gộp' : 'Merge'}
             </button>
           </div>
         </div>

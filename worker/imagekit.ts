@@ -48,15 +48,31 @@ export function isSafeImageUrl(raw: unknown): raw is string {
   }
 }
 
+export const DEFAULT_IMAGEKIT_TRANSFORM = 'e-sharpen,q-90,f-auto'
+
+export function applyImageKitQualityTransform(rawUrl: string): string {
+  if (!isSafeImageUrl(rawUrl)) return rawUrl
+  try {
+    const parsed = new URL(rawUrl.trim())
+    if (!parsed.hostname.endsWith('imagekit.io')) return parsed.toString()
+    if (!parsed.searchParams.has('tr')) {
+      parsed.searchParams.set('tr', DEFAULT_IMAGEKIT_TRANSFORM)
+    }
+    return parsed.toString()
+  } catch {
+    return rawUrl
+  }
+}
+
 export function resolveMediaUrl(
   row: { key: string; url?: string | null },
   urlEndpoint?: string
 ): string {
-  if (isSafeImageUrl(row.url)) return row.url.trim()
+  if (isSafeImageUrl(row.url)) return applyImageKitQualityTransform(row.url.trim())
   const cleanKey = String(row.key || '').replace(/^\/+/, '')
   if (urlEndpoint && isSafeImageUrl(urlEndpoint)) {
     const base = urlEndpoint.trim().replace(/\/+$/, '')
-    return `${base}/${cleanKey}`
+    return applyImageKitQualityTransform(`${base}/${cleanKey}`)
   }
   return `/api/media/${cleanKey}`
 }
@@ -122,7 +138,7 @@ export async function uploadToImageKit(
     ok: true,
     data: {
       fileId,
-      url,
+      url: applyImageKitQualityTransform(url),
       filePath,
       name: String(payload.name ?? params.fileName),
       size: Number(payload.size ?? params.buffer.byteLength),

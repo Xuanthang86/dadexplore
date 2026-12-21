@@ -4,6 +4,7 @@ import type { FaqItem } from '../data/faqs'
 import type { Review } from '../data/reviews'
 import type { Tour } from '../data/tours'
 import type { Vehicle } from '../data/vehicles'
+import { enhanceImageForUpload } from './imageEnhance'
 import type { ServicePrice } from './pricing'
 import type {
   AdminUser,
@@ -399,9 +400,10 @@ export function deleteAdminPressMedia(id: string) {
 export function fetchAdminMedia() {
   return request<{ items: MediaAssetItem[] }>('/admin/media', { method: 'GET' })
 }
-export function uploadAdminMedia(file: File, meta?: { altEn?: string; altVi?: string; category?: string }) {
+export async function uploadAdminMedia(file: File, meta?: { altEn?: string; altVi?: string; category?: string }) {
+  const { file: processedFile } = await enhanceImageForUpload(file)
   const form = new FormData()
-  form.append('file', file)
+  form.append('file', processedFile)
   if (meta?.altEn) form.append('altEn', meta.altEn)
   if (meta?.altVi) form.append('altVi', meta.altVi)
   if (meta?.category) form.append('category', meta.category)
@@ -444,8 +446,14 @@ export function fetchAdminUsers() {
 export function createAdminUser(payload: { email: string; name: string; role: AdminUser['role']; password: string }) {
   return request<{ ok: boolean; user: AdminUser }>('/admin/users', { method: 'POST', body: JSON.stringify(payload) })
 }
-export function updateAdminUser(id: string, patch: { name?: string; role?: AdminUser['role']; active?: number | boolean; newPassword?: string }) {
-  return request<{ ok: boolean }>(`/admin/users/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) })
+export function updateAdminUser(
+  id: string,
+  patch: { name?: string; email?: string; role?: AdminUser['role']; active?: number | boolean; newPassword?: string }
+) {
+  return request<{ ok: boolean; user?: AdminUser }>(`/admin/users/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) })
+}
+export function updateAdminSelfProfile(patch: { name?: string; email?: string; newPassword?: string }) {
+  return request<{ ok: boolean; user: AdminUser }>('/admin/me', { method: 'PATCH', body: JSON.stringify(patch) })
 }
 export function revokeAdminUserSessions(id: string) {
   return request<{ ok: boolean }>(`/admin/users/${encodeURIComponent(id)}/revoke-sessions`, { method: 'POST' })

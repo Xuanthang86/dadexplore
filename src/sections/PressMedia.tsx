@@ -17,7 +17,7 @@ export default function PressMedia({ items, settings }: PressMediaProps) {
   const published = (items ?? []).filter(i => i.published)
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-8 md:py-10">
+    <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8 md:py-10">
       <div className="rounded-2xl border border-sand bg-white p-5 md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-5">
           <div className="max-w-xl">

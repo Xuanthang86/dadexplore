@@ -1,6 +1,7 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import BookingDetailModal from '../components/admin/BookingDetailModal'
 import { FaqsManager, ReviewsManager, ToursManager, VehiclesManager } from '../components/admin/ContentEditors'
+import { DashboardTab } from '../components/admin/DashboardTab'
 import {
   BlogsTab,
   CustomerDetailPanel,
@@ -11,12 +12,24 @@ import {
   PressTab,
   ReportsTab,
 } from '../components/admin/ExtendedTabs'
+import { Pagination, usePagination } from '../components/admin/Pagination'
+import { PasswordField } from '../components/LoginModal'
 import PriceDisplay from '../components/PriceDisplay'
 import type { DestinationRegion } from '../data/destinations'
 import type { FaqItem } from '../data/faqs'
 import type { Review } from '../data/reviews'
 import type { Tour } from '../data/tours'
 import type { Vehicle } from '../data/vehicles'
+import {
+  ADMIN_NAV_LABELS,
+  auditActionLabel,
+  customerSegmentLabel,
+  formatPricingEntityName,
+  newsletterStatusLabel,
+  roleBadgeClass,
+  roleLabel,
+  todayIsoLocal,
+} from '../lib/adminI18n'
 import {
   addAdminSubscriber,
   adminLogin,
@@ -64,9 +77,11 @@ import {
   saveAdminVehicle,
   updateAdminBooking,
   updateAdminCustomer,
+  updateAdminSelfProfile,
   updateAdminSubscriber,
   updateAdminUser,
 } from '../lib/api'
+import { useI18n } from '../lib/i18n'
 import { readLocalStore } from '../lib/localStore'
 import { PriceMode, PriceUnit, ServicePrice } from '../lib/pricing'
 import {
@@ -93,8 +108,10 @@ import {
 } from '../lib/types'
 
 interface AdminPageProps {
+  initialUser?: AdminUser | null
   onBack: () => void
   onDataChanged: () => void
+  onLoggedOut?: () => void
 }
 
 type AdminTab =
@@ -118,34 +135,73 @@ type AdminTab =
   | 'staff'
   | 'audit'
 
-const NAV_ITEMS: { id: AdminTab; label: string }[] = [
-  { id: 'dashboard', label: 'Tổng quan' },
-  { id: 'reports', label: 'Báo cáo' },
-  { id: 'bookings', label: 'Booking' },
-  { id: 'customers', label: 'Khách hàng (CRM)' },
-  { id: 'operations', label: 'Điều phối xe' },
-  { id: 'finance', label: 'Tài chính' },
-  { id: 'tours', label: 'Tour' },
-  { id: 'vehicles', label: 'Loại xe' },
-  { id: 'destinations', label: 'Điểm đến' },
-  { id: 'pricing', label: 'Bảng giá' },
-  { id: 'blogs', label: 'Cẩm nang / Blog' },
-  { id: 'press', label: 'Báo chí' },
-  { id: 'reviews', label: 'Đánh giá' },
-  { id: 'faqs', label: 'Hỏi đáp' },
-  { id: 'media', label: 'Thư viện ImageKit' },
-  { id: 'newsletter', label: 'Bản tin' },
-  { id: 'settings', label: 'Cài đặt' },
-  { id: 'staff', label: 'Nhân sự & Quyền' },
-  { id: 'audit', label: 'Nhật ký hệ thống' },
+const NAV_IDS: AdminTab[] = [
+  'dashboard',
+  'reports',
+  'bookings',
+  'customers',
+  'operations',
+  'finance',
+  'tours',
+  'vehicles',
+  'destinations',
+  'pricing',
+  'blogs',
+  'press',
+  'reviews',
+  'faqs',
+  'media',
+  'newsletter',
+  'settings',
+  'staff',
+  'audit',
 ]
 
-const fieldCls =
-  'mt-1 block min-h-[2.4rem] w-full rounded-lg border border-sand bg-ivory px-3 py-1.5 text-sm text-ink focus:border-teal focus:outline-none'
+const IDLE_TIMEOUT_MS = 30 * 60 * 1000
+const LAST_ACTIVITY_KEY = 'dad_admin_last_activity'
 
-export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
-  const [user, setUser] = useState<AdminUser | null>(null)
-  const [checkingAuth, setCheckingAuth] = useState(true)
+const fieldCls =
+  'mt-1.5 block min-h-[2.6rem] w-full rounded-xl border border-sand bg-ivory px-3.5 py-2 text-sm text-ink focus:border-teal focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal/15'
+
+const btnPrimary =
+  'inline-flex items-center justify-center rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark disabled:opacity-50'
+
+const btnSecondary =
+  'inline-flex items-center justify-center rounded-full border border-teal/40 bg-white px-4 py-2 text-sm font-semibold text-teal-dark transition hover:border-teal hover:bg-teal/5'
+
+function readLastActivity(): number {
+  try {
+    const raw = window.localStorage.getItem(LAST_ACTIVITY_KEY)
+    const num = raw ? Number(raw) : 0
+    return Number.isFinite(num) ? num : 0
+  } catch {
+    return 0
+  }
+}
+
+function writeLastActivity(ts = Date.now()) {
+  try {
+    window.localStorage.setItem(LAST_ACTIVITY_KEY, String(ts))
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function clearLastActivity() {
+  try {
+    window.localStorage.removeItem(LAST_ACTIVITY_KEY)
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export default function AdminPage({ initialUser = null, onBack, onDataChanged, onLoggedOut }: AdminPageProps) {
+  const { lang, setLang } = useI18n()
+  const vi = lang === 'vi'
+  const minDate = todayIsoLocal()
+
+  const [user, setUser] = useState<AdminUser | null>(initialUser)
+  const [checkingAuth, setCheckingAuth] = useState(!initialUser)
   const [apiOffline, setApiOffline] = useState(false)
 
   const [email, setEmail] = useState('')
@@ -211,11 +267,72 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
 
   const [subEmail, setSubEmail] = useState('')
   const [newStaff, setNewStaff] = useState({ name: '', email: '', role: 'staff' as AdminUser['role'], password: '' })
+  const [editingStaff, setEditingStaff] = useState<{
+    id: string
+    name: string
+    email: string
+    role: AdminUser['role']
+    newPassword: string
+  } | null>(null)
+  const [editingSelf, setEditingSelf] = useState<{
+    name: string
+    email: string
+    newPassword: string
+  } | null>(null)
+
+  const lastWriteRef = useRef(0)
 
   const flash = useCallback((text: string, isError = false) => {
     setNotice({ text, isError })
     window.setTimeout(() => setNotice(prev => (prev?.text === text ? null : prev)), 4500)
   }, [])
+
+  const forceIdleLogout = useCallback(async () => {
+    clearLastActivity()
+    await adminLogout().catch(() => undefined)
+    setUser(null)
+    setAuthError(
+      vi
+        ? 'Phiên đăng nhập đã hết hạn sau 30 phút không hoạt động. Vui lòng đăng nhập lại.'
+        : 'Your session expired after 30 minutes of inactivity. Please sign in again.'
+    )
+    onLoggedOut?.()
+    setTab('dashboard')
+  }, [onLoggedOut, vi])
+
+  // Track user activity & auto-logout ONLY after 30 minutes of inactivity
+  useEffect(() => {
+    if (!user) return
+    const last = readLastActivity()
+    if (last > 0 && Date.now() - last > IDLE_TIMEOUT_MS) {
+      forceIdleLogout()
+      return
+    }
+    if (last === 0) writeLastActivity()
+
+    const bump = () => {
+      const now = Date.now()
+      if (now - lastWriteRef.current > 15_000) {
+        lastWriteRef.current = now
+        writeLastActivity(now)
+      }
+    }
+
+    const events = ['mousedown', 'keydown', 'scroll', 'touchstart', 'click'] as const
+    events.forEach(ev => window.addEventListener(ev, bump, { passive: true }))
+
+    const timer = window.setInterval(() => {
+      const prev = readLastActivity()
+      if (prev > 0 && Date.now() - prev > IDLE_TIMEOUT_MS) {
+        forceIdleLogout()
+      }
+    }, 30_000)
+
+    return () => {
+      events.forEach(ev => window.removeEventListener(ev, bump))
+      window.clearInterval(timer)
+    }
+  }, [user, forceIdleLogout])
 
   const loadBookings = useCallback(async () => {
     const res = await fetchAdminBookings({
@@ -224,7 +341,7 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
       q: bookingSearch.trim() || undefined,
       includeArchived,
       page: 1,
-      pageSize: 100,
+      pageSize: 200,
     })
     if (res.ok && res.data) {
       setBookings(res.data.bookings)
@@ -235,8 +352,15 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
   const loadTabData = useCallback(
     async (activeTab: AdminTab) => {
       if (activeTab === 'dashboard') {
-        const res = await fetchDashboard()
-        if (res.ok && res.data) setDashboard(res.data)
+        const [dRes, bRes] = await Promise.all([
+          fetchDashboard(),
+          fetchAdminBookings({ page: 1, pageSize: 200, includeArchived: true }),
+        ])
+        if (dRes.ok && dRes.data) setDashboard(dRes.data)
+        if (bRes.ok && bRes.data) {
+          setBookings(bRes.data.bookings)
+          setBookingsTotal(bRes.data.total ?? bRes.data.bookings.length)
+        }
       } else if (activeTab === 'reports') {
         const res = await fetchReports()
         if (res.ok && res.data) setReports(res.data)
@@ -248,7 +372,7 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
         const res = await fetchAdminCustomers()
         if (res.ok && res.data) setCustomers(res.data.customers)
       } else if (activeTab === 'operations') {
-        const [opRes, bRes] = await Promise.all([fetchAdminOperations(), fetchAdminBookings({ pageSize: 100 })])
+        const [opRes, bRes] = await Promise.all([fetchAdminOperations(), fetchAdminBookings({ pageSize: 200 })])
         if (opRes.ok && opRes.data) {
           setDrivers(opRes.data.drivers)
           setGuides(opRes.data.guides)
@@ -257,7 +381,7 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
         }
         if (bRes.ok && bRes.data) setBookings(bRes.data.bookings)
       } else if (activeTab === 'finance') {
-        const [fRes, bRes] = await Promise.all([fetchAdminFinance(), fetchAdminBookings({ pageSize: 100 })])
+        const [fRes, bRes] = await Promise.all([fetchAdminFinance(), fetchAdminBookings({ pageSize: 200 })])
         if (fRes.ok && fRes.data) {
           setFinanceSummary(fRes.data.summary)
           setPayments(fRes.data.payments)
@@ -325,20 +449,43 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
   )
 
   useEffect(() => {
+    if (initialUser) {
+      const last = readLastActivity()
+      if (last > 0 && Date.now() - last > IDLE_TIMEOUT_MS) {
+        forceIdleLogout()
+      } else {
+        writeLastActivity()
+        setUser(initialUser)
+      }
+      setCheckingAuth(false)
+      return
+    }
     let active = true
     adminMe().then(res => {
       if (!active) return
       if (res.backendUnavailable) {
         setApiOffline(true)
       } else if (res.ok && res.data) {
-        setUser(res.data.user)
+        const last = readLastActivity()
+        if (last > 0 && Date.now() - last > IDLE_TIMEOUT_MS) {
+          adminLogout().catch(() => undefined)
+          clearLastActivity()
+          setAuthError(
+            vi
+              ? 'Phiên đăng nhập đã hết hạn sau 30 phút không hoạt động. Vui lòng đăng nhập lại.'
+              : 'Session expired after 30 minutes of inactivity. Please sign in again.'
+          )
+        } else {
+          writeLastActivity()
+          setUser(res.data.user)
+        }
       }
       setCheckingAuth(false)
     })
     return () => {
       active = false
     }
-  }, [])
+  }, [initialUser, forceIdleLogout, vi])
 
   useEffect(() => {
     if (user) {
@@ -354,21 +501,28 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
     setLoggingIn(false)
     if (res.backendUnavailable) {
       setApiOffline(true)
-      setAuthError('Máy chủ Cloudflare Worker / D1 chưa kết nối trong môi trường xem trước này. Không thể bỏ qua bước đăng nhập.')
+      setAuthError(
+        vi
+          ? 'Máy chủ chưa kết nối trong môi trường xem trước này. Không thể bỏ qua bước đăng nhập.'
+          : 'API server is unavailable in this preview environment.'
+      )
       return
     }
     if (!res.ok || !res.data) {
-      setAuthError(res.error || 'Sai email hoặc mật khẩu.')
+      setAuthError(res.error || (vi ? 'Sai email hoặc mật khẩu.' : 'Invalid email or password.'))
       return
     }
     setPassword('')
     setApiOffline(false)
+    writeLastActivity()
     setUser(res.data.user)
   }
 
   const handleLogout = async () => {
+    clearLastActivity()
     await adminLogout()
     setUser(null)
+    onLoggedOut?.()
     setTab('dashboard')
   }
 
@@ -383,84 +537,124 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
     )
   }, [customers, customerSearch])
 
+  const pgBookings = usePagination(bookings, 10)
+  const pgCustomers = usePagination(filteredCustomers, 10)
+  const pgSubscribers = usePagination(subscribers, 12)
+  const pgStaff = usePagination(staff, 10)
+  const pgAudit = usePagination(auditLogs, 15)
+
   const exportLegacyLocalJson = () => {
     const legacy = readLocalStore()
     const blob = new Blob([JSON.stringify(legacy, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `dadexplore-legacy-localstore-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `dadexplore-legacy-localstore-${todayIsoLocal()}.json`
     a.click()
     URL.revokeObjectURL(url)
-    flash('Đã xuất dữ liệu legacy localStorage thành tệp JSON để sao lưu.')
+    flash(vi ? 'Đã xuất tệp JSON sao lưu.' : 'Legacy backup JSON exported.')
   }
 
   if (checkingAuth) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-ivory text-sm text-ink/70">
-        Đang kiểm tra phiên đăng nhập Quản trị...
+      <div className="flex min-h-screen items-center justify-center bg-ivory text-base font-medium text-ink/75">
+        {vi ? 'Đang kiểm tra phiên đăng nhập Quản trị...' : 'Checking admin session...'}
       </div>
     )
   }
 
   if (!user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-sand/60 px-4 py-12">
-        <div className="w-full max-w-md rounded-2xl border border-sand bg-ivory p-7 shadow-lg">
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-ink/45 px-4 py-12 backdrop-blur-md">
+        <img
+          src="/images/hero-danang.webp"
+          alt=""
+          referrerPolicy="no-referrer"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-45 blur-sm"
+        />
+        <div className="relative w-full max-w-md rounded-2xl border border-sand/80 bg-white p-7 shadow-2xl">
           <button
             type="button"
             onClick={onBack}
-            className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-teal/30 bg-white px-4 py-1.5 text-xs font-semibold text-teal-dark shadow-sm transition hover:border-teal hover:bg-teal hover:text-white"
+            aria-label={vi ? 'Đóng khung đăng nhập' : 'Close login dialog'}
+            className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-sand text-lg leading-none text-ink/65 transition hover:border-teal hover:bg-sand/40 hover:text-ink"
           >
-            <span aria-hidden="true">←</span>
-            <span>Về trang chủ</span>
+            ×
           </button>
-          <h1 className="font-serif text-3xl font-bold text-teal-dark">Quản trị DAD Explore</h1>
+          <div className="mb-4">
+            <img
+              src="/images/dad-logo.png"
+              alt="DAD Explore"
+              width={480}
+              height={406}
+              referrerPolicy="no-referrer"
+              className="h-12 w-auto object-contain"
+            />
+          </div>
+          <h1 className="font-serif text-2xl font-bold text-teal-dark sm:text-3xl">
+            {vi ? 'Đăng nhập Quản trị' : 'Admin Sign In'}
+          </h1>
 
           {apiOffline && (
             <>
-              <p className="mt-1.5 text-justify text-xs leading-relaxed text-ink/75">
-                Hệ thống quản trị CMS &amp; CRM yêu cầu xác thực trực tiếp qua Cloudflare Worker + D1.
+              <p className="mt-1.5 text-justify text-sm leading-relaxed text-ink/75">
+                {vi
+                  ? 'Hệ thống quản trị yêu cầu xác thực trực tiếp qua máy chủ.'
+                  : 'Admin CMS requires live backend authentication.'}
               </p>
               <div className="mt-4 rounded-xl border border-amber bg-amber/15 p-3.5 text-xs leading-relaxed text-ink">
-                <strong>Máy chủ API chưa kết nối:</strong> Môi trường xem trước tĩnh hiện không gắn Cloudflare D1 / ImageKit nên không thể đăng nhập giả hay lưu dữ liệu cục bộ. Khi triển khai lên Cloudflare Workers, đăng nhập bằng tài khoản admin đã khởi tạo qua <code className="font-mono">bootstrap-admin.mjs</code>.
+                <strong>{vi ? 'Máy chủ API chưa kết nối:' : 'API offline:'}</strong>{' '}
+                {vi
+                  ? 'Môi trường xem trước hiện không gắn cơ sở dữ liệu nên chưa thể đăng nhập trực tiếp.'
+                  : 'Preview environment is running without a connected database.'}
               </div>
             </>
           )}
 
           <form onSubmit={handleLogin} className="mt-5 space-y-4">
-            <label className="block text-xs font-semibold">
-              Email quản trị
+            <label className="block text-sm font-semibold text-ink">
+              {vi ? 'Email quản trị' : 'Admin email'}
               <input
                 type="email"
                 required
-                className={fieldCls}
+                autoComplete="email"
+                className="mt-1 block min-h-[2.65rem] w-full rounded-xl border border-sand bg-ivory/60 px-3.5 py-2 text-sm font-normal text-ink transition focus:border-teal focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal/20"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 placeholder="admin@dadexplore.com"
               />
             </label>
-            <label className="block text-xs font-semibold">
-              Mật khẩu
-              <input
-                type="password"
-                required
-                className={fieldCls}
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-              />
-            </label>
+            <PasswordField
+              label={vi ? 'Mật khẩu' : 'Password'}
+              value={password}
+              onChange={setPassword}
+              placeholder={vi ? 'Nhập mật khẩu' : 'Enter password'}
+            />
             {authError && (
-              <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800">
+              <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-800">
                 {authError}
               </p>
             )}
             <button
               type="submit"
               disabled={loggingIn}
-              className="w-full rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-dark disabled:opacity-60"
+              className="w-full rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark disabled:opacity-60"
             >
-              {loggingIn ? 'Đang đăng nhập...' : 'Đăng nhập Quản trị'}
+              {loggingIn
+                ? vi
+                  ? 'Đang đăng nhập...'
+                  : 'Signing in...'
+                : vi
+                  ? 'Đăng nhập Quản trị'
+                  : 'Sign In'}
+            </button>
+            <button
+              type="button"
+              onClick={onBack}
+              className="w-full rounded-full border border-sand bg-white px-5 py-2 text-sm font-semibold text-ink/75 transition hover:border-teal hover:text-teal-dark"
+            >
+              {vi ? '← Quay lại trang chủ' : '← Back to website'}
             </button>
           </form>
         </div>
@@ -470,154 +664,135 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
 
   return (
     <div className="min-h-screen bg-ivory lg:flex">
-      {/* Responsive Sidebar / Mobile Top Bar */}
-      <aside className="border-b border-sand bg-teal-dark text-ivory lg:min-h-screen lg:w-60 lg:shrink-0 lg:border-b-0 lg:border-r">
-        <div className="flex items-center justify-between gap-2 px-4 py-3 lg:block lg:p-5">
-          <div>
-            <p className="font-serif text-lg font-bold">DAD Explore CMS</p>
-            <p className="text-[11px] text-ivory/70">
-              {user.name} - {user.role}
-            </p>
+      {/* Sidebar with Logo, Language Switcher, Profile button & Larger Nav */}
+      <aside className="border-b border-sand bg-teal-dark text-ivory lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+        <div className="px-4 py-4 lg:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="inline-flex items-center gap-2.5 rounded-xl bg-ivory px-3 py-1.5 shadow-sm">
+              <img
+                src="/images/dad-logo.png"
+                alt="DAD Explore"
+                width={480}
+                height={406}
+                referrerPolicy="no-referrer"
+                className="h-9 w-auto object-contain"
+              />
+            </div>
+
+            {/* Bilingual VI / EN Switcher */}
+            <div className="inline-flex overflow-hidden rounded-lg border border-ivory/30 bg-white/10 p-0.5 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setLang('vi')}
+                className={`rounded-md px-2.5 py-1 transition ${
+                  lang === 'vi' ? 'bg-ivory text-teal-dark' : 'text-ivory/85 hover:text-white'
+                }`}
+              >
+                VI
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang('en')}
+                className={`rounded-md px-2.5 py-1 transition ${
+                  lang === 'en' ? 'bg-ivory text-teal-dark' : 'text-ivory/85 hover:text-white'
+                }`}
+              >
+                EN
+              </button>
+            </div>
           </div>
-          <div className="flex gap-2 lg:mt-3">
+
+          <div className="mt-3">
+            <p className="font-serif text-base font-bold text-ivory">{user.name}</p>
+            <span className="mt-1 inline-block rounded-full bg-amber/90 px-2.5 py-0.5 text-xs font-bold text-ink">
+              {roleLabel(user.role, lang)}
+            </span>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={onBack}
-              className="rounded-full border border-ivory/30 px-3 py-1 text-[11px] font-medium hover:bg-ivory/10"
+              className="rounded-full border border-ivory/35 px-3 py-1.5 text-xs font-semibold text-ivory transition hover:bg-ivory/15"
             >
-              Website
+              {vi ? 'Xem website' : 'Storefront'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditingSelf({ name: user.name, email: user.email, newPassword: '' })}
+              className="rounded-full border border-ivory/35 px-3 py-1.5 text-xs font-semibold text-ivory transition hover:bg-ivory/15"
+            >
+              {vi ? 'Tài khoản' : 'Profile'}
             </button>
             <button
               type="button"
               onClick={handleLogout}
-              className="rounded-full bg-amber px-3 py-1 text-[11px] font-bold text-ink hover:brightness-95"
+              className="rounded-full bg-amber px-3.5 py-1.5 text-xs font-bold text-ink transition hover:brightness-95"
             >
-              Đăng xuất
+              {vi ? 'Đăng xuất' : 'Sign out'}
             </button>
           </div>
         </div>
 
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:gap-0.5 lg:px-3 lg:pb-6">
-          {NAV_ITEMS.map(item => (
+        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:gap-1 lg:px-3 lg:pb-6">
+          {NAV_IDS.map(id => (
             <button
-              key={item.id}
+              key={id}
               type="button"
-              onClick={() => setTab(item.id)}
-              className={`shrink-0 rounded-lg px-3 py-2 text-left text-xs font-medium transition ${
-                tab === item.id ? 'bg-ivory text-teal-dark font-bold' : 'text-ivory/85 hover:bg-ivory/10'
+              onClick={() => setTab(id)}
+              className={`shrink-0 rounded-xl px-3.5 py-2.5 text-left text-sm sm:text-[15px] transition ${
+                tab === id
+                  ? 'bg-ivory font-bold text-teal-dark shadow-sm'
+                  : 'font-medium text-ivory/90 hover:bg-ivory/12 hover:text-white'
               }`}
             >
-              {item.label}
+              {ADMIN_NAV_LABELS[lang][id]}
             </button>
           ))}
         </nav>
       </aside>
 
       {/* Main Content */}
-      <div className="min-w-0 flex-1 p-4 sm:p-6">
+      <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
         {notice && (
           <div
             role="status"
-            className={`mb-4 rounded-xl border px-4 py-2.5 text-xs font-medium ${
+            className={`mb-5 rounded-xl border px-4 py-3 text-sm font-semibold shadow-sm ${
               notice.isError
                 ? 'border-red-200 bg-red-50 text-red-900'
-                : 'border-teal/30 bg-teal/10 text-teal-dark'
+                : 'border-teal/35 bg-teal/10 text-teal-dark'
             }`}
           >
             {notice.text}
           </div>
         )}
 
-        {/* DASHBOARD */}
-        {tab === 'dashboard' && (
-          <div className="space-y-5">
-            <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">Tổng quan vận hành</h1>
-            {dashboard ? (
-              <>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  {[
-                    { label: 'Tổng booking', val: dashboard.totalBookings },
-                    { label: 'Yêu cầu mới', val: dashboard.newInquiries },
-                    { label: 'Đã xác nhận', val: dashboard.confirmedBookings },
-                    { label: 'Hoàn tất', val: dashboard.completedTours },
-                    { label: 'Doanh thu (USD)', val: `$${dashboard.revenueUsd.toLocaleString()}` },
-                    { label: 'Tỷ lệ chuyển đổi', val: `${dashboard.conversionRate ?? 0}%` },
-                    { label: 'Khách hàng CRM', val: dashboard.customerCount ?? 0 },
-                    { label: 'Đăng ký bản tin', val: dashboard.subscriberCount ?? 0 },
-                  ].map(card => (
-                    <div key={card.label} className="rounded-2xl border border-sand bg-white p-4 shadow-sm">
-                      <p className="text-xs text-ink/60">{card.label}</p>
-                      <p className="mt-1 font-serif text-2xl font-bold text-teal-dark">{card.val}</p>
-                    </div>
-                  ))}
-                </div>
-
-                {(dashboard.alerts?.length ?? 0) > 0 && (
-                  <div className="rounded-2xl border border-amber bg-amber/10 p-5">
-                    <h2 className="font-serif text-lg font-bold text-ink">Cảnh báo cần xử lý ngay</h2>
-                    <ul className="mt-2 space-y-1.5 text-xs">
-                      {dashboard.alerts!.map(al => (
-                        <li key={al.bookingCode}>
-                          <strong>{al.bookingCode}</strong> - {al.tourName} - {al.status} - Ngày đi:{' '}
-                          {al.travelDate || 'Linh hoạt'}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                <div className="grid gap-5 lg:grid-cols-2">
-                  <div className="rounded-2xl border border-sand bg-white p-5">
-                    <h2 className="font-serif text-lg font-bold text-ink">Tour phổ biến</h2>
-                    <ul className="mt-3 divide-y divide-sand text-xs">
-                      {dashboard.popularTours.map(pt => (
-                        <li key={pt.tourName} className="flex justify-between py-2">
-                          <span>{pt.tourName}</span>
-                          <span className="font-bold text-teal-dark">{pt.count}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="rounded-2xl border border-sand bg-white p-5">
-                    <h2 className="font-serif text-lg font-bold text-ink">Hoạt động gần đây</h2>
-                    <ul className="mt-3 divide-y divide-sand text-xs">
-                      {dashboard.recentActivities.slice(0, 8).map(act => (
-                        <li key={act.id} className="py-2">
-                          <strong>{act.action}</strong> - {act.entityType} ({act.userEmail || 'hệ thống'})
-                          <span className="block text-[11px] text-ink/55">{act.createdAt}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <p className="text-sm text-ink/65">Đang tải dữ liệu tổng quan từ D1...</p>
-            )}
-          </div>
-        )}
+        {/* DASHBOARD WITH SELECTABLE TIME RANGE */}
+        {tab === 'dashboard' && <DashboardTab dashboard={dashboard} bookings={bookings} />}
 
         {/* REPORTS */}
         {tab === 'reports' && <ReportsTab reports={reports} />}
 
         {/* BOOKINGS */}
         {tab === 'bookings' && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h1 className="font-serif text-2xl font-bold text-ink">Quản lý Booking ({bookingsTotal})</h1>
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+                  {vi ? `Quản lý đặt chỗ (${bookingsTotal})` : `Bookings (${bookingsTotal})`}
+                </h1>
+                <p className="mt-1 text-sm font-medium text-ink/80">
+                  {vi
+                    ? 'Theo dõi yêu cầu mới, tạo đơn thủ công, gửi báo giá và cập nhật trạng thái.'
+                    : 'Track inquiries, create manual bookings, issue quotes, and update statuses.'}
+                </p>
+              </div>
               <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowNewBooking(v => !v)}
-                  className="rounded-full bg-teal px-4 py-2 text-xs font-bold text-white hover:bg-teal-dark"
-                >
-                  + Tạo booking thủ công
+                <button type="button" onClick={() => setShowNewBooking(v => !v)} className={btnPrimary}>
+                  {vi ? 'Tạo đặt chỗ thủ công' : 'Create manual booking'}
                 </button>
-                <a
-                  href={bookingsExportCsvUrl()}
-                  className="rounded-full border border-teal px-4 py-2 text-xs font-semibold text-teal hover:bg-teal hover:text-white"
-                >
-                  Xuất CSV
+                <a href={bookingsExportCsvUrl()} className={btnSecondary}>
+                  {vi ? 'Xuất CSV' : 'Export CSV'}
                 </a>
               </div>
             </div>
@@ -626,133 +801,147 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
               <form
                 onSubmit={async e => {
                   e.preventDefault()
+                  if (newBk.travelDate && newBk.travelDate < minDate) {
+                    return flash(vi ? 'Ngày đi không được là ngày đã qua.' : 'Travel date cannot be in the past.', true)
+                  }
                   const res = await createAdminBooking({
                     ...newBk,
                     optionalServices: [],
-                    currency: 'VND',
+                    currency: vi ? 'VND' : 'USD',
                     priceMode: 'contact',
-                    lang: 'vi',
+                    lang,
                   })
-                  if (!res.ok) return flash(`Lỗi tạo booking: ${res.error}`, true)
+                  if (!res.ok) return flash(vi ? `Lỗi tạo đơn: ${res.error}` : `Create failed: ${res.error}`, true)
                   setShowNewBooking(false)
                   setNewBk({ ...newBk, customerName: '', customerPhone: '', customerEmail: '', notes: '' })
-                  flash('Đã tạo booking mới vào D1.')
+                  flash(vi ? 'Đã tạo đơn đặt chỗ mới.' : 'Booking created.')
                   loadBookings()
                 }}
-                className="grid gap-3 rounded-2xl border border-teal/40 bg-white p-5 sm:grid-cols-2 lg:grid-cols-3"
+                className="grid gap-3 rounded-2xl border border-teal/40 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-3"
               >
-                <input required placeholder="Họ tên khách *" className={fieldCls} value={newBk.customerName} onChange={e => setNewBk({ ...newBk, customerName: e.target.value })} />
-                <input required placeholder="Số điện thoại / WhatsApp *" className={fieldCls} value={newBk.customerPhone} onChange={e => setNewBk({ ...newBk, customerPhone: e.target.value })} />
-                <input placeholder="Email" className={fieldCls} value={newBk.customerEmail} onChange={e => setNewBk({ ...newBk, customerEmail: e.target.value })} />
-                <input placeholder="Tên dịch vụ / tour" className={fieldCls} value={newBk.tourName} onChange={e => setNewBk({ ...newBk, tourName: e.target.value })} />
-                <input type="date" className={fieldCls} value={newBk.travelDate} onChange={e => setNewBk({ ...newBk, travelDate: e.target.value })} />
-                <button type="submit" className="rounded-full bg-teal px-4 py-2 text-xs font-bold text-white">Lưu booking</button>
+                <input required placeholder={vi ? 'Họ tên khách hàng *' : 'Customer name *'} className={`${fieldCls} mt-0`} value={newBk.customerName} onChange={e => setNewBk({ ...newBk, customerName: e.target.value })} />
+                <input required placeholder={vi ? 'Số điện thoại / WhatsApp *' : 'Phone / WhatsApp *'} className={`${fieldCls} mt-0`} value={newBk.customerPhone} onChange={e => setNewBk({ ...newBk, customerPhone: e.target.value })} />
+                <input placeholder="Email" className={`${fieldCls} mt-0`} value={newBk.customerEmail} onChange={e => setNewBk({ ...newBk, customerEmail: e.target.value })} />
+                <input placeholder={vi ? 'Tên dịch vụ / tour' : 'Service / tour name'} className={`${fieldCls} mt-0`} value={newBk.tourName} onChange={e => setNewBk({ ...newBk, tourName: e.target.value })} />
+                <input type="date" min={minDate} className={`${fieldCls} mt-0`} value={newBk.travelDate} onChange={e => setNewBk({ ...newBk, travelDate: e.target.value })} />
+                <button type="submit" className={btnPrimary}>{vi ? 'Lưu đơn đặt chỗ' : 'Save booking'}</button>
               </form>
             )}
 
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <input
-                placeholder="Tìm mã, tên, SĐT..."
-                className={fieldCls}
+                placeholder={vi ? 'Tìm mã đơn, tên, SĐT...' : 'Search code, name, phone...'}
+                className={`${fieldCls} mt-0`}
                 value={bookingSearch}
                 onChange={e => setBookingSearch(e.target.value)}
               />
-              <select className={fieldCls} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-                <option value="all">Tất cả trạng thái</option>
+              <select className={`${fieldCls} mt-0`} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+                <option value="all">{vi ? 'Tất cả trạng thái' : 'All statuses'}</option>
                 {BOOKING_STATUSES.map(s => (
-                  <option key={s.value} value={s.value}>{s.labelVi}</option>
+                  <option key={s.value} value={s.value}>{vi ? s.labelVi : s.labelEn}</option>
                 ))}
               </select>
-              <select className={fieldCls} value={serviceFilter} onChange={e => setServiceFilter(e.target.value)}>
-                <option value="all">Tất cả dịch vụ</option>
-                <option value="tour">Tour</option>
-                <option value="private_car">Thuê xe riêng</option>
-                <option value="airport_transfer">Đón sân bay</option>
-                <option value="custom">Thiết kế riêng</option>
+              <select className={`${fieldCls} mt-0`} value={serviceFilter} onChange={e => setServiceFilter(e.target.value)}>
+                <option value="all">{vi ? 'Tất cả dịch vụ' : 'All services'}</option>
+                <option value="tour">{vi ? 'Tour riêng' : 'Private tour'}</option>
+                <option value="private_car">{vi ? 'Thuê xe riêng' : 'Private car'}</option>
+                <option value="airport_transfer">{vi ? 'Đón sân bay' : 'Airport transfer'}</option>
+                <option value="custom">{vi ? 'Thiết kế riêng' : 'Custom'}</option>
               </select>
-              <div className="flex items-center gap-3 pt-1">
-                <label className="flex items-center gap-1.5 text-xs">
+              <div className="flex items-center gap-3">
+                <label className="flex items-center gap-2 text-sm font-medium text-ink">
                   <input type="checkbox" checked={includeArchived} onChange={e => setIncludeArchived(e.target.checked)} />
-                  Gồm lưu trữ
+                  {vi ? 'Gồm lưu trữ' : 'Archived'}
                 </label>
-                <button type="button" onClick={loadBookings} className="rounded-full bg-sand px-3 py-1.5 text-xs font-bold">
-                  Lọc
+                <button type="button" onClick={loadBookings} className={btnSecondary}>
+                  {vi ? 'Lọc' : 'Filter'}
                 </button>
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-2xl border border-sand bg-white">
-              <table className="w-full min-w-[760px] text-left text-xs">
-                <thead className="border-b border-sand bg-ivory text-ink/65">
+            <div className="overflow-x-auto rounded-2xl border border-sand bg-white shadow-sm">
+              <table className="w-full min-w-[780px] text-left text-sm">
+                <thead className="border-b border-sand bg-ivory/90 text-ink/80">
                   <tr>
-                    <th className="px-4 py-3">Mã</th>
-                    <th className="px-4 py-3">Khách hàng</th>
-                    <th className="px-4 py-3">Dịch vụ</th>
-                    <th className="px-4 py-3">Ngày đi</th>
-                    <th className="px-4 py-3">Trạng thái</th>
-                    <th className="px-4 py-3 text-right">Tổng</th>
-                    <th className="px-4 py-3 text-right">Chi tiết</th>
+                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Mã đơn' : 'Code'}</th>
+                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Khách hàng' : 'Customer'}</th>
+                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Dịch vụ' : 'Service'}</th>
+                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Ngày đi' : 'Date'}</th>
+                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Trạng thái' : 'Status'}</th>
+                    <th className="px-4 py-3.5 text-right font-semibold">{vi ? 'Tổng tiền' : 'Total'}</th>
+                    <th className="px-4 py-3.5 text-right font-semibold">{vi ? 'Thao tác' : 'Action'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sand">
-                  {bookings.map(bk => {
+                  {pgBookings.pageItems.map(bk => {
                     const meta = BOOKING_STATUSES.find(s => s.value === bk.status)
                     return (
-                      <tr key={bk.id} className="hover:bg-ivory/60">
-                        <td className="px-4 py-3 font-bold text-teal-dark">{bk.bookingCode}</td>
-                        <td className="px-4 py-3">
-                          <div className="font-semibold">{bk.customerName}</div>
-                          <div className="text-[11px] text-ink/60">{bk.customerPhone}</div>
+                      <tr key={bk.id} className="hover:bg-ivory/50">
+                        <td className="px-4 py-3.5 font-bold text-teal-dark">{bk.bookingCode}</td>
+                        <td className="px-4 py-3.5">
+                          <div className="font-semibold text-ink">{bk.customerName}</div>
+                          <div className="text-xs text-ink/65">{bk.customerPhone}</div>
                         </td>
-                        <td className="px-4 py-3">{bk.tourName}</td>
-                        <td className="px-4 py-3">{bk.travelDate || 'Linh hoạt'}</td>
-                        <td className="px-4 py-3">
-                          <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${meta?.tone ?? 'bg-sand'}`}>
-                            {meta?.labelVi ?? bk.status}
+                        <td className="px-4 py-3.5">{bk.tourName}</td>
+                        <td className="px-4 py-3.5">{bk.travelDate || (vi ? 'Linh hoạt' : 'Flexible')}</td>
+                        <td className="px-4 py-3.5">
+                          <span className={`rounded-full px-3 py-1 text-xs font-bold ${meta?.tone ?? 'bg-sand'}`}>
+                            {meta ? (vi ? meta.labelVi : meta.labelEn) : bk.status}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold">
-                          {bk.quotedTotalUsd ?? bk.estimatedTotalUsd ? `$${bk.quotedTotalUsd ?? bk.estimatedTotalUsd}` : 'Liên hệ'}
+                        <td className="px-4 py-3.5 text-right font-bold text-ink">
+                          {bk.quotedTotalUsd ?? bk.estimatedTotalUsd
+                            ? `$${bk.quotedTotalUsd ?? bk.estimatedTotalUsd}`
+                            : vi
+                              ? 'Liên hệ'
+                              : 'Contact'}
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="px-4 py-3.5 text-right">
                           <button
                             type="button"
                             onClick={() => setSelectedBooking(bk)}
-                            className="font-semibold text-teal hover:underline"
+                            className="rounded-full border border-teal px-3.5 py-1 text-xs font-bold text-teal-dark transition hover:bg-teal hover:text-white"
                           >
-                            Mở
+                            {vi ? 'Chi tiết' : 'Open'}
                           </button>
                         </td>
                       </tr>
                     )
                   })}
                   {bookings.length === 0 && (
-                    <tr><td colSpan={7} className="px-4 py-6 text-center text-ink/60">Chưa có booking phù hợp.</td></tr>
+                    <tr>
+                      <td colSpan={7} className="px-4 py-8 text-center text-ink/65">
+                        {vi ? 'Chưa có đơn đặt chỗ phù hợp.' : 'No matching bookings found.'}
+                      </td>
+                    </tr>
                   )}
                 </tbody>
               </table>
             </div>
+            <Pagination page={pgBookings.page} totalPages={pgBookings.totalPages} total={pgBookings.total} pageSize={pgBookings.pageSize} onChange={pgBookings.setPage} />
           </div>
         )}
 
         {/* CRM CUSTOMERS */}
         {tab === 'customers' && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h1 className="font-serif text-2xl font-bold text-ink">Khách hàng CRM ({customers.length})</h1>
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+                  {vi ? `Khách hàng CRM (${customers.length})` : `Customers CRM (${customers.length})`}
+                </h1>
+                <p className="mt-1 text-sm font-medium text-ink/80">
+                  {vi
+                    ? 'Lưu trữ thông tin khách hàng, phân nhóm VIP và lịch sử chăm sóc.'
+                    : 'Manage customer profiles, VIP segmentation, and care history.'}
+                </p>
+              </div>
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowNewCustomer(v => !v)}
-                  className="rounded-full bg-teal px-4 py-2 text-xs font-bold text-white"
-                >
-                  + Thêm khách
+                <button type="button" onClick={() => setShowNewCustomer(v => !v)} className={btnPrimary}>
+                  {vi ? 'Thêm khách hàng' : 'Add customer'}
                 </button>
-                <a
-                  href={customersExportCsvUrl()}
-                  className="rounded-full border border-teal px-4 py-2 text-xs font-semibold text-teal"
-                >
-                  Xuất CSV
+                <a href={customersExportCsvUrl()} className={btnSecondary}>
+                  {vi ? 'Xuất CSV' : 'Export CSV'}
                 </a>
               </div>
             </div>
@@ -762,86 +951,102 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
                 onSubmit={async e => {
                   e.preventDefault()
                   const res = await saveAdminCustomer(newCust)
-                  if (!res.ok) return flash(`Lỗi lưu khách: ${res.error}`, true)
+                  if (!res.ok) return flash(vi ? `Lỗi lưu khách: ${res.error}` : `Save failed: ${res.error}`, true)
                   setShowNewCustomer(false)
                   setNewCust({ name: '', phone: '', email: '', country: '', segment: 'lead', notes: '' })
-                  flash('Đã lưu khách hàng vào CRM.')
+                  flash(vi ? 'Đã lưu khách hàng vào CRM.' : 'Customer saved.')
                   loadTabData('customers')
                 }}
-                className="grid gap-3 rounded-2xl border border-teal/40 bg-white p-5 sm:grid-cols-2"
+                className="grid gap-3 rounded-2xl border border-teal/40 bg-white p-5 shadow-sm sm:grid-cols-2"
               >
-                <input required placeholder="Họ tên *" className={fieldCls} value={newCust.name} onChange={e => setNewCust({ ...newCust, name: e.target.value })} />
-                <input required placeholder="Số điện thoại *" className={fieldCls} value={newCust.phone} onChange={e => setNewCust({ ...newCust, phone: e.target.value })} />
-                <input placeholder="Email" className={fieldCls} value={newCust.email} onChange={e => setNewCust({ ...newCust, email: e.target.value })} />
-                <input placeholder="Quốc gia" className={fieldCls} value={newCust.country} onChange={e => setNewCust({ ...newCust, country: e.target.value })} />
-                <button type="submit" className="rounded-full bg-teal px-5 py-2 text-xs font-bold text-white sm:col-span-2">Lưu khách hàng</button>
+                <input required placeholder={vi ? 'Họ tên *' : 'Full name *'} className={`${fieldCls} mt-0`} value={newCust.name} onChange={e => setNewCust({ ...newCust, name: e.target.value })} />
+                <input required placeholder={vi ? 'Số điện thoại *' : 'Phone *'} className={`${fieldCls} mt-0`} value={newCust.phone} onChange={e => setNewCust({ ...newCust, phone: e.target.value })} />
+                <input placeholder="Email" className={`${fieldCls} mt-0`} value={newCust.email} onChange={e => setNewCust({ ...newCust, email: e.target.value })} />
+                <input placeholder={vi ? 'Quốc gia' : 'Country'} className={`${fieldCls} mt-0`} value={newCust.country} onChange={e => setNewCust({ ...newCust, country: e.target.value })} />
+                <button type="submit" className={`${btnPrimary} sm:col-span-2`}>
+                  {vi ? 'Lưu khách hàng' : 'Save customer'}
+                </button>
               </form>
             )}
 
             <input
-              placeholder="Tìm tên, email hoặc số điện thoại..."
+              placeholder={vi ? 'Tìm tên, email hoặc số điện thoại...' : 'Search name, email, or phone...'}
               className={`${fieldCls} max-w-md`}
               value={customerSearch}
               onChange={e => setCustomerSearch(e.target.value)}
             />
 
-            <div className="overflow-x-auto rounded-2xl border border-sand bg-white">
-              <table className="w-full min-w-[680px] text-left text-xs">
-                <thead className="border-b border-sand bg-ivory text-ink/65">
+            <div className="overflow-x-auto rounded-2xl border border-sand bg-white shadow-sm">
+              <table className="w-full min-w-[700px] text-left text-sm">
+                <thead className="border-b border-sand bg-ivory/90 text-ink/80">
                   <tr>
-                    <th className="px-4 py-3">Khách hàng</th>
-                    <th className="px-4 py-3">Liên hệ</th>
-                    <th className="px-4 py-3">Nhóm</th>
-                    <th className="px-4 py-3 text-right">Booking</th>
-                    <th className="px-4 py-3 text-right">Chi tiêu (USD)</th>
-                    <th className="px-4 py-3 text-right">Thao tác</th>
+                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Khách hàng' : 'Customer'}</th>
+                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Liên hệ' : 'Contact'}</th>
+                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Nhóm khách' : 'Segment'}</th>
+                    <th className="px-4 py-3.5 text-right font-semibold">{vi ? 'Số đơn' : 'Bookings'}</th>
+                    <th className="px-4 py-3.5 text-right font-semibold">{vi ? 'Chi tiêu (USD)' : 'Spent (USD)'}</th>
+                    <th className="px-4 py-3.5 text-right font-semibold">{vi ? 'Thao tác' : 'Actions'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sand">
-                  {filteredCustomers.map(c => (
-                    <tr key={c.id}>
-                      <td className="px-4 py-3 font-semibold">{c.name}</td>
-                      <td className="px-4 py-3">
+                  {pgCustomers.pageItems.map(c => (
+                    <tr key={c.id} className="hover:bg-ivory/40">
+                      <td className="px-4 py-3.5 font-semibold text-ink">{c.name}</td>
+                      <td className="px-4 py-3.5">
                         <div>{c.phone}</div>
-                        <div className="text-[11px] text-ink/60">{c.email || '-'}</div>
+                        <div className="text-xs text-ink/65">{c.email || '-'}</div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3.5">
                         <select
-                          className="rounded border border-sand bg-ivory px-2 py-1 text-[11px]"
+                          className="rounded-lg border border-sand bg-ivory px-2.5 py-1.5 text-xs font-semibold text-ink"
                           value={c.segment}
                           onChange={async e => {
                             const res = await updateAdminCustomer(c.id, { segment: e.target.value })
-                            if (!res.ok) return flash(`Lỗi: ${res.error}`, true)
+                            if (!res.ok) return flash(vi ? `Lỗi: ${res.error}` : `Error: ${res.error}`, true)
                             loadTabData('customers')
                           }}
                         >
-                          <option value="lead">Lead</option>
-                          <option value="repeat">Khách quay lại</option>
-                          <option value="vip">VIP</option>
+                          <option value="lead">{customerSegmentLabel('lead', lang)}</option>
+                          <option value="repeat">{customerSegmentLabel('repeat', lang)}</option>
+                          <option value="vip">{customerSegmentLabel('vip', lang)}</option>
                         </select>
                       </td>
-                      <td className="px-4 py-3 text-right font-bold">{c.bookingCount}</td>
-                      <td className="px-4 py-3 text-right font-semibold text-teal-dark">${(c.totalSpentUsd ?? 0).toLocaleString()}</td>
-                      <td className="px-4 py-3 text-right space-x-3">
-                        <button type="button" onClick={() => setSelectedCustomer(c)} className="font-semibold text-teal hover:underline">Chi tiết / Gộp</button>
+                      <td className="px-4 py-3.5 text-right font-bold">{c.bookingCount}</td>
+                      <td className="px-4 py-3.5 text-right font-bold text-teal-dark">${(c.totalSpentUsd ?? 0).toLocaleString()}</td>
+                      <td className="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCustomer(c)}
+                          className="rounded-full border border-teal px-3 py-1 text-xs font-bold text-teal-dark hover:bg-teal hover:text-white"
+                        >
+                          {vi ? 'Chi tiết / Gộp' : 'Details / Merge'}
+                        </button>
                         <button
                           type="button"
                           onClick={async () => {
-                            if (!window.confirm(`Xóa khách "${c.name}"?`)) return
+                            if (!window.confirm(vi ? `Xóa khách hàng "${c.name}"?` : `Delete "${c.name}"?`)) return
                             const res = await deleteAdminCustomer(c.id)
-                            if (!res.ok) return flash(`Lỗi xóa: ${res.error}`, true)
+                            if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`, true)
                             loadTabData('customers')
                           }}
-                          className="font-semibold text-red-700 hover:underline"
+                          className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
                         >
-                          Xóa
+                          {vi ? 'Xóa' : 'Delete'}
                         </button>
                       </td>
                     </tr>
                   ))}
+                  {filteredCustomers.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-8 text-center text-ink/65">
+                        {vi ? 'Không tìm thấy khách hàng nào.' : 'No customers found.'}
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
+            <Pagination page={pgCustomers.page} totalPages={pgCustomers.totalPages} total={pgCustomers.total} pageSize={pgCustomers.pageSize} onChange={pgCustomers.setPage} />
           </div>
         )}
 
@@ -876,15 +1081,15 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
             tours={tours}
             onSave={async tour => {
               const res = await saveAdminTour(tour)
-              if (!res.ok) return flash(`Lỗi lưu tour: ${res.error}`, true)
-              flash('Đã lưu tour vào D1.')
+              if (!res.ok) return flash(vi ? `Lỗi lưu tour: ${res.error}` : `Save failed: ${res.error}`, true)
+              flash(vi ? 'Đã lưu tour thành công.' : 'Tour saved.')
               onDataChanged()
               loadTabData('tours')
             }}
             onDelete={async id => {
               const res = await deleteAdminTour(id)
-              if (!res.ok) return flash(`Lỗi xóa tour: ${res.error}`, true)
-              flash('Đã cập nhật/lưu trữ tour.')
+              if (!res.ok) return flash(vi ? `Lỗi xóa tour: ${res.error}` : `Delete failed: ${res.error}`, true)
+              flash(vi ? 'Đã cập nhật / lưu trữ tour.' : 'Tour updated.')
               onDataChanged()
               loadTabData('tours')
             }}
@@ -897,15 +1102,15 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
             vehicles={vehicles}
             onSave={async vehicle => {
               const res = await saveAdminVehicle(vehicle)
-              if (!res.ok) return flash(`Lỗi lưu xe: ${res.error}`, true)
-              flash('Đã lưu loại xe vào D1.')
+              if (!res.ok) return flash(vi ? `Lỗi lưu xe: ${res.error}` : `Save failed: ${res.error}`, true)
+              flash(vi ? 'Đã lưu loại xe thành công.' : 'Vehicle saved.')
               onDataChanged()
               loadTabData('vehicles')
             }}
             onDelete={async id => {
               const res = await deleteAdminVehicle(id)
-              if (!res.ok) return flash(`Lỗi xóa xe: ${res.error}`, true)
-              flash('Đã xóa loại xe.')
+              if (!res.ok) return flash(vi ? `Lỗi xóa xe: ${res.error}` : `Delete failed: ${res.error}`, true)
+              flash(vi ? 'Đã xóa loại xe.' : 'Vehicle deleted.')
               onDataChanged()
               loadTabData('vehicles')
             }}
@@ -917,22 +1122,37 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
           <DestinationsTab items={destinations} onReload={() => { loadTabData('destinations'); onDataChanged() }} flash={m => flash(m)} />
         )}
 
-        {/* PRICING */}
+        {/* PRICING (Friendly Names instead of tour:danang-city) */}
         {tab === 'pricing' && (
-          <div className="space-y-4">
-            <h1 className="font-serif text-2xl font-bold text-ink">Bảng giá linh hoạt (Fixed / Liên hệ)</h1>
+          <div className="space-y-5">
+            <div>
+              <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+                {vi ? 'Bảng giá linh hoạt' : 'Flexible Pricing'}
+              </h1>
+              <p className="mt-1 text-sm font-medium text-ink/80">
+                {vi
+                  ? 'Thiết lập giá cố định hoặc chế độ liên hệ báo giá cho từng tour và loại xe.'
+                  : 'Configure fixed rates or contact-for-quote pricing for every tour and vehicle.'}
+              </p>
+            </div>
             <div className="grid gap-4 lg:grid-cols-2">
               {Object.entries(pricingMap).map(([key, price]) => {
                 const [entityType, entityId] = key.split(':') as ['tour' | 'vehicle', string]
+                const info = formatPricingEntityName(key, tours, vehicles, lang)
                 return (
-                  <div key={key} className="rounded-2xl border border-sand bg-white p-4 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="font-serif text-base font-bold text-ink">{key}</p>
+                  <div key={key} className="space-y-3 rounded-2xl border border-sand bg-white p-5 shadow-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${info.isVehicle ? 'bg-amber/25 text-ink' : 'bg-teal/15 text-teal-dark'}`}>
+                          {info.typeLabel}
+                        </span>
+                        <p className="mt-1.5 font-serif text-lg font-bold text-ink">{info.title}</p>
+                      </div>
                       <PriceDisplay price={price} variant="inline" />
                     </div>
-                    <div className="grid gap-2 sm:grid-cols-3 text-xs">
+                    <div className="grid gap-3 sm:grid-cols-3 text-sm">
                       <select
-                        className={fieldCls}
+                        className={`${fieldCls} mt-0`}
                         value={price.mode}
                         onChange={e =>
                           setPricingMap(prev => ({
@@ -941,11 +1161,11 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
                           }))
                         }
                       >
-                        <option value="fixed">Giá cố định</option>
-                        <option value="contact">Liên hệ</option>
+                        <option value="fixed">{vi ? 'Giá cố định' : 'Fixed price'}</option>
+                        <option value="contact">{vi ? 'Liên hệ' : 'Contact'}</option>
                       </select>
                       <select
-                        className={fieldCls}
+                        className={`${fieldCls} mt-0`}
                         value={price.unit}
                         onChange={e =>
                           setPricingMap(prev => ({
@@ -954,16 +1174,16 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
                           }))
                         }
                       >
-                        <option value="per_person">/ khách</option>
-                        <option value="per_vehicle">/ xe</option>
-                        <option value="package">/ gói</option>
+                        <option value="per_person">{vi ? '/ khách' : '/ person'}</option>
+                        <option value="per_vehicle">{vi ? '/ xe' : '/ vehicle'}</option>
+                        <option value="package">{vi ? '/ gói' : '/ package'}</option>
                       </select>
                       <input
                         type="number"
                         min={0}
                         step="1"
                         disabled={price.mode === 'contact'}
-                        className={fieldCls}
+                        className={`${fieldCls} mt-0`}
                         placeholder="USD"
                         value={price.amountUsd ?? ''}
                         onChange={e =>
@@ -978,13 +1198,13 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
                       type="button"
                       onClick={async () => {
                         const res = await saveAdminPricing(entityType, entityId, price)
-                        if (!res.ok) return flash(`Lỗi lưu giá: ${res.error}`, true)
-                        flash(`Đã lưu bảng giá cho ${key}.`)
+                        if (!res.ok) return flash(vi ? `Lỗi lưu giá: ${res.error}` : `Save failed: ${res.error}`, true)
+                        flash(vi ? `Đã lưu bảng giá cho ${info.title}.` : `Pricing saved for ${info.title}.`)
                         onDataChanged()
                       }}
-                      className="rounded-full bg-teal px-4 py-1.5 text-xs font-bold text-white"
+                      className={btnPrimary}
                     >
-                      Lưu giá vào D1
+                      {vi ? 'Lưu bảng giá' : 'Save price'}
                     </button>
                   </div>
                 )
@@ -1009,14 +1229,14 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
             reviews={reviews}
             onSave={async review => {
               const res = await saveAdminReview(review)
-              if (!res.ok) return flash(`Lỗi lưu đánh giá: ${res.error}`, true)
-              flash('Đã lưu đánh giá.')
+              if (!res.ok) return flash(vi ? `Lỗi lưu đánh giá: ${res.error}` : `Save failed: ${res.error}`, true)
+              flash(vi ? 'Đã lưu đánh giá.' : 'Review saved.')
               onDataChanged()
               loadTabData('reviews')
             }}
             onDelete={async id => {
               const res = await deleteAdminReview(id)
-              if (!res.ok) return flash(`Lỗi xóa: ${res.error}`, true)
+              if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`, true)
               onDataChanged()
               loadTabData('reviews')
             }}
@@ -1029,68 +1249,91 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
             faqs={faqs}
             onSave={async faq => {
               const res = await saveAdminFaq(faq)
-              if (!res.ok) return flash(`Lỗi lưu FAQ: ${res.error}`, true)
-              flash('Đã lưu câu hỏi thường gặp.')
+              if (!res.ok) return flash(vi ? `Lỗi lưu hỏi đáp: ${res.error}` : `Save failed: ${res.error}`, true)
+              flash(vi ? 'Đã lưu câu hỏi thường gặp.' : 'FAQ saved.')
               onDataChanged()
               loadTabData('faqs')
             }}
             onDelete={async id => {
               const res = await deleteAdminFaq(id)
-              if (!res.ok) return flash(`Lỗi xóa: ${res.error}`, true)
+              if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`, true)
               onDataChanged()
               loadTabData('faqs')
             }}
           />
         )}
 
-        {/* MEDIA IMAGEKIT */}
+        {/* MEDIA LIBRARY */}
         {tab === 'media' && (
           <MediaLibraryTab items={mediaItems} onReload={() => loadTabData('media')} flash={m => flash(m)} />
         )}
 
         {/* NEWSLETTER */}
         {tab === 'newsletter' && (
-          <div className="space-y-4">
-            <h1 className="font-serif text-2xl font-bold text-ink">Danh sách bản tin ({subscribers.length})</h1>
+          <div className="space-y-5">
+            <div>
+              <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+                {vi ? `Danh sách bản tin (${subscribers.length})` : `Newsletter Subscribers (${subscribers.length})`}
+              </h1>
+              <p className="mt-1 text-sm font-medium text-ink/80">
+                {vi
+                  ? 'Quản lý danh sách email đăng ký nhận ưu đãi và cẩm nang du lịch.'
+                  : 'Manage subscribers receiving travel tips and special offers.'}
+              </p>
+            </div>
             <form
               onSubmit={async e => {
                 e.preventDefault()
-                const res = await addAdminSubscriber(subEmail.trim(), 'vi', 'admin')
-                if (!res.ok) return flash(`Lỗi: ${res.error}`, true)
+                const res = await addAdminSubscriber(subEmail.trim(), lang, 'admin')
+                if (!res.ok) return flash(vi ? `Lỗi: ${res.error}` : `Error: ${res.error}`, true)
                 setSubEmail('')
+                flash(vi ? 'Đã thêm email đăng ký.' : 'Subscriber added.')
                 loadTabData('newsletter')
               }}
-              className="flex max-w-md gap-2"
+              className="flex max-w-lg flex-wrap gap-2.5 sm:flex-nowrap"
             >
-              <input type="email" required placeholder="email@example.com" className={fieldCls} value={subEmail} onChange={e => setSubEmail(e.target.value)} />
-              <button type="submit" className="shrink-0 rounded-full bg-teal px-4 py-2 text-xs font-bold text-white">+ Thêm</button>
+              <input
+                type="email"
+                required
+                placeholder="email@example.com"
+                className={`${fieldCls} mt-0 flex-1`}
+                value={subEmail}
+                onChange={e => setSubEmail(e.target.value)}
+              />
+              <button type="submit" className={`${btnPrimary} shrink-0`}>
+                {vi ? 'Thêm email' : 'Add email'}
+              </button>
             </form>
-            <div className="overflow-x-auto rounded-2xl border border-sand bg-white">
-              <table className="w-full min-w-[540px] text-left text-xs">
-                <thead className="border-b border-sand bg-ivory text-ink/65">
+            <div className="overflow-x-auto rounded-2xl border border-sand bg-white shadow-sm">
+              <table className="w-full min-w-[600px] text-left text-sm">
+                <thead className="border-b border-sand bg-ivory/90 text-ink/80">
                   <tr>
-                    <th className="px-4 py-3">Email</th>
-                    <th className="px-4 py-3">Ngôn ngữ</th>
-                    <th className="px-4 py-3">Trạng thái</th>
-                    <th className="px-4 py-3 text-right">Thao tác</th>
+                    <th className="px-5 py-3.5 font-semibold">Email</th>
+                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Ngôn ngữ' : 'Language'}</th>
+                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Trạng thái' : 'Status'}</th>
+                    <th className="px-5 py-3.5 text-right font-semibold">{vi ? 'Thao tác' : 'Actions'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sand">
-                  {subscribers.map(s => (
-                    <tr key={s.id}>
-                      <td className="px-4 py-2.5 font-medium">{s.email}</td>
-                      <td className="px-4 py-2.5">{s.lang.toUpperCase()}</td>
-                      <td className="px-4 py-2.5">{s.status}</td>
-                      <td className="px-4 py-2.5 text-right space-x-3">
+                  {pgSubscribers.pageItems.map(s => (
+                    <tr key={s.id} className="hover:bg-ivory/40">
+                      <td className="px-5 py-3.5 font-medium text-ink">{s.email}</td>
+                      <td className="px-4 py-3.5 font-semibold text-ink/75">{s.lang.toUpperCase()}</td>
+                      <td className="px-4 py-3.5">
+                        <span className={`rounded-full px-3 py-1 text-xs font-bold ${s.status === 'active' ? 'bg-teal/15 text-teal-dark' : 'bg-sand text-ink/70'}`}>
+                          {newsletterStatusLabel(s.status, lang)}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 text-right space-x-2 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={async () => {
                             await updateAdminSubscriber(s.id, s.status === 'active' ? 'unsubscribed' : 'active')
                             loadTabData('newsletter')
                           }}
-                          className="font-semibold text-teal hover:underline"
+                          className="rounded-full border border-teal px-3 py-1 text-xs font-bold text-teal-dark hover:bg-teal hover:text-white"
                         >
-                          Đổi trạng thái
+                          {vi ? 'Đổi trạng thái' : 'Toggle status'}
                         </button>
                         <button
                           type="button"
@@ -1098,50 +1341,69 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
                             await deleteAdminSubscriber(s.id)
                             loadTabData('newsletter')
                           }}
-                          className="font-semibold text-red-700 hover:underline"
+                          className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
                         >
-                          Xóa
+                          {vi ? 'Xóa' : 'Delete'}
                         </button>
                       </td>
                     </tr>
                   ))}
+                  {subscribers.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="px-5 py-8 text-center text-ink/65">
+                        {vi ? 'Chưa có email đăng ký nào.' : 'No subscribers yet.'}
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
+            <Pagination page={pgSubscribers.page} totalPages={pgSubscribers.totalPages} total={pgSubscribers.total} pageSize={pgSubscribers.pageSize} onChange={pgSubscribers.setPage} />
           </div>
         )}
 
         {/* SETTINGS */}
         {tab === 'settings' && (
           <div className="space-y-5">
-            <h1 className="font-serif text-2xl font-bold text-ink">Cài đặt website</h1>
+            <div>
+              <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+                {vi ? 'Cài đặt website' : 'Website Settings'}
+              </h1>
+              <p className="mt-1 text-sm font-medium text-ink/80">
+                {vi
+                  ? 'Cập nhật thông tin thương hiệu, liên hệ, thanh thông báo và tỷ giá hiển thị.'
+                  : 'Configure brand details, contact channels, promo ticker, and exchange rate.'}
+              </p>
+            </div>
             <form
               onSubmit={async e => {
                 e.preventDefault()
                 const res = await saveAdminSettings(settings)
-                if (!res.ok) return flash(`Lỗi lưu cài đặt: ${res.error}`, true)
-                flash('Đã lưu cài đặt vào D1.')
+                if (!res.ok) return flash(vi ? `Lỗi lưu cài đặt: ${res.error}` : `Save failed: ${res.error}`, true)
+                flash(vi ? 'Đã lưu cài đặt thành công.' : 'Settings saved.')
                 onDataChanged()
               }}
-              className="grid gap-3 rounded-2xl border border-sand bg-white p-5 sm:grid-cols-2"
+              className="grid gap-4 rounded-2xl border border-sand bg-white p-5 shadow-sm sm:grid-cols-2"
             >
-              {[
-                ['site_name', 'Tên doanh nghiệp'],
-                ['usd_to_vnd', 'Tỷ giá USD → VND'],
-                ['whatsapp_number', 'Số WhatsApp (chỉ số, VD: 84905...)'],
-                ['whatsapp_display', 'Số WhatsApp hiển thị'],
-                ['contact_email', 'Email liên hệ'],
-                ['subscribers_label', 'Số người đăng ký bản tin'],
-                ['promo_bar_vi', 'Thanh thông báo tiếng Việt'],
-                ['promo_bar_en', 'Thanh thông báo tiếng Anh'],
-                ['social_facebook', 'Facebook URL'],
-                ['social_instagram', 'Instagram URL'],
-                ['social_tiktok', 'TikTok URL'],
-                ['ga4_id', 'GA4 Measurement ID'],
-                ['meta_pixel_id', 'Meta Pixel ID'],
-                ['gsc_verification', 'Google Search Console Meta'],
-              ].map(([key, label]) => (
-                <label key={key} className="text-xs font-medium">
+              {(
+                [
+                  ['site_name', vi ? 'Tên doanh nghiệp' : 'Business name'],
+                  ['usd_to_vnd', vi ? 'Tỷ giá USD sang VND' : 'USD to VND rate'],
+                  ['whatsapp_number', vi ? 'Số WhatsApp (chỉ nhập số)' : 'WhatsApp number (digits only)'],
+                  ['whatsapp_display', vi ? 'Số WhatsApp hiển thị' : 'WhatsApp display number'],
+                  ['contact_email', vi ? 'Email liên hệ' : 'Contact email'],
+                  ['subscribers_label', vi ? 'Nhãn số người đăng ký bản tin' : 'Subscribers count label'],
+                  ['promo_bar_vi', vi ? 'Thanh chạy thông báo (Tiếng Việt)' : 'Top ticker (Vietnamese)'],
+                  ['promo_bar_en', vi ? 'Thanh chạy thông báo (Tiếng Anh)' : 'Top ticker (English)'],
+                  ['social_facebook', 'Facebook URL'],
+                  ['social_instagram', 'Instagram URL'],
+                  ['social_tiktok', 'TikTok URL'],
+                  ['ga4_id', 'GA4 Measurement ID'],
+                  ['meta_pixel_id', 'Meta Pixel ID'],
+                  ['gsc_verification', 'Google Search Console Meta'],
+                ] as [string, string][]
+              ).map(([key, label]) => (
+                <label key={key} className="text-sm font-semibold text-ink">
                   {label}
                   <input
                     className={fieldCls}
@@ -1150,16 +1412,12 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
                   />
                 </label>
               ))}
-              <div className="flex flex-wrap gap-3 sm:col-span-2 pt-2">
-                <button type="submit" className="rounded-full bg-teal px-6 py-2.5 text-xs font-bold text-white">
-                  Lưu cài đặt
+              <div className="flex flex-wrap gap-3 pt-2 sm:col-span-2">
+                <button type="submit" className={btnPrimary}>
+                  {vi ? 'Lưu cài đặt' : 'Save settings'}
                 </button>
-                <button
-                  type="button"
-                  onClick={exportLegacyLocalJson}
-                  className="rounded-full border border-ink/20 bg-white px-5 py-2.5 text-xs font-semibold text-ink hover:border-teal"
-                >
-                  Xuất JSON dữ liệu cũ (localStorage)
+                <button type="button" onClick={exportLegacyLocalJson} className={btnSecondary}>
+                  {vi ? 'Xuất tệp JSON sao lưu' : 'Export legacy backup JSON'}
                 </button>
               </div>
             </form>
@@ -1168,125 +1426,415 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
 
         {/* STAFF & RBAC */}
         {tab === 'staff' && (
-          <div className="space-y-4">
-            <h1 className="font-serif text-2xl font-bold text-ink">Nhân sự &amp; Phân quyền RBAC</h1>
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+                  {vi ? 'Nhân sự & Phân quyền' : 'Staff & Permissions'}
+                </h1>
+                <p className="mt-1 text-sm font-medium text-ink/80">
+                  {vi
+                    ? 'Tài khoản quản trị cao nhất luôn được bảo vệ khỏi việc khóa, xóa hoặc hạ quyền từ bên ngoài.'
+                    : 'Super Admin accounts are protected against external lock, deletion, or demotion.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingSelf({ name: user.name, email: user.email, newPassword: '' })}
+                className={btnSecondary}
+              >
+                {vi ? 'Sửa thông tin tài khoản của tôi' : 'Edit my account'}
+              </button>
+            </div>
+
+            {/* Autofill-proof staff creation form */}
             <form
+              autoComplete="off"
               onSubmit={async e => {
                 e.preventDefault()
                 const res = await createAdminUser(newStaff)
-                if (!res.ok) return flash(`Lỗi tạo nhân viên: ${res.error}`, true)
+                if (!res.ok) return flash(vi ? `Lỗi tạo nhân viên: ${res.error}` : `Create failed: ${res.error}`, true)
                 setNewStaff({ name: '', email: '', role: 'staff', password: '' })
-                flash('Đã tạo tài khoản nhân viên mới.')
+                flash(vi ? 'Đã tạo tài khoản nhân viên mới.' : 'Staff account created.')
                 loadTabData('staff')
               }}
-              className="grid gap-3 rounded-2xl border border-sand bg-white p-5 sm:grid-cols-2 lg:grid-cols-5"
+              className="grid gap-3 rounded-2xl border border-sand bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-5 lg:items-end"
             >
-              <input required placeholder="Họ tên" className={fieldCls} value={newStaff.name} onChange={e => setNewStaff({ ...newStaff, name: e.target.value })} />
-              <input type="email" required placeholder="Email" className={fieldCls} value={newStaff.email} onChange={e => setNewStaff({ ...newStaff, email: e.target.value })} />
-              <input type="password" required minLength={8} placeholder="Mật khẩu (>=8 ký tự)" className={fieldCls} value={newStaff.password} onChange={e => setNewStaff({ ...newStaff, password: e.target.value })} />
-              <select className={fieldCls} value={newStaff.role} onChange={e => setNewStaff({ ...newStaff, role: e.target.value as AdminUser['role'] })}>
-                <option value="staff">staff</option>
-                <option value="editor">editor</option>
-                <option value="manager">manager</option>
-                <option value="super_admin">super_admin</option>
-              </select>
-              <button type="submit" className="rounded-full bg-teal px-4 py-2 text-xs font-bold text-white">+ Thêm nhân sự</button>
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Họ tên *' : 'Full name *'}
+                <input
+                  required
+                  name="staff_display_name"
+                  autoComplete="off"
+                  placeholder={vi ? 'Nhập họ tên' : 'Enter full name'}
+                  className={fieldCls}
+                  value={newStaff.name}
+                  onChange={e => setNewStaff({ ...newStaff, name: e.target.value })}
+                />
+              </label>
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Email đăng nhập *' : 'Login email *'}
+                <input
+                  type="email"
+                  required
+                  name="staff_account_email"
+                  autoComplete="off"
+                  placeholder="nhanvien@domain.com"
+                  className={fieldCls}
+                  value={newStaff.email}
+                  onChange={e => setNewStaff({ ...newStaff, email: e.target.value })}
+                />
+              </label>
+              <div>
+                <PasswordField
+                  label={vi ? 'Mật khẩu (>=8 ký tự) *' : 'Password (min 8 chars) *'}
+                  name="staff_new_secret"
+                  autoComplete="new-password"
+                  minLength={8}
+                  value={newStaff.password}
+                  onChange={val => setNewStaff({ ...newStaff, password: val })}
+                  placeholder={vi ? 'Nhập mật khẩu mới' : 'Create password'}
+                />
+              </div>
+              <label className="text-sm font-semibold text-ink">
+                {vi ? 'Vai trò' : 'Role'}
+                <select
+                  className={fieldCls}
+                  value={newStaff.role}
+                  onChange={e => setNewStaff({ ...newStaff, role: e.target.value as AdminUser['role'] })}
+                >
+                  <option value="staff">{roleLabel('staff', lang)}</option>
+                  <option value="editor">{roleLabel('editor', lang)}</option>
+                  <option value="manager">{roleLabel('manager', lang)}</option>
+                  <option value="super_admin">{roleLabel('super_admin', lang)}</option>
+                </select>
+              </label>
+              <button type="submit" className={`${btnPrimary} min-h-[2.6rem]`}>
+                {vi ? 'Thêm nhân sự' : 'Add staff'}
+              </button>
             </form>
 
-            <div className="overflow-x-auto rounded-2xl border border-sand bg-white">
-              <table className="w-full min-w-[680px] text-left text-xs">
-                <thead className="border-b border-sand bg-ivory text-ink/65">
+            <div className="overflow-x-auto rounded-2xl border border-sand bg-white shadow-sm">
+              <table className="w-full min-w-[740px] text-left text-sm">
+                <thead className="border-b border-sand bg-ivory/90 text-ink/80">
                   <tr>
-                    <th className="px-4 py-3">Nhân viên</th>
-                    <th className="px-4 py-3">Vai trò</th>
-                    <th className="px-4 py-3">Trạng thái</th>
-                    <th className="px-4 py-3 text-right">Thao tác</th>
+                    <th className="px-5 py-3.5 font-semibold">{vi ? 'Nhân viên' : 'Staff member'}</th>
+                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Vai trò' : 'Role'}</th>
+                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Trạng thái' : 'Status'}</th>
+                    <th className="px-5 py-3.5 text-right font-semibold">{vi ? 'Thao tác' : 'Actions'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sand">
-                  {staff.map(u => (
-                    <tr key={u.id}>
-                      <td className="px-4 py-3">
-                        <div className="font-semibold">{u.name}</div>
-                        <div className="text-[11px] text-ink/60">{u.email}</div>
-                      </td>
-                      <td className="px-4 py-3 font-medium">{u.role}</td>
-                      <td className="px-4 py-3">{u.active ? 'Hoạt động' : 'Đã khóa'}</td>
-                      <td className="px-4 py-3 text-right space-x-3">
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const res = await updateAdminUser(u.id, { active: u.active ? 0 : 1 })
-                            if (!res.ok) return flash(`Lỗi: ${res.error}`, true)
-                            loadTabData('staff')
-                          }}
-                          className="font-semibold text-teal hover:underline"
-                        >
-                          {u.active ? 'Khóa' : 'Mở khóa'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const res = await revokeAdminUserSessions(u.id)
-                            if (!res.ok) return flash(`Lỗi: ${res.error}`, true)
-                            flash('Đã thu hồi tất cả phiên đăng nhập.')
-                          }}
-                          className="font-semibold text-ink/70 hover:underline"
-                        >
-                          Thu hồi phiên
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (!window.confirm(`Xóa tài khoản ${u.email}?`)) return
-                            const res = await deleteAdminUser(u.id)
-                            if (!res.ok) return flash(`Lỗi: ${res.error}`, true)
-                            loadTabData('staff')
-                          }}
-                          className="font-semibold text-red-700 hover:underline"
-                        >
-                          Xóa
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {pgStaff.pageItems.map(u => {
+                    const isSuper = u.role === 'super_admin'
+                    const isSelf = u.id === user.id
+                    return (
+                      <tr key={u.id} className="hover:bg-ivory/40">
+                        <td className="px-5 py-3.5">
+                          <div className="font-semibold text-ink">
+                            {u.name}{' '}
+                            {isSelf && (
+                              <span className="ml-1 rounded-full bg-teal/15 px-2 py-0.5 text-[11px] font-bold text-teal-dark">
+                                {vi ? 'Bạn' : 'You'}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-ink/65">{u.email}</div>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${roleBadgeClass(u.role)}`}>
+                            {roleLabel(u.role, lang)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${u.active ? 'bg-teal/15 text-teal-dark' : 'bg-red-50 text-red-700'}`}>
+                            {u.active ? (vi ? 'Đang hoạt động' : 'Active') : (vi ? 'Đã khóa' : 'Locked')}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3.5 text-right space-x-2 whitespace-nowrap">
+                          {isSuper ? (
+                            isSelf ? (
+                              <button
+                                type="button"
+                                onClick={() => setEditingSelf({ name: u.name, email: u.email, newPassword: '' })}
+                                className="rounded-full border border-teal px-3 py-1 text-xs font-bold text-teal-dark hover:bg-teal hover:text-white"
+                              >
+                                {vi ? 'Sửa thông tin' : 'Edit profile'}
+                              </button>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-amber/60 bg-amber/20 px-3 py-1 text-xs font-bold text-ink">
+                                {vi ? 'Được bảo vệ' : 'Protected'}
+                              </span>
+                            )
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setEditingStaff({
+                                    id: u.id,
+                                    name: u.name,
+                                    email: u.email,
+                                    role: u.role,
+                                    newPassword: '',
+                                  })
+                                }
+                                className="rounded-full border border-teal px-3 py-1 text-xs font-bold text-teal-dark hover:bg-teal hover:text-white"
+                              >
+                                {vi ? 'Sửa / Mật khẩu' : 'Edit / Password'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const res = await updateAdminUser(u.id, { active: u.active ? 0 : 1 })
+                                  if (!res.ok) return flash(vi ? `Lỗi: ${res.error}` : `Error: ${res.error}`, true)
+                                  loadTabData('staff')
+                                }}
+                                className="rounded-full border border-sand px-3 py-1 text-xs font-bold text-ink/80 hover:border-teal"
+                              >
+                                {u.active ? (vi ? 'Khóa' : 'Lock') : (vi ? 'Mở khóa' : 'Unlock')}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const res = await revokeAdminUserSessions(u.id)
+                                  if (!res.ok) return flash(vi ? `Lỗi: ${res.error}` : `Error: ${res.error}`, true)
+                                  flash(vi ? 'Đã thu hồi tất cả phiên đăng nhập.' : 'All sessions revoked.')
+                                }}
+                                className="rounded-full border border-sand px-3 py-1 text-xs font-semibold text-ink/75 hover:border-teal"
+                              >
+                                {vi ? 'Đăng xuất từ xa' : 'Revoke'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (!window.confirm(vi ? `Xóa tài khoản ${u.email}?` : `Delete account ${u.email}?`)) return
+                                  const res = await deleteAdminUser(u.id)
+                                  if (!res.ok) return flash(vi ? `Lỗi: ${res.error}` : `Error: ${res.error}`, true)
+                                  loadTabData('staff')
+                                }}
+                                className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
+                              >
+                                {vi ? 'Xóa' : 'Delete'}
+                              </button>
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
+            <Pagination page={pgStaff.page} totalPages={pgStaff.totalPages} total={pgStaff.total} pageSize={pgStaff.pageSize} onChange={pgStaff.setPage} />
           </div>
         )}
 
         {/* AUDIT LOGS */}
         {tab === 'audit' && (
-          <div className="space-y-4">
-            <h1 className="font-serif text-2xl font-bold text-ink">Nhật ký hệ thống ({auditLogs.length})</h1>
-            <div className="overflow-x-auto rounded-2xl border border-sand bg-white">
-              <table className="w-full min-w-[680px] text-left text-xs">
-                <thead className="border-b border-sand bg-ivory text-ink/65">
+          <div className="space-y-5">
+            <div>
+              <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+                {vi ? `Nhật ký hệ thống (${auditLogs.length})` : `Audit Logs (${auditLogs.length})`}
+              </h1>
+              <p className="mt-1 text-sm font-medium text-ink/80">
+                {vi
+                  ? 'Ghi nhận lịch sử đăng nhập, thay đổi quyền hạn và thao tác dữ liệu quan trọng.'
+                  : 'Track logins, role changes, and critical data operations.'}
+              </p>
+            </div>
+            <div className="overflow-x-auto rounded-2xl border border-sand bg-white shadow-sm">
+              <table className="w-full min-w-[700px] text-left text-sm">
+                <thead className="border-b border-sand bg-ivory/90 text-ink/80">
                   <tr>
-                    <th className="px-4 py-3">Thời gian</th>
-                    <th className="px-4 py-3">Người thực hiện</th>
-                    <th className="px-4 py-3">Hành động</th>
-                    <th className="px-4 py-3">Đối tượng</th>
+                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Thời gian' : 'Timestamp'}</th>
+                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Người thực hiện' : 'Actor'}</th>
+                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Hành động' : 'Action'}</th>
+                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Đối tượng' : 'Target'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sand">
-                  {auditLogs.map(log => (
-                    <tr key={log.id}>
-                      <td className="px-4 py-2.5 text-ink/65">{log.createdAt}</td>
-                      <td className="px-4 py-2.5 font-medium">{log.userEmail || '-'}</td>
-                      <td className="px-4 py-2.5 font-bold text-teal-dark">{log.action}</td>
-                      <td className="px-4 py-2.5">{log.entityType} {log.entityId || ''}</td>
+                  {pgAudit.pageItems.map(log => (
+                    <tr key={log.id} className="hover:bg-ivory/40">
+                      <td className="px-4 py-3 text-ink/70">{log.createdAt}</td>
+                      <td className="px-4 py-3 font-medium">{log.userEmail || '-'}</td>
+                      <td className="px-4 py-3 font-bold text-teal-dark">{auditActionLabel(log.action, lang)}</td>
+                      <td className="px-4 py-3">{log.entityType} {log.entityId || ''}</td>
                     </tr>
                   ))}
+                  {auditLogs.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="px-4 py-8 text-center text-ink/65">
+                        {vi ? 'Chưa có nhật ký nào.' : 'No logs yet.'}
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
+            <Pagination page={pgAudit.page} totalPages={pgAudit.totalPages} total={pgAudit.total} pageSize={pgAudit.pageSize} onChange={pgAudit.setPage} />
           </div>
         )}
       </div>
 
-      {/* Modals */}
+      {/* Edit Self Profile Modal */}
+      {editingSelf && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm"
+          onClick={() => setEditingSelf(null)}
+        >
+          <form
+            autoComplete="off"
+            onClick={e => e.stopPropagation()}
+            onSubmit={async e => {
+              e.preventDefault()
+              const payload: { name?: string; email?: string; newPassword?: string } = {
+                name: editingSelf.name.trim(),
+                email: editingSelf.email.trim(),
+              }
+              if (editingSelf.newPassword.trim()) {
+                payload.newPassword = editingSelf.newPassword.trim()
+              }
+              const res = await updateAdminSelfProfile(payload)
+              if (!res.ok || !res.data?.user) {
+                return flash(vi ? `Lỗi cập nhật: ${res.error}` : `Update failed: ${res.error}`, true)
+              }
+              setUser(res.data.user)
+              setEditingSelf(null)
+              flash(vi ? 'Đã cập nhật thông tin tài khoản của bạn.' : 'Your account has been updated.')
+              if (tab === 'staff') loadTabData('staff')
+            }}
+            className="w-full max-w-md space-y-4 rounded-2xl border border-sand bg-white p-6 shadow-2xl"
+          >
+            <h3 className="font-serif text-xl font-bold text-teal-dark">
+              {vi ? 'Thông tin tài khoản của tôi' : 'My Account Profile'}
+            </h3>
+            <label className="block text-sm font-semibold text-ink">
+              {vi ? 'Họ tên *' : 'Full name *'}
+              <input
+                required
+                className={fieldCls}
+                value={editingSelf.name}
+                onChange={e => setEditingSelf({ ...editingSelf, name: e.target.value })}
+              />
+            </label>
+            <label className="block text-sm font-semibold text-ink">
+              {vi ? 'Email đăng nhập *' : 'Login email *'}
+              <input
+                type="email"
+                required
+                className={fieldCls}
+                value={editingSelf.email}
+                onChange={e => setEditingSelf({ ...editingSelf, email: e.target.value })}
+              />
+            </label>
+            <PasswordField
+              label={vi ? 'Mật khẩu mới (để trống nếu giữ nguyên)' : 'New password (optional)'}
+              name="self_new_secret"
+              autoComplete="new-password"
+              required={false}
+              minLength={editingSelf.newPassword ? 8 : undefined}
+              value={editingSelf.newPassword}
+              onChange={val => setEditingSelf({ ...editingSelf, newPassword: val })}
+              placeholder={vi ? 'Tối thiểu 8 ký tự' : 'Minimum 8 characters'}
+            />
+            <div className="flex justify-end gap-2.5 pt-2">
+              <button type="button" onClick={() => setEditingSelf(null)} className={btnSecondary}>
+                {vi ? 'Hủy' : 'Cancel'}
+              </button>
+              <button type="submit" className={btnPrimary}>
+                {vi ? 'Lưu thay đổi' : 'Save changes'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Edit Staff / Reset Password Modal */}
+      {editingStaff && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm"
+          onClick={() => setEditingStaff(null)}
+        >
+          <form
+            autoComplete="off"
+            onClick={e => e.stopPropagation()}
+            onSubmit={async e => {
+              e.preventDefault()
+              const payload: { name?: string; email?: string; role?: AdminUser['role']; newPassword?: string } = {
+                name: editingStaff.name.trim(),
+                email: editingStaff.email.trim(),
+                role: editingStaff.role,
+              }
+              if (editingStaff.newPassword.trim()) {
+                payload.newPassword = editingStaff.newPassword.trim()
+              }
+              const res = await updateAdminUser(editingStaff.id, payload)
+              if (!res.ok) return flash(vi ? `Lỗi cập nhật: ${res.error}` : `Update failed: ${res.error}`, true)
+              setEditingStaff(null)
+              flash(vi ? 'Đã cập nhật tài khoản nhân viên.' : 'Staff account updated.')
+              loadTabData('staff')
+            }}
+            className="w-full max-w-md space-y-4 rounded-2xl border border-sand bg-white p-6 shadow-2xl"
+          >
+            <h3 className="font-serif text-xl font-bold text-teal-dark">
+              {vi ? 'Sửa tài khoản & Đổi mật khẩu' : 'Edit Staff & Reset Password'}
+            </h3>
+            <label className="block text-sm font-semibold text-ink">
+              {vi ? 'Họ tên *' : 'Full name *'}
+              <input
+                required
+                className={fieldCls}
+                value={editingStaff.name}
+                onChange={e => setEditingStaff({ ...editingStaff, name: e.target.value })}
+              />
+            </label>
+            <label className="block text-sm font-semibold text-ink">
+              {vi ? 'Email đăng nhập *' : 'Login email *'}
+              <input
+                type="email"
+                required
+                className={fieldCls}
+                value={editingStaff.email}
+                onChange={e => setEditingStaff({ ...editingStaff, email: e.target.value })}
+              />
+            </label>
+            <label className="block text-sm font-semibold text-ink">
+              {vi ? 'Vai trò' : 'Role'}
+              <select
+                className={fieldCls}
+                value={editingStaff.role}
+                onChange={e => setEditingStaff({ ...editingStaff, role: e.target.value as AdminUser['role'] })}
+              >
+                <option value="staff">{roleLabel('staff', lang)}</option>
+                <option value="editor">{roleLabel('editor', lang)}</option>
+                <option value="manager">{roleLabel('manager', lang)}</option>
+                <option value="super_admin">{roleLabel('super_admin', lang)}</option>
+              </select>
+            </label>
+            <PasswordField
+              label={vi ? 'Đặt mật khẩu mới (tùy chọn)' : 'Reset password (optional)'}
+              name="edit_staff_secret"
+              autoComplete="new-password"
+              required={false}
+              minLength={editingStaff.newPassword ? 8 : undefined}
+              value={editingStaff.newPassword}
+              onChange={val => setEditingStaff({ ...editingStaff, newPassword: val })}
+              placeholder={vi ? 'Tối thiểu 8 ký tự' : 'Minimum 8 characters'}
+            />
+            <div className="flex justify-end gap-2.5 pt-2">
+              <button type="button" onClick={() => setEditingStaff(null)} className={btnSecondary}>
+                {vi ? 'Hủy' : 'Cancel'}
+              </button>
+              <button type="submit" className={btnPrimary}>
+                {vi ? 'Lưu thay đổi' : 'Save changes'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Booking & Customer Modals */}
       {selectedBooking && (
         <BookingDetailModal
           booking={selectedBooking}
@@ -1295,8 +1843,8 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
           onClose={() => setSelectedBooking(null)}
           onUpdate={async (id, patch) => {
             const res = await updateAdminBooking(id, patch)
-            if (!res.ok) return flash(`Lỗi cập nhật booking: ${res.error}`, true)
-            flash('Đã cập nhật booking.')
+            if (!res.ok) return flash(vi ? `Lỗi cập nhật đơn: ${res.error}` : `Update failed: ${res.error}`, true)
+            flash(vi ? 'Đã cập nhật đơn đặt chỗ.' : 'Booking updated.')
             loadBookings()
             setSelectedBooking(null)
           }}
@@ -1308,14 +1856,14 @@ export default function AdminPage({ onBack, onDataChanged }: AdminPageProps) {
               notes: quote.notes,
               status: 'sent',
             })
-            if (!res.ok) return flash(`Lỗi lưu báo giá: ${res.error}`, true)
-            flash('Đã lưu phiên bản báo giá mới.')
+            if (!res.ok) return flash(vi ? `Lỗi lưu báo giá: ${res.error}` : `Quote failed: ${res.error}`, true)
+            flash(vi ? 'Đã lưu phiên bản báo giá mới.' : 'Quotation saved.')
             loadBookings()
           }}
           onDelete={async id => {
             const res = await deleteAdminBooking(id)
-            if (!res.ok) return flash(`Lỗi lưu trữ booking: ${res.error}`, true)
-            flash('Đã lưu trữ booking.')
+            if (!res.ok) return flash(vi ? `Lỗi lưu trữ đơn: ${res.error}` : `Archive failed: ${res.error}`, true)
+            flash(vi ? 'Đã lưu trữ đơn đặt chỗ.' : 'Booking archived.')
             loadBookings()
           }}
         />

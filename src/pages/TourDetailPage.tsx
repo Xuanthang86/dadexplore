@@ -68,7 +68,7 @@ export default function TourDetailPage({
 
   return (
     <article className="bg-ivory">
-      <div className="mx-auto max-w-6xl px-4 pt-5 md:pt-6">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 pt-5 md:pt-6">
         <nav
           aria-label="Breadcrumb"
           className="inline-flex flex-wrap items-center gap-2 rounded-full border border-teal/25 bg-white px-4 py-1.5 text-xs shadow-sm"

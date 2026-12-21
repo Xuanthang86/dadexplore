@@ -76,7 +76,7 @@ export default function Hero() {
         aria-hidden="true"
       />
 
-      <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-14 md:pb-14 md:pt-20">
+      <div className="relative mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 pb-10 pt-14 md:pb-14 md:pt-20">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-soft">
           {t('heroEyebrow')}
         </p>

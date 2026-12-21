@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isSafeImageUrl, resolveMediaUrl, sanitizeUploadFolder } from './imagekit'
+import { applyImageKitQualityTransform, isSafeImageUrl, resolveMediaUrl, sanitizeUploadFolder } from './imagekit'
 import {
   csvCell,
   detectImageMimeFromBytes,
@@ -82,20 +82,29 @@ describe('media security checks', () => {
     expect(sanitizeMediaKey('other-prefix/img.jpg')).toBeNull()
   })
 
-  it('validates ImageKit folders and resolves safe HTTPS URLs', () => {
+  it('validates ImageKit folders and resolves safe enhanced HTTPS URLs', () => {
     expect(sanitizeUploadFolder('/dad-explore/../../secret')).toBe('/dad-explore/secret')
     expect(sanitizeUploadFolder('')).toBe('/dad-explore')
     expect(isSafeImageUrl('https://ik.imagekit.io/demo/photo.webp')).toBe(true)
     expect(isSafeImageUrl('javascript:alert(1)')).toBe(false)
     expect(
+      applyImageKitQualityTransform('https://ik.imagekit.io/demo/dad-explore/img.webp')
+    ).toBe('https://ik.imagekit.io/demo/dad-explore/img.webp?tr=e-sharpen%2Cq-90%2Cf-auto')
+    expect(
+      applyImageKitQualityTransform('https://ik.imagekit.io/demo/dad-explore/img.webp?tr=w-400')
+    ).toBe('https://ik.imagekit.io/demo/dad-explore/img.webp?tr=w-400')
+    expect(
+      applyImageKitQualityTransform('https://cdn.example.com/photo.jpg')
+    ).toBe('https://cdn.example.com/photo.jpg')
+    expect(
       resolveMediaUrl(
         { key: 'dad-explore/img.webp', url: 'https://ik.imagekit.io/demo/dad-explore/img.webp' },
         'https://ik.imagekit.io/demo'
       )
-    ).toBe('https://ik.imagekit.io/demo/dad-explore/img.webp')
+    ).toBe('https://ik.imagekit.io/demo/dad-explore/img.webp?tr=e-sharpen%2Cq-90%2Cf-auto')
     expect(
       resolveMediaUrl({ key: 'dad-explore/img.webp', url: null }, 'https://ik.imagekit.io/demo')
-    ).toBe('https://ik.imagekit.io/demo/dad-explore/img.webp')
+    ).toBe('https://ik.imagekit.io/demo/dad-explore/img.webp?tr=e-sharpen%2Cq-90%2Cf-auto')
   })
 
   it('detects JPEG, PNG, WEBP, and rejects forged HTML payloads', () => {

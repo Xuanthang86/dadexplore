@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { SITE } from '../../config'
+import { todayIsoLocal } from '../../lib/adminI18n'
 import { BOOKING_STATUSES, BookingRecord, BookingStatus, QuotationLineItem } from '../../lib/types'
 
 interface BookingDetailModalProps {
@@ -303,15 +304,15 @@ export default function BookingDetailModal({
             <button
               type="button"
               onClick={() => setQuoteItems(prev => [...prev, { label: '', qty: 1, unitPriceUsd: 0 }])}
-              className="text-xs font-semibold text-teal hover:underline"
+              className="rounded-full border border-teal/40 bg-teal/5 px-3.5 py-1.5 text-sm font-semibold text-teal-dark hover:bg-teal/15"
             >
-              + Them hang muc
+              Thêm hạng mục
             </button>
           </div>
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-medium">
-              Giam gia (USD)
+            <label className="text-sm font-medium">
+              Giảm giá (USD)
               <input
                 type="number"
                 min={0}
@@ -320,28 +321,29 @@ export default function BookingDetailModal({
                 onChange={e => setDiscountUsd(Number(e.target.value) || 0)}
               />
             </label>
-            <label className="text-xs font-medium">
-              Hieu luc den ngay
+            <label className="text-sm font-medium">
+              Hiệu lực đến ngày
               <input
                 type="date"
+                min={todayIsoLocal()}
                 className={fieldCls}
                 value={validUntil}
                 onChange={e => setValidUntil(e.target.value)}
               />
             </label>
           </div>
-          <label className="mt-3 block text-xs font-medium">
-            Ghi chu bao gia
+          <label className="mt-3 block text-sm font-medium">
+            Ghi chú báo giá
             <input
               className={fieldCls}
               value={quoteNotes}
               onChange={e => setQuoteNotes(e.target.value)}
-              placeholder="Bao gom xang, cau duong, nuoc uong..."
+              placeholder="Bao gồm xăng, cầu đường, nước uống..."
             />
           </label>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-sand pt-3">
             <p className="font-serif text-lg font-bold text-teal-dark">
-              Tong: ${computedTotal.toFixed(2)} USD
+              Tổng: ${computedTotal.toFixed(2)} USD
             </p>
             <div className="flex flex-wrap gap-2">
               <button

@@ -70,7 +70,7 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
 
   return (
     <footer id="contact" className="bg-ink pb-20 pt-10 text-ivory/90 md:pb-10">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 md:grid-cols-12">
+      <div className="mx-auto grid max-w-[1440px] gap-8 px-4 sm:px-6 lg:px-8 md:grid-cols-12">
         <div className="md:col-span-4">
           <a
             href="/"
@@ -122,7 +122,7 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
           <a className={linkCls('/booking-policy')} href="/booking-policy" onClick={e => { e.preventDefault(); onNavigate('/booking-policy') }}>{t('bookingPolicy')}</a>
           <a className={linkCls('/track-booking')} href="/track-booking" onClick={e => { e.preventDefault(); onNavigate('/track-booking') }}>{t('trackBooking')}</a>
           <a className={linkCls('/blog', true)} href="/blog" onClick={e => { e.preventDefault(); onNavigate('/blog') }}>{t('guide')}</a>
-          <a className="text-ivory/65 transition-colors hover:text-amber" href="/admin" onClick={e => { e.preventDefault(); onNavigate('/admin') }}>{t('adminPortal')}</a>
+          <a className="text-ivory/65 transition-colors hover:text-amber" href={lang === 'vi' ? '/dang-nhap' : '/login'} onClick={e => { e.preventDefault(); onNavigate(lang === 'vi' ? '/dang-nhap' : '/login') }}>{t('adminPortal')}</a>
         </nav>
 
         <form onSubmit={sub} className="md:col-span-4">
@@ -158,7 +158,7 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
         </form>
       </div>
 
-      <div className="mx-auto mt-8 flex max-w-6xl flex-col items-center justify-center gap-1 border-t border-ivory/15 px-4 pt-5 text-center text-xs text-ivory/70">
+      <div className="mx-auto mt-8 flex max-w-[1440px] flex-col items-center justify-center gap-1 border-t border-ivory/15 px-4 pt-5 text-center text-xs text-ivory/70">
         <p>Copyright © {new Date().getFullYear()} by {activeName}. {t('heroTitle')}.</p>
         <p className="text-ivory/55">{activeUrl}</p>
       </div>

@@ -14,8 +14,9 @@ import { getPublicContent, getPublicPricingOverrides } from './lib/api'
 import { useI18n } from './lib/i18n'
 import { getDefaultSettings } from './lib/localStore'
 import { ServicePrice } from './lib/pricing'
+import LoginModal from './components/LoginModal'
 import { canonicalUrl, cleanUrl, wa } from './lib/share'
-import type { BlogPost, PressMediaItem } from './lib/types'
+import type { AdminUser, BlogPost, PressMediaItem } from './lib/types'
 import { AboutPage, FaqPage, PrivateCarsPage, ToursCatalogPage } from './pages/HubPages'
 import TourDetailPage from './pages/TourDetailPage'
 import About from './sections/About'
@@ -74,6 +75,7 @@ export default function App() {
   const [remoteFaqs, setRemoteFaqs] = useState<FaqItem[] | null>(null)
   const [remoteReviews, setRemoteReviews] = useState<Review[] | null>(null)
   const [remoteSettings, setRemoteSettings] = useState<Record<string, string> | null>(null)
+  const [adminUser, setAdminUser] = useState<AdminUser | null>(null)
 
   const refreshBootstrap = useCallback(async () => {
     const [contentRes, pricingRes] = await Promise.all([
@@ -291,6 +293,8 @@ export default function App() {
       }
     } else if (path === '/admin') {
       title = lang === 'vi' ? 'Quản trị CMS & CRM | DAD Explore' : 'Admin CMS & CRM | DAD Explore'
+    } else if (path === '/login' || path === '/dang-nhap') {
+      title = lang === 'vi' ? 'Đăng nhập Quản trị | DAD Explore' : 'Admin Login | DAD Explore'
     } else if (POLICY_ROUTES[path]) {
       const policyTitlesVi: Record<PolicyKind, string> = {
         privacy: 'Chính sách bảo mật',
@@ -312,13 +316,18 @@ export default function App() {
       if (el) el.setAttribute(attr, value)
     }
     const cleanCanonical = canonicalUrl(path)
+    const ogImageUrl = `${(liveSettings.site_url || SITE.url).replace(/\/+$/, '')}/og.jpg`
     setMeta('link[rel="canonical"]', 'href', cleanCanonical)
     setMeta('meta[name="description"]', 'content', description)
+    setMeta('meta[property="og:locale"]', 'content', lang === 'vi' ? 'vi_VN' : 'en_US')
     setMeta('meta[property="og:title"]', 'content', title)
     setMeta('meta[property="og:description"]', 'content', description)
     setMeta('meta[property="og:url"]', 'content', cleanCanonical)
+    setMeta('meta[property="og:image"]', 'content', ogImageUrl)
+    setMeta('meta[property="og:image:secure_url"]', 'content', ogImageUrl)
     setMeta('meta[name="twitter:title"]', 'content', title)
     setMeta('meta[name="twitter:description"]', 'content', description)
+    setMeta('meta[name="twitter:image"]', 'content', ogImageUrl)
   }, [
     path,
     lang,
@@ -439,6 +448,7 @@ export default function App() {
   }
 
   const policyKind = POLICY_ROUTES[path]
+  const isLoginRoute = path === '/login' || path === '/dang-nhap'
   const isAdminRoute = path === '/admin'
   const showPromoBar =
     !isAdminRoute &&
@@ -465,20 +475,21 @@ export default function App() {
           .split(/[·•|]|\s+-\s+/)
           .map(s => s.trim())
           .filter(Boolean)
-        const trackItems = items.length > 0 ? items : [rawPromo.replace(/[·•]/g, ' ').trim()]
+        const baseItems = items.length > 0 ? items : [rawPromo.replace(/[·•]/g, ' ').trim()]
+        const repeatedHalf = Array.from({ length: 4 }, () => baseItems).flat()
         return (
-          <div className="no-print overflow-hidden bg-teal-dark py-1.5 text-xs font-medium text-ivory">
-            <div className="animate-marquee flex items-center gap-12 whitespace-nowrap px-6">
+          <div className="no-print overflow-hidden bg-teal-dark py-1.5 text-xs font-medium text-ivory sm:text-[13px]">
+            <div className="animate-marquee items-center whitespace-nowrap">
               {[0, 1].map(copyIdx => (
-                <div key={copyIdx} className="flex shrink-0 items-center gap-12" aria-hidden={copyIdx === 1}>
-                  {trackItems.map((seg, i) => (
-                    <span key={`${copyIdx}-${i}`} className="inline-block tracking-wide">
-                      {seg}
-                    </span>
-                  ))}
-                  {trackItems.map((seg, i) => (
-                    <span key={`${copyIdx}-b-${i}`} className="inline-block tracking-wide">
-                      {seg}
+                <div
+                  key={copyIdx}
+                  className="flex shrink-0 items-center"
+                  aria-hidden={copyIdx === 1}
+                >
+                  {repeatedHalf.map((seg, i) => (
+                    <span key={`${copyIdx}-${i}`} className="inline-flex items-center">
+                      <span className="px-4 tracking-wide">{seg}</span>
+                      <span className="h-3 w-px shrink-0 bg-amber/75" aria-hidden="true" />
                     </span>
                   ))}
                 </div>
@@ -500,7 +511,12 @@ export default function App() {
       <main id="main-content" className="min-h-[60vh]">
         {isAdminRoute ? (
           <Suspense fallback={<RouteFallback />}>
-            <AdminPage onBack={() => navigate('/')} onDataChanged={refreshBootstrap} />
+            <AdminPage
+              initialUser={adminUser}
+              onBack={() => navigate('/')}
+              onDataChanged={refreshBootstrap}
+              onLoggedOut={() => setAdminUser(null)}
+            />
           </Suspense>
         ) : path === '/track-booking' ? (
           <Suspense fallback={<RouteFallback />}>
@@ -703,6 +719,16 @@ export default function App() {
             </div>
           )}
         </div>
+      )}
+
+      {isLoginRoute && (
+        <LoginModal
+          onClose={() => navigate('/')}
+          onSuccess={loggedInUser => {
+            setAdminUser(loggedInUser)
+            navigate('/admin')
+          }}
+        />
       )}
     </>
   )
