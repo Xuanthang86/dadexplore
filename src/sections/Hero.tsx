@@ -63,6 +63,7 @@ export default function Hero() {
               aria-hidden={!isCurrent}
               {...({ fetchpriority: idx === 0 ? 'high' : 'auto' } as Record<string, string>)}
               loading={idx === 0 ? 'eager' : 'lazy'}
+              decoding={idx === 0 ? 'sync' : 'async'}
               className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-1000 ease-in-out ${
                 isCurrent ? 'opacity-70' : 'opacity-0'
               }`}

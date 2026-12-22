@@ -13,6 +13,15 @@ if (clean !== window.location.href) {
   window.history.replaceState(null, '', clean)
 }
 
+function dismissBootSplash() {
+  const splash = document.getElementById('dad-boot-splash')
+  if (!splash) return
+  splash.classList.add('is-hidden')
+  window.setTimeout(() => {
+    splash.remove()
+  }, 320)
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <I18nProvider>
@@ -20,3 +29,7 @@ createRoot(document.getElementById('root')!).render(
     </I18nProvider>
   </StrictMode>
 )
+
+window.requestAnimationFrame(() => {
+  window.requestAnimationFrame(dismissBootSplash)
+})

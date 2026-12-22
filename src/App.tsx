@@ -81,8 +81,14 @@ function scrollToTopInstant(): void {
 function RouteFallback() {
   const { lang } = useI18n()
   return (
-    <div className="mx-auto flex min-h-[40vh] max-w-4xl items-center justify-center px-4 py-16 text-sm text-ink/70">
-      {lang === 'vi' ? 'Đang tải trang...' : 'Loading page...'}
+    <div className="mx-auto flex min-h-[50vh] max-w-4xl flex-col items-center justify-center gap-3 px-4 py-16">
+      <div
+        className="h-9 w-9 animate-spin rounded-full border-[3px] border-teal/20 border-t-teal border-r-amber"
+        aria-hidden="true"
+      />
+      <p className="text-sm font-medium text-ink/70">
+        {lang === 'vi' ? 'Đang tải trang...' : 'Loading page...'}
+      </p>
     </div>
   )
 }
@@ -528,7 +534,7 @@ export default function App() {
       <main id="main-content" className="min-h-[60vh] w-full overflow-x-clip">
         <div
           key={routeTransitionKey}
-          className={isAdminRoute ? 'w-full' : 'animate-page-enter w-full'}
+          className={!isAdminRoute && hasNavigatedRef.current ? 'animate-page-enter w-full' : 'w-full'}
         >
         {isAdminRoute ? (
           <Suspense fallback={<RouteFallback />}>
