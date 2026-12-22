@@ -5,6 +5,7 @@ import { getCountryOptions } from '../../data/suggestions'
 import { categories, Category, categoryLabelsVi, Tour } from '../../data/tours'
 import { Vehicle } from '../../data/vehicles'
 import { useI18n } from '../../lib/i18n'
+import { isCanonicalKosmo, isLegacyDupKosmo } from '../../lib/reviewHelpers'
 import { translateText } from '../../lib/translate'
 import { SelectField } from '../DropdownIcon'
 import PriceDisplay from '../PriceDisplay'
@@ -1057,19 +1058,17 @@ export function ReviewsManager({
         .map(dr => ({ ...dr, isSample: false, published: true })),
     [existingIds]
   )
-  const legacyRows = useMemo(
-    () =>
-      reviews.filter(
-        r =>
-          r.isSample ||
-          String(r.id).startsWith('sample-') ||
-          (Boolean(r.imageUrl) &&
-            String(r.imageUrl).includes('ccd0fbc7') &&
-            !String(r.id).startsWith('press-kosmo') &&
-            /gia\s*đình|gia dinh/i.test(r.name || ''))
-      ),
-    [reviews]
-  )
+  const legacyRows = useMemo(() => {
+    const hasCanonical = reviews.some(
+      r => isCanonicalKosmo(r) && !r.isSample && !String(r.id).startsWith('sample-')
+    )
+    return reviews.filter(
+      r =>
+        r.isSample ||
+        String(r.id).startsWith('sample-') ||
+        isLegacyDupKosmo(r, hasCanonical)
+    )
+  }, [reviews])
 
   const photoCount = useMemo(() => reviews.filter(r => Boolean(r.imageUrl)).length, [reviews])
   const textCount = useMemo(() => reviews.filter(r => !r.imageUrl).length, [reviews])

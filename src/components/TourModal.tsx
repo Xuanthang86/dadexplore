@@ -141,7 +141,7 @@ export default function TourModal({
               <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink/85">
                 {excluded.map(item => (
                   <li key={item} className="flex gap-2">
-                    <span className="font-bold text-ink/50">–</span>
+                    <span className="font-bold text-ink/50">-</span>
                     <span>{item}</span>
                   </li>
                 ))}

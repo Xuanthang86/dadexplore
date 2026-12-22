@@ -18,6 +18,7 @@ import { getDefaultSettings } from './lib/localStore'
 import { ServicePrice } from './lib/pricing'
 import LoginModal from './components/LoginModal'
 import { buildStructuredData, POLICY_ROUTES, resolveRouteMeta } from './lib/seo'
+import { cleanReviewsList } from './lib/reviewHelpers'
 import { canonicalUrl, cleanUrl, resolveCanonicalOrigin, wa } from './lib/share'
 import type { AdminUser, BlogPost, PressMediaItem } from './lib/types'
 import { AboutPage, FaqPage, PrivateCarsPage, ToursCatalogPage } from './pages/HubPages'
@@ -183,28 +184,18 @@ export default function App() {
   }, [remoteDestinations])
 
   const liveReviews: Review[] = useMemo(() => {
-    if (!remoteReviews) return defaultReviews
-    const isLegacyDupKosmo = (r: Review) =>
-      Boolean(r.imageUrl) &&
-      String(r.imageUrl).includes('ccd0fbc7') &&
-      !String(r.id).startsWith('press-kosmo') &&
-      /gia\s*đình|gia dinh/i.test(r.name || '')
-
-    const hasLegacyRows = remoteReviews.some(
-      r => r.isSample || String(r.id).startsWith('sample-') || isLegacyDupKosmo(r)
-    )
-    const cleanedRemote = remoteReviews.filter(
-      r => !r.isSample && !String(r.id).startsWith('sample-') && !isLegacyDupKosmo(r)
-    )
+    if (!remoteReviews) return cleanReviewsList(defaultReviews)
+    const cleanedRemote = cleanReviewsList(remoteReviews)
+    const hasLegacyRows = cleanedRemote.length !== remoteReviews.length
     const defaultIds = new Set(defaultReviews.map(dr => dr.id))
     const hasSeededReal = cleanedRemote.some(r => defaultIds.has(r.id))
     if (hasSeededReal || (!hasLegacyRows && cleanedRemote.length > 0)) {
       return cleanedRemote
     }
-    return [
+    return cleanReviewsList([
       ...defaultReviews,
       ...cleanedRemote.filter(r => !defaultIds.has(r.id)),
-    ]
+    ])
   }, [remoteReviews])
 
   const liveFaqs: FaqItem[] = useMemo(
@@ -247,10 +238,10 @@ export default function App() {
       window.setTimeout(() => {
         const el = document.getElementById(targetId)
         if (el) el.scrollIntoView({ behavior: 'smooth' })
-        else window.scrollTo({ top: 0, behavior: 'smooth' })
+        else window.scrollTo({ top: 0, behavior: 'auto' })
       }, 45)
     } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      window.scrollTo({ top: 0, behavior: 'auto' })
     }
   }, [])
 
@@ -525,6 +516,19 @@ export default function App() {
             initialTab={
               path === '/reviews/photos' ? 'photos' : path === '/reviews/text' ? 'text' : 'all'
             }
+            onTabChange={nextTab => {
+              const nextRoute =
+                nextTab === 'photos'
+                  ? '/reviews/photos'
+                  : nextTab === 'text'
+                    ? '/reviews/text'
+                    : '/reviews'
+              const nextUrl = cleanUrl(`${window.location.origin}${nextRoute}`)
+              if (normalizePath(window.location.pathname) !== nextRoute) {
+                window.history.replaceState(null, '', nextUrl)
+                setPath(nextRoute)
+              }
+            }}
             onBack={() => navigate('/')}
           />
         ) : path === '/contact' ? (

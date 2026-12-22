@@ -2,10 +2,17 @@ import { useEffect, useMemo, useState } from 'react'
 import { Breadcrumb } from '../components/Breadcrumb'
 import { DropdownIcon } from '../components/DropdownIcon'
 import { PressBannerCard } from '../components/PressBannerCard'
+import {
+  LightboxPayload,
+  ReviewLightbox,
+  ReviewPhotoCard,
+  ReviewTextCard,
+} from '../components/ReviewParts'
 import { GalleryItem, galleryItems } from '../data/destinations'
 import { Review } from '../data/reviews'
 import { categories, Category, categoryLabelsVi } from '../data/tours'
 import { useI18n } from '../lib/i18n'
+import { isPressBanner, sortHighlightFirst } from '../lib/reviewHelpers'
 
 const GALLERY_REGIONS = ['All', 'Da Nang', 'Ba Na Hills', 'Hoi An', 'Hue', 'Fleet'] as const
 
@@ -84,25 +91,6 @@ function Pager({
         </button>
       </div>
     </nav>
-  )
-}
-
-function StarRow({ rating = 5, compact = false }: { rating?: number; compact?: boolean }) {
-  const safe = Math.min(5, Math.max(1, Math.round(rating || 5)))
-  const sz = compact ? 'h-3.5 w-3.5' : 'h-4 w-4'
-  return (
-    <span className="inline-flex items-center gap-0.5 text-amber" aria-label={`${safe} / 5 stars`}>
-      {[1, 2, 3, 4, 5].map(n => (
-        <svg
-          key={n}
-          className={`${sz} ${n <= safe ? 'fill-amber text-amber' : 'fill-sand text-sand'}`}
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 7.1-1.01L12 2z" />
-        </svg>
-      ))}
-    </span>
   )
 }
 
@@ -268,10 +256,12 @@ export type ReviewsViewTab = 'all' | 'photos' | 'text'
 export function ReviewsPage({
   reviews,
   initialTab = 'all',
+  onTabChange,
   onBack,
 }: {
   reviews: Review[]
   initialTab?: ReviewsViewTab
+  onTabChange?: (next: ReviewsViewTab) => void
   onBack: () => void
 }) {
   const { t, lang } = useI18n()
@@ -280,11 +270,16 @@ export function ReviewsPage({
   const [starFilter, setStarFilter] = useState<'all' | '5' | '4' | '3' | '2' | '1'>('all')
   const [photoPage, setPhotoPage] = useState(1)
   const [textPage, setTextPage] = useState(1)
-  const [lightbox, setLightbox] = useState<{ src: string; caption: string; imageOnly?: boolean } | null>(null)
+  const [lightbox, setLightbox] = useState<LightboxPayload | null>(null)
 
   useEffect(() => {
     setTab(initialTab)
   }, [initialTab])
+
+  const selectTab = (next: ReviewsViewTab) => {
+    setTab(next)
+    onTabChange?.(next)
+  }
 
   useEffect(() => {
     setPhotoPage(1)
@@ -310,14 +305,6 @@ export function ReviewsPage({
       return true
     })
   }, [reviews, category, starFilter])
-
-  const sortHighlightFirst = (items: Review[]) =>
-    [...items].sort((a, b) => Number(Boolean(b.isHighlight)) - Number(Boolean(a.isHighlight)))
-
-  const isPressBanner = (r: Review) =>
-    Boolean(r.imageUrl) &&
-    Boolean(r.isHighlight) &&
-    (r.imageUrl!.includes('ccd0fbc7') || Boolean(r.channel?.toLowerCase().includes('press')))
 
   const imageReviews = useMemo(
     () => sortHighlightFirst(filtered.filter(r => Boolean(r.imageUrl))),
@@ -361,23 +348,48 @@ export function ReviewsPage({
   const showPhotos = tab === 'all' || tab === 'photos'
   const showText = tab === 'all' || tab === 'text'
 
-  return (
-    <section className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 md:py-12 lg:px-8">
-      <Breadcrumb
-        items={[
+  const pageTitle =
+    tab === 'photos'
+      ? lang === 'vi'
+        ? 'Hình ảnh & Báo chí thực tế'
+        : 'Guest Photos & Press'
+      : tab === 'text'
+        ? lang === 'vi'
+          ? 'Nhận xét từ khách hàng'
+          : 'Guest Reviews'
+        : t('readFeel')
+
+  const pageSubtitle =
+    tab === 'photos'
+      ? lang === 'vi'
+        ? 'Tổng hợp bài báo, ảnh chụp màn hình phản hồi thật và khoảnh khắc từ khách hàng đã đi cùng DAD Explore.'
+        : 'Press features, verified message screenshots, and real moments shared by guests who traveled with DAD Explore.'
+      : t('reviewsIntro')
+
+  const breadcrumbItems =
+    tab === 'all'
+      ? [
           { label: t('backHome'), onClick: onBack },
           { label: t('reviews') },
-        ]}
-      />
+        ]
+      : [
+          { label: t('backHome'), onClick: onBack },
+          { label: t('reviews'), onClick: () => selectTab('all') },
+          { label: pageTitle },
+        ]
+
+  return (
+    <section className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 md:py-12 lg:px-8">
+      <Breadcrumb items={breadcrumbItems} />
 
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
           {lang === 'vi' ? 'Cảm nhận du khách' : 'Guest Testimonials'}
         </p>
         <h1 className="mt-2 font-serif text-2xl font-bold text-teal-dark md:text-4xl">
-          {t('readFeel')}
+          {pageTitle}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-ink/75">{t('reviewsIntro')}</p>
+        <p className="mt-2 text-sm leading-relaxed text-ink/75">{pageSubtitle}</p>
       </div>
 
       {/* Filters Bar */}
@@ -393,7 +405,7 @@ export function ReviewsPage({
             <button
               key={item.id}
               type="button"
-              onClick={() => setTab(item.id)}
+              onClick={() => selectTab(item.id)}
               className={`rounded-full px-4 py-2 text-xs font-bold transition ${
                 tab === item.id
                   ? 'bg-teal text-white shadow-sm'
@@ -468,59 +480,9 @@ export function ReviewsPage({
               )}
               {visiblePhotos.length > 0 && (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-                  {visiblePhotos.map(r => {
-                    const primaryText = lang === 'vi' ? (r.textVi || r.text || '').trim() : (r.text || r.textVi || '').trim()
-                    const displayCaption = `${r.name}${r.country ? `, ${r.country}` : ''}`
-                    return (
-                      <figure
-                        key={r.id}
-                        className={`flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm transition hover:shadow-md ${
-                          r.isHighlight ? 'border-2 border-amber/70 ring-1 ring-amber/20' : 'border border-sand'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setLightbox({ src: r.imageUrl!, caption: displayCaption })}
-                          className="group relative block overflow-hidden border-b border-sand bg-sand/30"
-                        >
-                          <img
-                            src={r.imageUrl}
-                            alt={displayCaption}
-                            loading="lazy"
-                            className="h-60 w-full object-cover object-top transition duration-500 group-hover:scale-105"
-                          />
-                          {r.isHighlight && (
-                            <span className="absolute left-2.5 top-2.5 rounded-md bg-amber px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink shadow-sm">
-                              {lang === 'vi' ? 'Nổi bật' : 'Highlight'}
-                            </span>
-                          )}
-                          <span className="absolute bottom-2 right-2 rounded-full bg-ink/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
-                            {lang === 'vi' ? 'Phóng to' : 'Zoom'}
-                          </span>
-                        </button>
-                        <figcaption className="flex flex-1 flex-col justify-between gap-2 p-3.5">
-                          <div>
-                            <div className="flex flex-wrap items-center justify-between gap-1.5">
-                              <StarRow rating={r.rating} compact />
-                              {r.channel && (
-                                <span className="rounded-md border border-sand bg-ivory px-2 py-0.5 text-[11px] font-semibold text-teal-dark">
-                                  {r.channel}
-                                </span>
-                              )}
-                            </div>
-                            {primaryText && (
-                              <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-ink/80">
-                                “{primaryText}”
-                              </p>
-                            )}
-                          </div>
-                          <p className="text-xs font-semibold text-teal-dark">
-                            {r.name}{r.country ? `, ${r.country}` : ''} - {lang === 'vi' ? categoryLabelsVi[r.category] : r.category}
-                          </p>
-                        </figcaption>
-                      </figure>
-                    )
-                  })}
+                  {visiblePhotos.map(r => (
+                    <ReviewPhotoCard key={r.id} review={r} lang={lang} onZoom={setLightbox} />
+                  ))}
                 </div>
               )}
               <Pager
@@ -553,41 +515,9 @@ export function ReviewsPage({
           ) : (
             <>
               <div className="grid gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
-                {visibleText.map(r => {
-                  const primaryText = lang === 'vi' ? (r.textVi || r.text || '').trim() : (r.text || r.textVi || '').trim()
-                  return (
-                    <figure
-                      key={r.id}
-                      className={`flex h-full flex-col justify-between overflow-hidden rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md ${
-                        r.isHighlight ? 'border-2 border-amber/70 ring-1 ring-amber/20' : 'border border-sand'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            {r.isHighlight && (
-                              <span className="rounded-md bg-amber px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink">
-                                {lang === 'vi' ? 'Nổi bật' : 'Highlight'}
-                              </span>
-                            )}
-                            <StarRow rating={r.rating} />
-                          </div>
-                          {r.channel && (
-                            <span className="rounded-md border border-sand bg-ivory px-2 py-0.5 text-[11px] font-semibold text-ink/70">
-                              {r.channel}
-                            </span>
-                          )}
-                        </div>
-                        <blockquote className="mt-3 text-justify text-sm leading-relaxed text-ink/90">
-                          “{primaryText}”
-                        </blockquote>
-                      </div>
-                      <figcaption className="mt-4 border-t border-sand/80 pt-3 text-xs font-semibold text-teal-dark">
-                        {r.name}{r.country ? `, ${r.country}` : ''} - {lang === 'vi' ? categoryLabelsVi[r.category] : r.category}
-                      </figcaption>
-                    </figure>
-                  )
-                })}
+                {visibleText.map(r => (
+                  <ReviewTextCard key={r.id} review={r} lang={lang} />
+                ))}
               </div>
               <Pager
                 page={safeTextPage}
@@ -605,53 +535,11 @@ export function ReviewsPage({
       )}
 
       {lightbox && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/90 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-label={lightbox.caption}
-          onClick={() => setLightbox(null)}
-        >
-          {lightbox.imageOnly ? (
-            <div className="relative flex max-h-[94vh] max-w-[94vw] items-center justify-center">
-              <button
-                type="button"
-                onClick={() => setLightbox(null)}
-                aria-label={t('close')}
-                className="absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-ink/75 text-lg font-bold text-white shadow-lg backdrop-blur-sm transition hover:bg-ink"
-              >
-                ×
-              </button>
-              <img
-                src={lightbox.src}
-                alt={lightbox.caption}
-                onClick={e => e.stopPropagation()}
-                className="max-h-[92vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
-              />
-            </div>
-          ) : (
-            <div
-              className="max-h-[92vh] max-w-4xl overflow-hidden rounded-2xl bg-ivory shadow-2xl"
-              onClick={e => e.stopPropagation()}
-            >
-              <img
-                src={lightbox.src}
-                alt={lightbox.caption}
-                className="max-h-[80vh] w-full bg-ink object-contain"
-              />
-              <div className="flex items-center justify-between gap-4 px-5 py-3">
-                <p className="text-sm font-semibold text-ink">{lightbox.caption}</p>
-                <button
-                  type="button"
-                  onClick={() => setLightbox(null)}
-                  className="rounded-full border border-sand px-4 py-1 text-xs font-semibold hover:border-teal"
-                >
-                  {t('close')}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+        <ReviewLightbox
+          lightbox={lightbox}
+          closeLabel={t('close')}
+          onClose={() => setLightbox(null)}
+        />
       )}
     </section>
   )

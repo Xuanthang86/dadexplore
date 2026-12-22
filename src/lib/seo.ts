@@ -71,7 +71,7 @@ export function resolveRouteMeta(params: {
         : 'Private Cars (4-16 Seats) & DAD Airport Transfer | DAD Explore'
     description =
       lang === 'vi'
-        ? 'Đội xe riêng 4, 7, 9, 16 chỗ đời mới phục vụ đón tiễn sân bay Đà Nẵng (DAD) và di chuyển Đà Nẵng – Hội An – Huế.'
+        ? 'Đội xe riêng 4, 7, 9, 16 chỗ đời mới phục vụ đón tiễn sân bay Đà Nẵng (DAD) và di chuyển Đà Nẵng - Hội An - Huế.'
         : 'Clean 4, 7, 9, and 16-seat private cars for Da Nang Airport (DAD) transfers and hotel rides between Da Nang, Hoi An, and Hue.'
   } else if (path === '/about') {
     title = lang === 'vi' ? 'Về chúng tôi | DAD Explore' : 'About Us | DAD Explore Travel and Tours'
@@ -113,7 +113,25 @@ export function resolveRouteMeta(params: {
       lang === 'vi'
         ? 'Hình ảnh thực tế cùng du khách tại Đà Nẵng, Bà Nà Hills, Hội An và Huế với đội ngũ địa phương DAD Explore.'
         : 'Real photos with guests across Da Nang, Ba Na Hills, Hoi An, and Hue with the DAD Explore local family-run team.'
-  } else if (path === '/reviews' || path === '/reviews/photos' || path === '/reviews/text' || path === '/danh-gia') {
+  } else if (path === '/reviews/photos') {
+    title =
+      lang === 'vi'
+        ? 'Hình ảnh & Báo chí thực tế | DAD Explore'
+        : 'Guest Photos & Press | DAD Explore'
+    description =
+      lang === 'vi'
+        ? 'Tổng hợp bài báo, ảnh chụp màn hình phản hồi thực tế và khoảnh khắc từ du khách đã đồng hành cùng DAD Explore.'
+        : 'Browse press features, verified message screenshots, and real photos shared by guests who traveled with DAD Explore.'
+  } else if (path === '/reviews/text') {
+    title =
+      lang === 'vi'
+        ? 'Nhận xét từ khách hàng | DAD Explore'
+        : 'Guest Reviews | DAD Explore'
+    description =
+      lang === 'vi'
+        ? 'Đọc đánh giá thực tế từ các gia đình và du khách quốc tế về tour riêng và xe 4-16 chỗ của DAD Explore.'
+        : 'Read verified reviews from families and international travelers about DAD Explore private tours and cars.'
+  } else if (path === '/reviews' || path === '/danh-gia') {
     title = lang === 'vi' ? 'Nhận xét & Hình ảnh khách hàng | DAD Explore' : 'Guest Reviews & Photos | DAD Explore'
     description =
       lang === 'vi'
@@ -286,6 +304,26 @@ export function buildStructuredData(params: {
     schemas.push(buildBreadcrumbSchema(baseUrl, [{ name: homeName, path: '/' }, { name: lang === 'vi' ? 'Liên hệ' : 'Contact', path: '/contact' }]))
   } else if (path === '/blog') {
     schemas.push(buildBreadcrumbSchema(baseUrl, [{ name: homeName, path: '/' }, { name: lang === 'vi' ? 'Cẩm nang' : 'Travel Guide', path: '/blog' }]))
+  } else if (path === '/gallery' || path === '/thu-vien-anh') {
+    schemas.push(buildBreadcrumbSchema(baseUrl, [{ name: homeName, path: '/' }, { name: lang === 'vi' ? 'Thư viện ảnh' : 'Gallery', path }]))
+  } else if (path === '/reviews' || path === '/danh-gia') {
+    schemas.push(buildBreadcrumbSchema(baseUrl, [{ name: homeName, path: '/' }, { name: lang === 'vi' ? 'Nhận xét & Hình ảnh' : 'Reviews', path }]))
+  } else if (path === '/reviews/photos') {
+    schemas.push(
+      buildBreadcrumbSchema(baseUrl, [
+        { name: homeName, path: '/' },
+        { name: lang === 'vi' ? 'Nhận xét & Hình ảnh' : 'Reviews', path: '/reviews' },
+        { name: lang === 'vi' ? 'Hình ảnh & Báo chí thực tế' : 'Guest Photos & Press', path: '/reviews/photos' },
+      ])
+    )
+  } else if (path === '/reviews/text') {
+    schemas.push(
+      buildBreadcrumbSchema(baseUrl, [
+        { name: homeName, path: '/' },
+        { name: lang === 'vi' ? 'Nhận xét & Hình ảnh' : 'Reviews', path: '/reviews' },
+        { name: lang === 'vi' ? 'Nhận xét từ khách hàng' : 'Guest Reviews', path: '/reviews/text' },
+      ])
+    )
   } else if (POLICY_ROUTES[path]) {
     const resolved = getResolvedPolicy(POLICY_ROUTES[path], liveSettings)
     schemas.push(

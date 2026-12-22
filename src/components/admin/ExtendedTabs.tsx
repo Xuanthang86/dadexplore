@@ -1536,7 +1536,7 @@ export function OperationsTab({
             <input required placeholder={vi ? 'Biển số (VD: 43A-123.45)' : 'Plate number (43A-...)'} className={fieldCls} value={fleetForm.plateNumber} onChange={e => setFleetForm({ ...fleetForm, plateNumber: e.target.value })} />
             <input required placeholder={vi ? 'Dòng xe (Innova, Transit...)' : 'Model (Innova, Transit...)'} className={fieldCls} value={fleetForm.model} onChange={e => setFleetForm({ ...fleetForm, model: e.target.value })} />
             <label className="block text-xs font-semibold text-ink/75">
-              {vi ? 'Số chỗ ngồi (từ 4 đến 45 chỗ)' : 'Number of seats (4–45)'}
+              {vi ? 'Số chỗ ngồi (từ 4 đến 45 chỗ)' : 'Number of seats (4-45)'}
               <input
                 type="number"
                 min={4}

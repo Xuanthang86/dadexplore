@@ -29,11 +29,11 @@ export default function PrivateCars({ vehicles, onBookCar, usdToVnd, whatsappNum
               {lang === 'vi' ? 'Đội xe riêng & Đưa đón sân bay' : 'Private Car Services & Airport Transfers'}
             </p>
             <h2 className="mt-2 text-2xl font-bold text-ink md:text-4xl">
-              {lang === 'vi' ? 'Xe riêng 4 – 7 – 9 – 16 chỗ' : 'Private Cars (4, 7, 9 & 16 Seats)'}
+              {lang === 'vi' ? 'Xe riêng 4 - 7 - 9 - 16 chỗ' : 'Private Cars (4, 7, 9 & 16 Seats)'}
             </h2>
             <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80">
               {lang === 'vi'
-                ? 'Xe máy lạnh đời mới, tài xế địa phương tận tâm. Nhận đưa đón sân bay quốc tế Đà Nẵng (DAD), chuyển khách sạn Đà Nẵng – Hội An – Huế và thuê xe theo ngày.'
+                ? 'Xe máy lạnh đời mới, tài xế địa phương tận tâm. Nhận đưa đón sân bay quốc tế Đà Nẵng (DAD), chuyển khách sạn Đà Nẵng - Hội An - Huế và thuê xe theo ngày.'
                 : 'Clean air-conditioned vehicles with local drivers for Da Nang Airport (DAD) transfers, hotel-to-hotel rides between Da Nang, Hoi An, and Hue, or full-day charters.'}
             </p>
           </div>

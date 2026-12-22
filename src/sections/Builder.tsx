@@ -50,8 +50,8 @@ const SUGGESTED_ADDONS: { en: string; vi: string; noteVi: string; noteEn: string
   {
     en: 'Child safety seat',
     vi: 'Ghế an toàn cho trẻ em',
-    noteVi: 'Phù hợp bé từ 1–6 tuổi',
-    noteEn: 'Suitable for kids ages 1–6',
+    noteVi: 'Phù hợp bé từ 1-6 tuổi',
+    noteEn: 'Suitable for kids ages 1-6',
   },
   {
     en: 'Priority ticket assistance',

@@ -6,9 +6,17 @@ WHERE is_sample = 1
    OR id LIKE 'sample-%';
 
 DELETE FROM reviews
-WHERE image_url LIKE '%ccd0fbc7%'
-  AND id NOT LIKE 'press-kosmo%'
-  AND (LOWER(name) LIKE '%gia đình%' OR LOWER(name) LIKE '%gia dinh%');
+WHERE id NOT LIKE 'press-kosmo%'
+  AND (
+    image_url LIKE '%ccd0fbc7%'
+    OR image_url LIKE '%b_o_malaysia%'
+    OR (
+      is_highlight = 1
+      AND (LOWER(name) = 'gia đình' OR LOWER(name) = 'gia dinh')
+      AND LOWER(country) LIKE '%malaysia%'
+      AND category = 'City Tours'
+    )
+  );
 
 INSERT OR IGNORE INTO reviews (id, name, country, category, text_en, text_vi, is_sample, published, rating, image_url, is_highlight, channel, source_lang) VALUES
   (

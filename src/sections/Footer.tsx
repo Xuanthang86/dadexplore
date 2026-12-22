@@ -216,25 +216,25 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
               <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-400" aria-hidden="true" />
               <span className="text-ivory/70">{lang === 'vi' ? 'Đang trực tuyến:' : 'Online now:'}</span>
               <strong className="font-semibold text-amber-soft">
-                {visitStats ? visitStats.onlineNow.toLocaleString('en-US') : '—'}
+                {visitStats ? visitStats.onlineNow.toLocaleString('en-US') : '-'}
               </strong>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-ivory/70">{lang === 'vi' ? 'Hôm nay:' : 'Today:'}</span>
               <strong className="font-semibold text-ivory">
-                {visitStats ? visitStats.todayVisits.toLocaleString('en-US') : '—'}
+                {visitStats ? visitStats.todayVisits.toLocaleString('en-US') : '-'}
               </strong>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-ivory/70">{lang === 'vi' ? 'Tháng này:' : 'This month:'}</span>
               <strong className="font-semibold text-ivory">
-                {visitStats ? visitStats.monthVisits.toLocaleString('en-US') : '—'}
+                {visitStats ? visitStats.monthVisits.toLocaleString('en-US') : '-'}
               </strong>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-ivory/70">{lang === 'vi' ? 'Tổng truy cập:' : 'Total visits:'}</span>
               <strong className="font-semibold text-amber-soft">
-                {visitStats ? visitStats.totalVisits.toLocaleString('en-US') : '—'}
+                {visitStats ? visitStats.totalVisits.toLocaleString('en-US') : '-'}
               </strong>
             </div>
           </div>

@@ -93,8 +93,8 @@ export function ToursCatalogPage({
           </h1>
           <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80">
             {lang === 'vi'
-              ? 'Tất cả lịch trình đều phục vụ xe riêng 4 – 16 chỗ cho riêng đoàn của bạn. Linh hoạt giờ khởi hành, điểm dừng nghỉ và ăn uống theo yêu cầu.'
-              : 'Every itinerary runs privately in a 4–16 seat air-conditioned car reserved exclusively for your group, with flexible timing and meal stops.'}
+              ? 'Tất cả lịch trình đều phục vụ xe riêng 4 - 16 chỗ cho riêng đoàn của bạn. Linh hoạt giờ khởi hành, điểm dừng nghỉ và ăn uống theo yêu cầu.'
+              : 'Every itinerary runs privately in a 4-16 seat air-conditioned car reserved exclusively for your group, with flexible timing and meal stops.'}
           </p>
         </div>
         <button
@@ -242,7 +242,7 @@ export function ToursCatalogPage({
           </h2>
           <p className="mt-1 text-sm text-ink/80">
             {lang === 'vi'
-              ? 'Xem bảng xe 4 – 7 – 9 – 16 chỗ hoặc nhắn WhatsApp để nhận báo giá theo đúng điểm đón/trả.'
+              ? 'Xem bảng xe 4 - 7 - 9 - 16 chỗ hoặc nhắn WhatsApp để nhận báo giá theo đúng điểm đón/trả.'
               : 'Browse our 4, 7, 9, and 16-seat fleet or message us on WhatsApp for a tailored point-to-point quote.'}
           </p>
         </div>
@@ -281,32 +281,32 @@ const POPULAR_ROUTES = [
   {
     routeVi: 'Sân bay DAD ↔ Trung tâm Đà Nẵng / Biển Mỹ Khê',
     routeEn: 'Da Nang Airport (DAD) ↔ Downtown Da Nang / My Khe Beach',
-    timeVi: '15 – 25 phút',
-    timeEn: '15–25 min',
+    timeVi: '15 - 25 phút',
+    timeEn: '15-25 min',
     noteVi: 'Theo dõi giờ hạ cánh, chờ sẵn ở cổng ra',
     noteEn: 'Flight tracking included, meet-and-greet at arrivals',
   },
   {
     routeVi: 'Sân bay DAD / Đà Nẵng ↔ Phố cổ Hội An',
     routeEn: 'Da Nang Airport (DAD) / City ↔ Hoi An Ancient Town',
-    timeVi: '40 – 55 phút',
-    timeEn: '40–55 min',
+    timeVi: '40 - 55 phút',
+    timeEn: '40-55 min',
     noteVi: 'Đón trả tận sảnh khách sạn/resort, giá trọn gói xe',
     noteEn: 'Door-to-door hotel/resort transfer, fixed vehicle rate',
   },
   {
     routeVi: 'Đà Nẵng / Hội An ↔ Lăng Cô / Đèo Hải Vân',
     routeEn: 'Da Nang / Hoi An ↔ Lang Co / Hai Van Pass',
-    timeVi: '60 – 90 phút',
-    timeEn: '60–90 min',
+    timeVi: '60 - 90 phút',
+    timeEn: '60-90 min',
     noteVi: 'Có thể kết hợp dừng chụp ảnh đỉnh đèo & Đầm Lập An',
     noteEn: 'Optional scenic stops at pass summit & Lap An Lagoon',
   },
   {
     routeVi: 'Đà Nẵng / Hội An ↔ Thành phố Huế',
     routeEn: 'Da Nang / Hoi An ↔ Hue City',
-    timeVi: '2 – 3 giờ',
-    timeEn: '2–3 hours',
+    timeVi: '2 - 3 giờ',
+    timeEn: '2-3 hours',
     noteVi: 'Tùy chọn đi hầm nhanh hoặc đi đường đèo Hải Vân',
     noteEn: 'Choose highway tunnel or scenic Hai Van Pass route',
   },
@@ -341,11 +341,11 @@ export function PrivateCarsPage({
             {lang === 'vi' ? 'Đội xe riêng & Đưa đón sân bay DAD' : 'Private Fleet & Airport Transfers'}
           </p>
           <h1 className="mt-2 font-serif text-2xl font-bold text-ink md:text-4xl">
-            {lang === 'vi' ? 'Xe riêng 4 – 7 – 9 – 16 chỗ' : 'Private Cars (4, 7, 9 & 16 Seats)'}
+            {lang === 'vi' ? 'Xe riêng 4 - 7 - 9 - 16 chỗ' : 'Private Cars (4, 7, 9 & 16 Seats)'}
           </h1>
           <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80">
             {lang === 'vi'
-              ? 'Xe máy lạnh sạch sẽ, tài xế địa phương lịch sự và đúng giờ. Phục vụ đón tiễn sân bay quốc tế Đà Nẵng (DAD), chuyển khách sạn giữa Đà Nẵng – Hội An – Huế và thuê xe riêng theo ngày.'
+              ? 'Xe máy lạnh sạch sẽ, tài xế địa phương lịch sự và đúng giờ. Phục vụ đón tiễn sân bay quốc tế Đà Nẵng (DAD), chuyển khách sạn giữa Đà Nẵng - Hội An - Huế và thuê xe riêng theo ngày.'
               : 'Clean, air-conditioned vehicles with courteous local drivers for Da Nang Airport (DAD) transfers, hotel-to-hotel rides between Da Nang, Hoi An, and Hue, or full-day private charters.'}
           </p>
         </div>
@@ -552,7 +552,7 @@ export function AboutPage({ destinations, onBack, onNavigate, whatsappNumber }: 
           </p>
           <p className="mt-3 text-justify text-sm leading-relaxed text-ink/85 md:text-base">
             {lang === 'vi'
-              ? 'Là đội ngũ gia đình bản địa, DAD Explore không chạy theo các tour ghép đông đúc hay điểm dừng ép mua sắm. Chúng tôi tập trung tổ chức chuyến đi xe riêng (4 – 7 – 9 – 16 chỗ) cùng hướng dẫn viên địa phương thân thiện, mức giá công khai rõ ràng trước khi chốt và sự quan tâm chân thành đến từng gia đình.'
+              ? 'Là đội ngũ gia đình bản địa, DAD Explore không chạy theo các tour ghép đông đúc hay điểm dừng ép mua sắm. Chúng tôi tập trung tổ chức chuyến đi xe riêng (4 - 7 - 9 - 16 chỗ) cùng hướng dẫn viên địa phương thân thiện, mức giá công khai rõ ràng trước khi chốt và sự quan tâm chân thành đến từng gia đình.'
               : 'As a family-run local team, DAD Explore stays away from rushed bus tours and commission shopping traps. We focus on comfortable private cars (4, 7, 9, and 16 seats), warm local hosts, transparent pricing agreed before departure, and genuine care for every traveler.'}
           </p>
         </div>

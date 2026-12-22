@@ -5,7 +5,7 @@ export const defaultGuides: BlogPost[] = [
     id: 'guide-3-day-itinerary',
     slug: 'da-nang-hoi-an-hue-3-day-itinerary',
     titleEn: '3-Day Private Itinerary: Da Nang, Hoi An & Hue',
-    titleVi: 'Lịch trình 3 ngày tự túc: Đà Nẵng – Hội An – Huế bằng xe riêng',
+    titleVi: 'Lịch trình 3 ngày tự túc: Đà Nẵng - Hội An - Huế bằng xe riêng',
     excerptEn:
       'A balanced, family-friendly 3-day route linking Marble Mountains, Golden Bridge, lantern-lit Hoi An, Hai Van Pass, and the Imperial City of Hue without rushing.',
     excerptVi:
@@ -55,29 +55,29 @@ Hãy mang giày thể thao êm chân, kem chống nắng và một chiếc áo k
     contentEn: `Sun World Ba Na Hills sits roughly 1,487 meters above sea level in the Truong Son mountains west of Da Nang. Because weather and crowd patterns change quickly throughout the day, timing your trip makes a dramatic difference.
 
 Beat the Rush at the Golden Bridge
-Tour buses from downtown usually arrive between 09:00 and 10:30. Arriving by 08:00–08:30 lets you walk across the Golden Bridge with clearer views and far less crowding. If the morning starts misty, do not worry - mountain clouds frequently clear later in the morning or early afternoon, so plan a second look on your way back down if time permits.
+Tour buses from downtown usually arrive between 09:00 and 10:30. Arriving by 08:00-08:30 lets you walk across the Golden Bridge with clearer views and far less crowding. If the morning starts misty, do not worry - mountain clouds frequently clear later in the morning or early afternoon, so plan a second look on your way back down if time permits.
 
 What to Pack for Mountain Weather
-Temperatures at Ba Na Hills are typically 6°C to 10°C cooler than coastal Da Nang. Bring a light windbreaker or cardigan, compact rain poncho during the autumn rainy months (September–December), comfortable sneakers for stairs, and a power bank for photos.
+Temperatures at Ba Na Hills are typically 6°C to 10°C cooler than coastal Da Nang. Bring a light windbreaker or cardigan, compact rain poncho during the autumn rainy months (September-December), comfortable sneakers for stairs, and a power bank for photos.
 
 Smart Ticket & Lunch Planning
 Cable car tickets include round-trip rides, access to the Golden Bridge, Le Jardin d'Amour, Linh Ung Pagoda, French Village, and most games inside Fantasy Park. Some specialty attractions such as the Wax Museum or Debay cellar tastings carry separate fees. For lunch, buffet restaurants in the French Village offer easy variety for families and groups, including vegetarian-friendly stations.
 
 Private Car Advantage
-After 6 to 8 hours of walking at altitude, waiting for a shared shuttle or flagging a ride down at peak closing hours (16:30–17:30) can be exhausting. A private driver waiting right at the base parking lot gets you straight back to your hotel in roughly 45 minutes.`,
+After 6 to 8 hours of walking at altitude, waiting for a shared shuttle or flagging a ride down at peak closing hours (16:30-17:30) can be exhausting. A private driver waiting right at the base parking lot gets you straight back to your hotel in roughly 45 minutes.`,
     contentVi: `Sun World Bà Nà Hills nằm ở độ cao gần 1.500m trên dãy Trường Sơn phía Tây Đà Nẵng. Vì thời tiết trên núi thay đổi khá nhanh và lượng khách đổ về theo khung giờ, chỉ cần chọn đúng thời điểm khởi hành sẽ giúp chuyến đi thoải mái hơn rất nhiều.
 
 Cách tránh đông đúc tại Cầu Vàng
-Các đoàn xe lớn thường tập trung đến ga cáp treo trong khoảng 09:00 – 10:30. Nếu đi từ 07:30 – 08:30, bạn sẽ có trải nghiệm dễ chịu hơn, ánh sáng buổi sáng trong trẻo và ít người trong khung hình. Trường hợp sáng sớm có sương mù, đừng vội lo - mây thường tan dần vào giữa trưa hoặc đầu giờ chiều nên bạn có thể ghé lại Cầu Vàng trên đường xuống.
+Các đoàn xe lớn thường tập trung đến ga cáp treo trong khoảng 09:00 - 10:30. Nếu đi từ 07:30 - 08:30, bạn sẽ có trải nghiệm dễ chịu hơn, ánh sáng buổi sáng trong trẻo và ít người trong khung hình. Trường hợp sáng sớm có sương mù, đừng vội lo - mây thường tan dần vào giữa trưa hoặc đầu giờ chiều nên bạn có thể ghé lại Cầu Vàng trên đường xuống.
 
 Chuẩn bị trang phục & vật dụng
-Nhiệt độ trên đỉnh Bà Nà thường mát hơn trung tâm Đà Nẵng từ 6°C đến 10°C. Bạn nên mang theo áo khoác gió mỏng, ô gọn hoặc áo mưa nhẹ vào mùa mưa (tháng 9 – 12), giày đi bộ chống trượt và sạc dự phòng để thoải mái chụp ảnh cả ngày.
+Nhiệt độ trên đỉnh Bà Nà thường mát hơn trung tâm Đà Nẵng từ 6°C đến 10°C. Bạn nên mang theo áo khoác gió mỏng, ô gọn hoặc áo mưa nhẹ vào mùa mưa (tháng 9 - 12), giày đi bộ chống trượt và sạc dự phòng để thoải mái chụp ảnh cả ngày.
 
 Lưu ý về vé cáp treo & ăn trưa
 Vé cáp treo khứ hồi đã bao gồm tham quan Cầu Vàng, vườn hoa Le Jardin, chùa Linh Ứng, Làng Pháp và hầu hết trò chơi trong Fantasy Park. Một số hạng mục riêng như Bảo tàng Tượng sáp hoặc thưởng thức rượu tại hầm Debay sẽ tính phí riêng. Về ăn trưa, các nhà hàng buffet trên Làng Pháp có thực đơn đa dạng, phù hợp cho gia đình đông người và có sẵn lựa chọn đồ chay.
 
 Lợi thế khi đi xe riêng
-Sau 6–8 tiếng đi bộ tham quan, việc chờ xe trung chuyển vào giờ cao điểm xuống cáp (16:30 – 17:30) khá mệt. Khi có xe riêng đợi sẵn tại bãi đỗ chân núi, cả gia đình có thể về thẳng khách sạn chỉ sau khoảng 45 phút nghỉ ngơi.`,
+Sau 6-8 tiếng đi bộ tham quan, việc chờ xe trung chuyển vào giờ cao điểm xuống cáp (16:30 - 17:30) khá mệt. Khi có xe riêng đợi sẵn tại bãi đỗ chân núi, cả gia đình có thể về thẳng khách sạn chỉ sau khoảng 45 phút nghỉ ngơi.`,
     category: 'Local Tips',
     coverImage: '/images/bana-hills.webp',
     coverAlt: 'Golden Bridge at Sun World Ba Na Hills above the clouds',
@@ -93,7 +93,7 @@ Sau 6–8 tiếng đi bộ tham quan, việc chờ xe trung chuyển vào giờ 
     excerptEn:
       'Skip the dark highway tunnel and turn your transfer into a scenic coastal journey with panoramic viewpoints, lagoon coffee, and historic heritage stops.',
     excerptVi:
-      'Thay vì đi thẳng qua hầm tối, hãy biến chuyến xe chuyển khách sạn Đà Nẵng – Huế thành một hành trình ngắm cảnh biển núi tuyệt đẹp qua đèo Hải Vân và Đầm Lập An.',
+      'Thay vì đi thẳng qua hầm tối, hãy biến chuyến xe chuyển khách sạn Đà Nẵng - Huế thành một hành trình ngắm cảnh biển núi tuyệt đẹp qua đèo Hải Vân và Đầm Lập An.',
     contentEn: `The drive between Da Nang and Hue takes about two hours through the tunnel - or turns into one of Vietnam's most memorable coastal road trips when you take the mountain road over Hai Van Pass ("Ocean Cloud Pass").
 
 Top Scenic Stops Along the Way
@@ -145,17 +145,17 @@ Exploring Hoi An Ancient Town
 Arrive in the Ancient Town around 16:30 to enjoy late-afternoon golden light over mustard-yellow heritage shophouses. Key highlights include the Japanese Covered Bridge, Fujian Assembly Hall, Tan Ky Old House, and quiet riverside lanes along the Thu Bon River. Entrance tickets sold at booths help preserve the UNESCO heritage sites and cover five historic attractions.
 
 Stay Past Sunset for Lantern Magic
-As dusk falls (around 17:45–18:30 depending on the season), hundreds of silk lanterns illuminate the streets and wooden boats on the river. Grab dinner featuring local specialties like Cao Lau, White Rose dumplings, or Mi Quang, then browse the Hoi An Night Market before your private driver meets you at the pickup point for a smooth ride back to Da Nang.`,
+As dusk falls (around 17:45-18:30 depending on the season), hundreds of silk lanterns illuminate the streets and wooden boats on the river. Grab dinner featuring local specialties like Cao Lau, White Rose dumplings, or Mi Quang, then browse the Hoi An Night Market before your private driver meets you at the pickup point for a smooth ride back to Da Nang.`,
     contentVi: `Phố cổ Hội An chỉ cách trung tâm Đà Nẵng khoảng 40 phút đi xe, cực kỳ thuận tiện để thiết kế một chuyến đi buổi chiều đến tối nhẹ nhàng và giàu trải nghiệm.
 
 Sắp xếp giờ đi hợp lý
-Bạn nên khởi hành từ Đà Nẵng khoảng 14:30 để đến Rừng dừa Bảy Mẫu (Cẩm Thanh) khi nắng gắt buổi trưa đã dịu bớt. Chuyến thuyền thúng 45–60 phút sẽ đưa bạn len lỏi giữa những hàng dừa nước mát rượi, xem nghệ thuật múa thúng và quăng chài truyền thống. Bạn có thể yêu cầu đưa chi phí vé thuyền vào báo giá trọn gói để hoàn toàn chủ động.
+Bạn nên khởi hành từ Đà Nẵng khoảng 14:30 để đến Rừng dừa Bảy Mẫu (Cẩm Thanh) khi nắng gắt buổi trưa đã dịu bớt. Chuyến thuyền thúng 45-60 phút sẽ đưa bạn len lỏi giữa những hàng dừa nước mát rượi, xem nghệ thuật múa thúng và quăng chài truyền thống. Bạn có thể yêu cầu đưa chi phí vé thuyền vào báo giá trọn gói để hoàn toàn chủ động.
 
 Dạo chơi Phố cổ Hội An
 Khoảng 16:30 là thời điểm ánh nắng vàng chiếu lên những bức tường vàng cổ kính đẹp nhất. Những điểm nên ghé gồm Chùa Cầu Nhật Bản, Hội quán Phúc Kiến, Nhà cổ Tấn Ký và các con hẻm nhỏ yên bình ven sông Hoài. Vé tham quan mua tại quầy giúp bảo tồn di sản UNESCO và áp dụng cho 5 công trình kiến trúc nổi bật.
 
 Ở lại đón khoảnh khắc lên đèn
-Khi hoàng hôn buông xuống (tầm 17:45 – 18:30 tùy mùa), hàng trăm chiếc đèn lồng lụa đồng loạt sáng rực khắp phố cổ và mặt sông. Bạn hãy thong thả thưởng thức Cao Lầu, bánh bao bánh vạc hoặc Mì Quảng, dạo chợ đêm Hội An rồi lên xe riêng quay về khách sạn tại Đà Nẵng một cách thoải mái.`,
+Khi hoàng hôn buông xuống (tầm 17:45 - 18:30 tùy mùa), hàng trăm chiếc đèn lồng lụa đồng loạt sáng rực khắp phố cổ và mặt sông. Bạn hãy thong thả thưởng thức Cao Lầu, bánh bao bánh vạc hoặc Mì Quảng, dạo chợ đêm Hội An rồi lên xe riêng quay về khách sạn tại Đà Nẵng một cách thoải mái.`,
     category: 'Destinations',
     coverImage: '/images/hoian-town.webp',
     coverAlt: 'Glowing silk lanterns reflecting along the river in Hoi An Ancient Town',
