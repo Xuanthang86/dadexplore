@@ -42,6 +42,76 @@ export interface ApiResult<T> {
   backendUnavailable?: boolean
 }
 
+export function localizeAuthError(
+  error: string | undefined,
+  lang: 'vi' | 'en',
+  status?: number
+): string {
+  const raw = (error || '').trim()
+  const lower = raw.toLowerCase()
+  const vi = lang === 'vi'
+
+  if (!raw && !status) return ''
+
+  if (lower === 'session_expired' || lower.includes('session expired') || lower === 'unauthorized') {
+    return vi
+      ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+      : 'Your session has expired. Please sign in again.'
+  }
+
+  if (lower === 'api_offline' || lower.includes('not reachable in this static preview')) {
+    return vi
+      ? 'Máy chủ chưa kết nối trong môi trường xem trước này. Không thể bỏ qua bước đăng nhập.'
+      : 'API server is not connected in this preview environment.'
+  }
+
+  if (status === 429 || lower.includes('too many login') || lower.includes('too many attempts')) {
+    return vi
+      ? 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng đợi 10 phút rồi thử lại.'
+      : 'Too many login attempts. Please wait 10 minutes and try again.'
+  }
+
+  if (status === 400 || lower.includes('email and password required')) {
+    return vi
+      ? 'Vui lòng nhập đầy đủ email và mật khẩu.'
+      : 'Please enter both email and password.'
+  }
+
+  if (lower.includes('disabled') || lower.includes('inactive')) {
+    return vi
+      ? 'Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ Quản trị viên.'
+      : 'This account has been disabled. Please contact an administrator.'
+  }
+
+  if (status === 401 || lower.includes('invalid credentials') || lower.includes('invalid email')) {
+    return vi ? 'Sai email hoặc mật khẩu.' : 'Invalid email or password.'
+  }
+
+  if (lower.includes('failed to fetch') || lower.includes('network')) {
+    return vi
+      ? 'Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.'
+      : 'Unable to reach the server. Please check your connection and try again.'
+  }
+
+  if ((status && status >= 500) || lower.includes('internal server error') || lower.includes('request failed (5')) {
+    return vi
+      ? 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau ít phút.'
+      : 'Server error occurred. Please try again in a few minutes.'
+  }
+
+  if (lower.includes('request failed')) {
+    return vi
+      ? 'Đăng nhập thất bại. Vui lòng thử lại.'
+      : 'Sign in failed. Please try again.'
+  }
+
+  return vi
+    ? raw && /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(raw)
+      ? raw
+      : 'Sai email hoặc mật khẩu.'
+    : raw || 'Invalid email or password.'
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
   try {
     const isFormData = typeof FormData !== 'undefined' && init?.body instanceof FormData

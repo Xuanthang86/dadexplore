@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { applyImageKitQualityTransform, isSafeImageUrl, resolveMediaUrl, sanitizeUploadFolder } from './imagekit'
 import {
+  assignableRoles,
+  canManageRole,
   csvCell,
   detectImageMimeFromBytes,
   escapeXml,
@@ -26,8 +28,15 @@ describe('RBAC permissions matrix', () => {
     expect(hasPermission('super_admin', 'finance:write')).toBe(true)
   })
 
-  it('prevents manager, staff, and editor from managing staff accounts', () => {
-    expect(hasPermission('manager', 'users:write')).toBe(false)
+  it('allows manager to manage equal or lower roles only, and blocks staff/editor', () => {
+    expect(hasPermission('manager', 'users:read')).toBe(true)
+    expect(hasPermission('manager', 'users:write')).toBe(true)
+    expect(canManageRole('manager', 'manager')).toBe(true)
+    expect(canManageRole('manager', 'staff')).toBe(true)
+    expect(canManageRole('manager', 'editor')).toBe(true)
+    expect(canManageRole('manager', 'super_admin')).toBe(false)
+    expect(assignableRoles('manager')).toEqual(['staff', 'editor', 'manager'])
+    expect(assignableRoles('super_admin')).toEqual(['staff', 'editor', 'manager', 'super_admin'])
     expect(hasPermission('staff', 'users:write')).toBe(false)
     expect(hasPermission('editor', 'users:write')).toBe(false)
   })

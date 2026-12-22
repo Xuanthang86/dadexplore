@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
-import { adminLogin, adminMe } from '../lib/api'
+import { adminLogin, adminMe, localizeAuthError } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import type { AdminUser } from '../lib/types'
 
@@ -93,6 +93,7 @@ export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [authError, setAuthError] = useState('')
+  const [authErrorStatus, setAuthErrorStatus] = useState<number | undefined>(undefined)
   const [loggingIn, setLoggingIn] = useState(false)
   const [apiOffline, setApiOffline] = useState(false)
   const [checking, setChecking] = useState(true)
@@ -130,23 +131,19 @@ export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setAuthError('')
+    setAuthErrorStatus(undefined)
     setLoggingIn(true)
     const res = await adminLogin(email.trim(), password)
     setLoggingIn(false)
     if (res.backendUnavailable) {
       setApiOffline(true)
-      setAuthError(
-        lang === 'vi'
-          ? 'Máy chủ Cloudflare Worker / D1 chưa kết nối trong môi trường xem trước này. Không thể bỏ qua bước đăng nhập.'
-          : 'Cloudflare Worker / D1 API is not connected in this preview environment.'
-      )
+      setAuthError('api_offline')
+      setAuthErrorStatus(res.status)
       return
     }
     if (!res.ok || !res.data) {
-      setAuthError(
-        res.error ||
-          (lang === 'vi' ? 'Sai email hoặc mật khẩu.' : 'Invalid email or password.')
-      )
+      setAuthError(res.error || 'Invalid credentials')
+      setAuthErrorStatus(res.status)
       return
     }
     setPassword('')
@@ -232,7 +229,7 @@ export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
 
             {authError && (
               <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
-                {authError}
+                {localizeAuthError(authError, lang, authErrorStatus)}
               </p>
             )}
 

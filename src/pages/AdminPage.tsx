@@ -74,6 +74,7 @@ import {
   fetchAdminVehicles,
   fetchDashboard,
   fetchReports,
+  localizeAuthError,
   revokeAdminUserSessions,
   saveAdminCustomer,
   saveAdminFaq,
@@ -91,7 +92,7 @@ import {
 import { useI18n } from '../lib/i18n'
 import { readLocalStore } from '../lib/localStore'
 import { PriceMode, PriceUnit, ServicePrice } from '../lib/pricing'
-import { canAccessTab, hasPermission } from '../lib/rbac'
+import { assignableRoles, canAccessTab, canManageRole, hasPermission } from '../lib/rbac'
 import {
   AdminUser,
   AuditLogRecord,
@@ -254,6 +255,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [authError, setAuthError] = useState('')
+  const [authErrorStatus, setAuthErrorStatus] = useState<number | undefined>(undefined)
   const [loggingIn, setLoggingIn] = useState(false)
 
   const [tab, setTabState] = useState<AdminTab>(() => readInitialAdminTab())
@@ -403,11 +405,8 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
     clearLastActivity()
     await adminLogout().catch(() => undefined)
     setUser(null)
-    setAuthError(
-      vi
-        ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
-        : 'Your session has expired. Please sign in again.'
-    )
+    setAuthError('session_expired')
+    setAuthErrorStatus(401)
     onLoggedOut?.()
     setTab('dashboard')
   }, [onLoggedOut, vi, setTab])
@@ -593,11 +592,8 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
         if (last > 0 && Date.now() - last > IDLE_TIMEOUT_MS) {
           adminLogout().catch(() => undefined)
           clearLastActivity()
-          setAuthError(
-            vi
-              ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
-              : 'Session expired. Please sign in again.'
-          )
+          setAuthError('session_expired')
+          setAuthErrorStatus(401)
         } else {
           writeLastActivity()
           setUser(res.data.user)
@@ -623,20 +619,19 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault()
     setAuthError('')
+    setAuthErrorStatus(undefined)
     setLoggingIn(true)
     const res = await adminLogin(email.trim(), password)
     setLoggingIn(false)
     if (res.backendUnavailable) {
       setApiOffline(true)
-      setAuthError(
-        vi
-          ? 'Máy chủ chưa kết nối trong môi trường xem trước này. Không thể bỏ qua bước đăng nhập.'
-          : 'API server is unavailable in this preview environment.'
-      )
+      setAuthError('api_offline')
+      setAuthErrorStatus(res.status)
       return
     }
     if (!res.ok || !res.data) {
-      setAuthError(res.error || (vi ? 'Sai email hoặc mật khẩu.' : 'Invalid email or password.'))
+      setAuthError(res.error || 'Invalid credentials')
+      setAuthErrorStatus(res.status)
       return
     }
     setPassword('')
@@ -765,7 +760,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
             />
             {authError && (
               <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-800">
-                {authError}
+                {localizeAuthError(authError, lang, authErrorStatus)}
               </p>
             )}
             <button
@@ -1903,9 +1898,13 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                   {vi ? 'Nhân sự & Phân quyền' : 'Staff & Permissions'}
                 </h1>
                 <p className="mt-1 text-sm font-medium text-ink/80">
-                  {vi
-                    ? 'Tài khoản quản trị cao nhất luôn được bảo vệ khỏi việc khóa, xóa hoặc hạ quyền từ bên ngoài.'
-                    : 'Super Admin accounts are protected against external lock, deletion, or demotion.'}
+                  {user.role === 'super_admin'
+                    ? vi
+                      ? 'Tài khoản quản trị cao nhất luôn được bảo vệ khỏi việc khóa, xóa hoặc hạ quyền từ bên ngoài.'
+                      : 'Super Admin accounts are protected against external lock, deletion, or demotion.'
+                    : vi
+                      ? 'Tài khoản của bạn chỉ có thể tạo và quản lý các tài khoản có quyền bằng hoặc thấp hơn vai trò hiện tại.'
+                      : 'Your role can only create and manage accounts with equal or lower privileges.'}
                 </p>
               </div>
               <button
@@ -1917,7 +1916,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               </button>
             </div>
 
-            {/* Autofill-proof staff creation form (super_admin / users:write only) */}
+            {/* Autofill-proof staff creation form (users:write: super_admin & manager for <= own role) */}
             {hasPermission(user.role, 'users:write') && (
             <form
               autoComplete="off"
@@ -1974,10 +1973,11 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                   value={newStaff.role}
                   onChange={e => setNewStaff({ ...newStaff, role: e.target.value as AdminUser['role'] })}
                 >
-                  <option value="staff">{roleLabel('staff', lang)}</option>
-                  <option value="editor">{roleLabel('editor', lang)}</option>
-                  <option value="manager">{roleLabel('manager', lang)}</option>
-                  <option value="super_admin">{roleLabel('super_admin', lang)}</option>
+                  {assignableRoles(user.role).map(r => (
+                    <option key={r} value={r}>
+                      {roleLabel(r, lang)}
+                    </option>
+                  ))}
                 </SelectField>
               </label>
               <button type="submit" className={`${btnPrimary} min-h-[2.6rem]`}>
@@ -2000,6 +2000,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                   {pgStaff.pageItems.map(u => {
                     const isSuper = u.role === 'super_admin'
                     const isSelf = u.id === user.id
+                    const canManageTarget = canManageRole(user.role, u.role)
                     return (
                       <tr key={u.id} className="hover:bg-ivory/40">
                         <td className="px-5 py-3.5">
@@ -2024,7 +2025,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                           </span>
                         </td>
                         <td className="px-5 py-3.5 text-right space-x-2 whitespace-nowrap">
-                          {isSuper ? (
+                          {isSuper || !canManageTarget ? (
                             isSelf ? (
                               <button
                                 type="button"
@@ -2302,10 +2303,11 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                 value={editingStaff.role}
                 onChange={e => setEditingStaff({ ...editingStaff, role: e.target.value as AdminUser['role'] })}
               >
-                <option value="staff">{roleLabel('staff', lang)}</option>
-                <option value="editor">{roleLabel('editor', lang)}</option>
-                <option value="manager">{roleLabel('manager', lang)}</option>
-                <option value="super_admin">{roleLabel('super_admin', lang)}</option>
+                {assignableRoles(user.role).map(r => (
+                  <option key={r} value={r}>
+                    {roleLabel(r, lang)}
+                  </option>
+                ))}
               </SelectField>
             </label>
             <PasswordField

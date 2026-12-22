@@ -8,6 +8,7 @@ import {
 import {
   AdminRole,
   Permission,
+  canManageRole,
   extractAttributionSource,
   hasPermission,
   isSafeUrl,
@@ -1342,8 +1343,11 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     if (deny) return deny
     const rows = await db
       .prepare('SELECT id, email, name, role, active, created_at AS createdAt, updated_at AS updatedAt FROM users ORDER BY created_at ASC')
-      .all()
-    return ctx.json({ users: rows.results ?? [] })
+      .all<{ id: string; email: string; name: string; role: AdminRole; active: number; createdAt: string; updatedAt: string }>()
+    const visible = (rows.results ?? []).filter(u =>
+      ctx.user.role === 'super_admin' || canManageRole(ctx.user.role, u.role)
+    )
+    return ctx.json({ users: visible })
   }
 
   // Self-profile update for the currently authenticated admin user
@@ -1387,8 +1391,8 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
       return ctx.json({ error: 'Invalid role' }, 400)
     }
     const role = requestedRole as AdminRole
-    if (role === 'super_admin' && ctx.user.role !== 'super_admin') {
-      return ctx.json({ error: 'Only super_admin can create another super_admin account' }, 403)
+    if (!canManageRole(ctx.user.role, role)) {
+      return ctx.json({ error: 'You can only create accounts with equal or lower privileges than your role' }, 403)
     }
     if (!email || !isValidEmail(email) || !name) return ctx.json({ error: 'Valid email and name required' }, 400)
     if (password.length < 8) return ctx.json({ error: 'Password must be at least 8 characters' }, 400)
@@ -1411,6 +1415,9 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     const id = decodeURIComponent(revokeMatch[1])
     const target = await db.prepare('SELECT id, role FROM users WHERE id = ?').bind(id).first<{ id: string; role: AdminRole }>()
     if (!target) return ctx.json({ error: 'User not found' }, 404)
+    if (!canManageRole(ctx.user.role, target.role)) {
+      return ctx.json({ error: 'Cannot manage an account with higher privileges than your role' }, 403)
+    }
     if (target.role === 'super_admin' && target.id !== ctx.user.id) {
       return ctx.json({ error: 'Protected super_admin account cannot have its sessions revoked by another user' }, 403)
     }
@@ -1433,6 +1440,9 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     if (!body) return ctx.json({ error: 'Invalid JSON' }, 400)
 
     const isSelf = id === ctx.user.id
+    if (!canManageRole(ctx.user.role, target.role)) {
+      return ctx.json({ error: 'Cannot modify an account with higher privileges than your role' }, 403)
+    }
     // Strictly protect super_admin accounts from external modification/locking/demotion
     if (target.role === 'super_admin' && !isSelf) {
       return ctx.json({ error: 'Protected super_admin account can only be modified by its owner' }, 403)
@@ -1444,8 +1454,8 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     const nextRole = (body.role !== undefined ? body.role : target.role) as AdminRole
     const nextActive = body.active !== undefined ? (body.active ? 1 : 0) : target.active
 
-    if (nextRole === 'super_admin' && target.role !== 'super_admin' && ctx.user.role !== 'super_admin') {
-      return ctx.json({ error: 'Only super_admin can assign the super_admin role' }, 403)
+    if (!canManageRole(ctx.user.role, nextRole)) {
+      return ctx.json({ error: 'You can only assign roles equal to or lower than your own role' }, 403)
     }
     if (isSelf && nextActive === 0) {
       return ctx.json({ error: 'Cannot deactivate your own account' }, 400)
@@ -1501,6 +1511,9 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     if (id === ctx.user.id) return ctx.json({ error: 'Cannot delete your own account' }, 400)
     const target = await db.prepare('SELECT id, email, role, active FROM users WHERE id = ?').bind(id).first<{ id: string; email: string; role: AdminRole; active: number }>()
     if (!target) return ctx.json({ error: 'User not found' }, 404)
+    if (!canManageRole(ctx.user.role, target.role)) {
+      return ctx.json({ error: 'Cannot delete an account with higher privileges than your role' }, 403)
+    }
     if (target.role === 'super_admin') {
       return ctx.json({ error: 'Protected super_admin account cannot be deleted' }, 403)
     }

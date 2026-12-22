@@ -539,6 +539,7 @@ export default function App() {
               setFilter={setFilter}
               onOpenDetail={slug => navigate(`/tours/${slug}`)}
               onCustomizeTour={handleCustomizeTour}
+              onViewAll={() => navigate('/tours')}
               usdToVnd={usdToVnd}
               whatsappNumber={whatsappNumber}
             />

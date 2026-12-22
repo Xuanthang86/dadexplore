@@ -95,6 +95,8 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<Permission>> = {
     'settings:write',
     'newsletter:read',
     'newsletter:write',
+    'users:read',
+    'users:write',
     'ops:read',
     'ops:write',
     'finance:read',
@@ -130,6 +132,23 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<Permission>> = {
 
 export function hasPermission(role: AdminRole, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role]?.has(permission) ?? false
+}
+
+export const ROLE_RANK: Record<AdminRole, number> = {
+  editor: 1,
+  staff: 2,
+  manager: 3,
+  super_admin: 4,
+}
+
+export function canManageRole(actorRole: AdminRole, targetRole: AdminRole): boolean {
+  return (ROLE_RANK[actorRole] ?? 0) >= (ROLE_RANK[targetRole] ?? Infinity)
+}
+
+export function assignableRoles(actorRole: AdminRole): AdminRole[] {
+  return (['staff', 'editor', 'manager', 'super_admin'] as AdminRole[]).filter(r =>
+    canManageRole(actorRole, r)
+  )
 }
 
 export function normalizePhone(raw: string): string {

@@ -99,6 +99,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Set<Permission>> = {
     'settings:write',
     'newsletter:read',
     'newsletter:write',
+    'users:read',
+    'users:write',
     'ops:read',
     'ops:write',
     'finance:read',
@@ -135,6 +137,28 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Set<Permission>> = {
 export function hasPermission(role: AdminRole | null | undefined, permission: Permission): boolean {
   if (!role) return false
   return ROLE_PERMISSIONS[role]?.has(permission) ?? false
+}
+
+export const ROLE_RANK: Record<AdminRole, number> = {
+  editor: 1,
+  staff: 2,
+  manager: 3,
+  super_admin: 4,
+}
+
+export function canManageRole(
+  actorRole: AdminRole | null | undefined,
+  targetRole: AdminRole | null | undefined
+): boolean {
+  if (!actorRole || !targetRole) return false
+  return (ROLE_RANK[actorRole] ?? 0) >= (ROLE_RANK[targetRole] ?? Infinity)
+}
+
+export function assignableRoles(actorRole: AdminRole | null | undefined): AdminRole[] {
+  if (!actorRole) return []
+  return (['staff', 'editor', 'manager', 'super_admin'] as AdminRole[]).filter(r =>
+    canManageRole(actorRole, r)
+  )
 }
 
 export const TAB_REQUIRED_PERMISSION: Record<string, Permission> = {
@@ -175,8 +199,8 @@ export function roleSummary(role: AdminRole, lang: AdminLang): string {
       en: 'Full system access, staff management, role control, and permanent deletion.',
     },
     manager: {
-      vi: 'Quản lý đặt chỗ, khách hàng, điều phối, tài chính, nội dung, bảng giá và cài đặt (không quản lý tài khoản).',
-      en: 'Manages bookings, CRM, ops, finance, CMS, pricing, and settings (no user management).',
+      vi: 'Quản lý đặt chỗ, khách hàng, điều phối, tài chính, nội dung, bảng giá, cài đặt và tạo tài khoản bằng hoặc thấp hơn quyền quản lý.',
+      en: 'Manages bookings, CRM, ops, finance, CMS, pricing, settings, and accounts at or below manager level.',
     },
     staff: {
       vi: 'Xử lý đặt chỗ, báo giá, khách hàng, điều phối xe và xem tài chính/nội dung (không sửa giá, không xóa).',
