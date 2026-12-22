@@ -106,13 +106,63 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
   const [tourId, setTourId] = useState<string>(tours[0]?.id ?? '')
   const [travelDate, setTravelDate] = useState('')
   const [adults, setAdults] = useState(2)
+  const [adultsText, setAdultsText] = useState('2')
   const [children, setChildren] = useState(0)
+  const [childrenText, setChildrenText] = useState('0')
   const [vehicleSeats, setVehicleSeats] = useState<number>(4)
   const [pickupLocation, setPickupLocation] = useState('')
   const [dropoffLocation, setDropoffLocation] = useState('')
   const [flightNumber, setFlightNumber] = useState('')
   const [arrivalTime, setArrivalTime] = useState('')
   const [luggageCount, setLuggageCount] = useState(2)
+  const [luggageText, setLuggageText] = useState('2')
+
+  const handleCountChange = (
+    raw: string,
+    min: number,
+    max: number,
+    setText: (v: string) => void,
+    setNum: (n: number) => void
+  ) => {
+    const digitsOnly = raw.replace(/\D/g, '')
+    if (!digitsOnly) {
+      setText('')
+      setNum(min)
+      return
+    }
+    // Strip leading zeros (e.g. "02" -> "2", "00" -> "0")
+    const normalized = digitsOnly.replace(/^0+(?=\d)/, '')
+    const parsed = Number(normalized)
+    const clamped = Math.min(max, parsed)
+    setText(String(clamped))
+    setNum(Math.max(min, clamped))
+  }
+
+  const commitCount = (
+    text: string,
+    min: number,
+    max: number,
+    setText: (v: string) => void,
+    setNum: (n: number) => void
+  ) => {
+    const parsed = parseInt(text, 10)
+    const safe = Number.isNaN(parsed) ? min : Math.min(max, Math.max(min, parsed))
+    setNum(safe)
+    setText(String(safe))
+  }
+
+  const stepCount = (
+    current: number,
+    delta: number,
+    min: number,
+    max: number,
+    setText: (v: string) => void,
+    setNum: (n: number) => void
+  ) => {
+    const next = Math.min(max, Math.max(min, current + delta))
+    setNum(next)
+    setText(String(next))
+  }
   const [optionalServices, setOptionalServices] = useState<string[]>([])
   const [addonsOpen, setAddonsOpen] = useState(false)
   const [interests, setInterests] = useState<string[]>([])
@@ -530,15 +580,18 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                 </label>
               )}
 
-              <label className="block min-w-0 text-sm font-semibold text-ink">
-                {lang === 'vi' ? 'Ngày đi dự kiến' : 'Preferred date'}
+              <div className="block min-w-0 text-sm font-semibold text-ink">
+                <label htmlFor="booking-travel-date">
+                  {lang === 'vi' ? 'Ngày đi dự kiến' : 'Preferred date'}
+                </label>
                 <DateField
+                  id="booking-travel-date"
                   min={todayIsoLocal()}
                   className={input}
                   value={travelDate}
                   onChange={setTravelDate}
                 />
-              </label>
+              </div>
 
               <label className="text-sm font-semibold text-ink">
                 {lang === 'vi' ? 'Loại xe riêng' : 'Vehicle size'}
@@ -555,29 +608,81 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                 </SelectField>
               </label>
 
-              <label className="text-sm font-semibold text-ink">
-                {lang === 'vi' ? 'Người lớn' : 'Adults'}
-                <input
-                  type="number"
-                  min={1}
-                  max={40}
-                  className={input}
-                  value={adults}
-                  onChange={e => setAdults(Math.max(1, Number(e.target.value) || 1))}
-                />
-              </label>
+              <div className="text-sm font-semibold text-ink">
+                <label htmlFor="booking-adults">
+                  {lang === 'vi' ? 'Người lớn' : 'Adults'}
+                </label>
+                <div className="mt-1 flex min-h-[2.75rem] w-full items-center overflow-hidden rounded-lg border border-ink/15 bg-white transition focus-within:border-teal focus-within:ring-2 focus-within:ring-teal/20">
+                  <button
+                    type="button"
+                    aria-label={lang === 'vi' ? 'Giảm số người lớn' : 'Decrease adults'}
+                    disabled={adults <= 1}
+                    onClick={() => stepCount(adults, -1, 1, 40, setAdultsText, setAdults)}
+                    className="flex h-full min-h-[2.75rem] w-10 shrink-0 items-center justify-center border-r border-ink/10 text-base font-bold text-teal-dark transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    −
+                  </button>
+                  <input
+                    id="booking-adults"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="off"
+                    className="w-full min-w-0 bg-transparent px-3 py-2 text-center text-sm font-semibold text-ink focus:outline-none"
+                    value={adultsText}
+                    onFocus={e => e.currentTarget.select()}
+                    onChange={e => handleCountChange(e.target.value, 1, 40, setAdultsText, setAdults)}
+                    onBlur={() => commitCount(adultsText, 1, 40, setAdultsText, setAdults)}
+                  />
+                  <button
+                    type="button"
+                    aria-label={lang === 'vi' ? 'Tăng số người lớn' : 'Increase adults'}
+                    disabled={adults >= 40}
+                    onClick={() => stepCount(adults, 1, 1, 40, setAdultsText, setAdults)}
+                    className="flex h-full min-h-[2.75rem] w-10 shrink-0 items-center justify-center border-l border-ink/10 text-base font-bold text-teal-dark transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
 
-              <label className="text-sm font-semibold text-ink">
-                {lang === 'vi' ? 'Trẻ em' : 'Children'}
-                <input
-                  type="number"
-                  min={0}
-                  max={20}
-                  className={input}
-                  value={children}
-                  onChange={e => setChildren(Math.max(0, Number(e.target.value) || 0))}
-                />
-              </label>
+              <div className="text-sm font-semibold text-ink">
+                <label htmlFor="booking-children">
+                  {lang === 'vi' ? 'Trẻ em' : 'Children'}
+                </label>
+                <div className="mt-1 flex min-h-[2.75rem] w-full items-center overflow-hidden rounded-lg border border-ink/15 bg-white transition focus-within:border-teal focus-within:ring-2 focus-within:ring-teal/20">
+                  <button
+                    type="button"
+                    aria-label={lang === 'vi' ? 'Giảm số trẻ em' : 'Decrease children'}
+                    disabled={children <= 0}
+                    onClick={() => stepCount(children, -1, 0, 20, setChildrenText, setChildren)}
+                    className="flex h-full min-h-[2.75rem] w-10 shrink-0 items-center justify-center border-r border-ink/10 text-base font-bold text-teal-dark transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    −
+                  </button>
+                  <input
+                    id="booking-children"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="off"
+                    className="w-full min-w-0 bg-transparent px-3 py-2 text-center text-sm font-semibold text-ink focus:outline-none"
+                    value={childrenText}
+                    onFocus={e => e.currentTarget.select()}
+                    onChange={e => handleCountChange(e.target.value, 0, 20, setChildrenText, setChildren)}
+                    onBlur={() => commitCount(childrenText, 0, 20, setChildrenText, setChildren)}
+                  />
+                  <button
+                    type="button"
+                    aria-label={lang === 'vi' ? 'Tăng số trẻ em' : 'Increase children'}
+                    disabled={children >= 20}
+                    onClick={() => stepCount(children, 1, 0, 20, setChildrenText, setChildren)}
+                    className="flex h-full min-h-[2.75rem] w-10 shrink-0 items-center justify-center border-l border-ink/10 text-base font-bold text-teal-dark transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
 
               <div className="text-sm font-semibold text-ink">
                 <label htmlFor="pickup-location">
@@ -639,17 +744,43 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                       onChange={e => setArrivalTime(e.target.value)}
                     />
                   </label>
-                  <label className="text-sm font-semibold text-ink sm:col-span-2">
-                    {lang === 'vi' ? 'Số kiện hành lý' : 'Luggage pieces'}
-                    <input
-                      type="number"
-                      min={0}
-                      max={40}
-                      className={input}
-                      value={luggageCount}
-                      onChange={e => setLuggageCount(Math.max(0, Number(e.target.value) || 0))}
-                    />
-                  </label>
+                  <div className="text-sm font-semibold text-ink sm:col-span-2">
+                    <label htmlFor="booking-luggage">
+                      {lang === 'vi' ? 'Số kiện hành lý' : 'Luggage pieces'}
+                    </label>
+                    <div className="mt-1 flex min-h-[2.75rem] w-full items-center overflow-hidden rounded-lg border border-ink/15 bg-white transition focus-within:border-teal focus-within:ring-2 focus-within:ring-teal/20">
+                      <button
+                        type="button"
+                        aria-label={lang === 'vi' ? 'Giảm số hành lý' : 'Decrease luggage'}
+                        disabled={luggageCount <= 0}
+                        onClick={() => stepCount(luggageCount, -1, 0, 40, setLuggageText, setLuggageCount)}
+                        className="flex h-full min-h-[2.75rem] w-10 shrink-0 items-center justify-center border-r border-ink/10 text-base font-bold text-teal-dark transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        −
+                      </button>
+                      <input
+                        id="booking-luggage"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        autoComplete="off"
+                        className="w-full min-w-0 bg-transparent px-3 py-2 text-center text-sm font-semibold text-ink focus:outline-none"
+                        value={luggageText}
+                        onFocus={e => e.currentTarget.select()}
+                        onChange={e => handleCountChange(e.target.value, 0, 40, setLuggageText, setLuggageCount)}
+                        onBlur={() => commitCount(luggageText, 0, 40, setLuggageText, setLuggageCount)}
+                      />
+                      <button
+                        type="button"
+                        aria-label={lang === 'vi' ? 'Tăng số hành lý' : 'Increase luggage'}
+                        disabled={luggageCount >= 40}
+                        onClick={() => stepCount(luggageCount, 1, 0, 40, setLuggageText, setLuggageCount)}
+                        className="flex h-full min-h-[2.75rem] w-10 shrink-0 items-center justify-center border-l border-ink/10 text-base font-bold text-teal-dark transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
                 </>
               )}
             </div>
