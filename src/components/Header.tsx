@@ -18,7 +18,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
   const { t, lang, setLang } = useI18n()
   const [open, setOpen] = useState(false)
   const link =
-    'px-3.5 py-2 rounded-lg text-base font-semibold text-ivory tracking-[-0.01em] transition-all hover:bg-white/15 hover:text-amber-soft whitespace-nowrap lg:text-[17px]'
+    'px-3.5 py-2 rounded-lg text-base font-semibold text-teal-dark tracking-[-0.01em] transition-all hover:bg-teal-dark/10 hover:text-teal whitespace-nowrap lg:text-[17px]'
   const dropdownItem =
     'block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-ink transition hover:bg-sand hover:text-teal-dark'
   const mobileLink =
@@ -46,7 +46,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
     isActive('/about') || isActive('/faq') || isActive('/track-booking') || isActive('/contact')
 
   return (
-    <header className="sticky top-0 z-30 w-full border-b-2 border-amber/60 bg-teal-dark text-ivory shadow-md">
+    <header className="sticky top-0 z-30 w-full border-b-2 border-teal-dark/25 bg-[#E2EFED] text-ink shadow-[0_2px_10px_rgba(11,90,84,0.08)]">
       <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
         <a
           href="/"
@@ -54,7 +54,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
             e.preventDefault()
             onNavigate('/')
           }}
-          className="flex shrink-0 translate-x-[30%] items-center gap-2 rounded-xl bg-ivory px-2 py-1 shadow-sm ring-1 ring-amber/30 transition-opacity hover:opacity-95 sm:ml-6 sm:translate-x-0 sm:px-2.5 lg:ml-20 xl:ml-36 2xl:ml-40"
+          className="flex shrink-0 translate-x-[30%] items-center gap-2 transition-opacity hover:opacity-90 sm:ml-6 sm:translate-x-0 lg:ml-20 xl:ml-36 2xl:ml-40"
           aria-label="DAD Explore"
         >
           <img
@@ -63,7 +63,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
             width={480}
             height={406}
             referrerPolicy="no-referrer"
-            className="h-10 w-auto object-contain sm:h-12"
+            className="h-12 w-auto object-contain sm:h-14"
           />
           <span className="sr-only">DAD Explore</span>
         </a>
@@ -72,7 +72,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
         <nav className="hidden items-center gap-2 lg:flex" aria-label={lang === 'vi' ? 'Menu chính' : 'Main'}>
           <div className="group relative">
             <a
-              className={`${link} inline-flex items-center gap-1.5 ${isActive('/tours', true) ? 'bg-white/15 text-amber-soft' : ''}`}
+              className={`${link} inline-flex items-center gap-1.5 ${isActive('/tours', true) ? 'bg-teal-dark/12 text-teal' : ''}`}
               href="/tours"
               onClick={e => {
                 e.preventDefault()
@@ -110,7 +110,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
           </div>
 
           <a
-            className={`${link} ${isActive('/cars') ? 'bg-white/15 text-amber-soft' : ''}`}
+            className={`${link} ${isActive('/cars') ? 'bg-teal-dark/12 text-teal' : ''}`}
             href="/cars"
             onClick={e => { e.preventDefault(); goPage('/cars') }}
           >
@@ -120,7 +120,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
           <div className="group relative">
             <button
               type="button"
-              className={`${link} inline-flex items-center gap-1.5 ${exploreActive ? 'bg-white/15 text-amber-soft' : ''}`}
+              className={`${link} inline-flex items-center gap-1.5 ${exploreActive ? 'bg-teal-dark/12 text-teal' : ''}`}
               aria-haspopup="menu"
             >
               {lang === 'vi' ? 'Khám phá' : 'Explore'}
@@ -149,7 +149,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
           <div className="group relative">
             <button
               type="button"
-              className={`${link} inline-flex items-center gap-1.5 ${supportActive ? 'bg-white/15 text-amber-soft' : ''}`}
+              className={`${link} inline-flex items-center gap-1.5 ${supportActive ? 'bg-teal-dark/12 text-teal' : ''}`}
               aria-haspopup="menu"
             >
               {lang === 'vi' ? 'Thông tin' : 'Info'}
@@ -198,7 +198,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
               id="lang-select"
               value={lang}
               onChange={e => setLang(e.target.value as keyof typeof LANGUAGE_CONFIG)}
-              className="appearance-none rounded-lg border border-white/30 bg-ivory py-2 pl-3 pr-8 text-sm font-bold text-ink shadow-sm hover:border-amber focus:border-amber focus:outline-none"
+              className="appearance-none rounded-lg border border-teal-dark/25 bg-white py-2 pl-3 pr-8 text-sm font-bold text-ink shadow-sm hover:border-teal focus:border-teal focus:outline-none"
               aria-label={lang === 'vi' ? 'Chọn ngôn ngữ' : 'Select language'}
             >
               {SUPPORTED_LANGUAGES.map(l => (
@@ -216,7 +216,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
               e.preventDefault()
               goPage(lang === 'vi' ? '/dang-nhap' : '/login')
             }}
-            className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-white/35 bg-white/10 px-3.5 py-2 text-sm font-semibold text-ivory transition hover:border-amber-soft hover:bg-white hover:text-teal-dark md:inline-flex"
+            className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-teal-dark/30 bg-white/85 px-3.5 py-2 text-sm font-semibold text-teal-dark transition hover:border-teal-dark hover:bg-teal-dark hover:text-ivory md:inline-flex"
             title={lang === 'vi' ? 'Đăng nhập quản trị CMS' : 'Admin CMS Login'}
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
@@ -229,14 +229,14 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
           <button
             type="button"
             onClick={() => goSection('#booking')}
-            className="hidden whitespace-nowrap rounded-full bg-amber px-5 py-2 text-sm font-bold text-ink shadow-sm transition hover:brightness-95 sm:inline-block"
+            className="hidden whitespace-nowrap rounded-full bg-teal-dark px-5 py-2 text-sm font-bold text-ivory shadow-sm transition hover:bg-teal sm:inline-block"
           >
             {t('bookNow')}
           </button>
 
           <button
             type="button"
-            className="rounded-lg border border-white/35 bg-white/10 px-2.5 py-1 text-lg leading-none text-ivory transition hover:bg-white/20 lg:hidden"
+            className="rounded-lg border border-teal-dark/30 bg-white/75 px-2.5 py-1 text-lg leading-none text-teal-dark transition hover:bg-white lg:hidden"
             onClick={() => setOpen(v => !v)}
             aria-expanded={open}
             aria-label={lang === 'vi' ? 'Mở trình đơn' : 'Toggle menu'}

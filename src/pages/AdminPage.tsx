@@ -797,25 +797,23 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
   return (
     <div className="flex min-h-screen flex-col bg-ivory">
       {/* Full-width sticky Admin Header: Logo + Title (shifted 20% right) | Language, Account Icon Menu, Home (right) */}
-      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b-2 border-amber/60 bg-teal-dark px-3 text-ivory shadow-md sm:gap-3 sm:px-6 lg:px-6">
+      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b-2 border-teal-dark/25 bg-[#E2EFED] px-3 text-ink shadow-[0_2px_10px_rgba(11,90,84,0.08)] sm:gap-3 sm:px-6 lg:px-6">
         <div className="flex h-full min-w-0 flex-1 items-center">
           <button
             type="button"
             onClick={() => setTab('dashboard')}
-            className="inline-flex min-w-0 max-w-full translate-x-[20%] items-center gap-2 rounded-lg py-1 transition hover:opacity-95 sm:gap-3"
+            className="inline-flex min-w-0 max-w-full translate-x-[20%] items-center gap-2 rounded-lg py-1 transition hover:opacity-90 sm:gap-3"
             title="DAD Explore"
           >
-            <span className="flex shrink-0 items-center rounded-xl bg-ivory px-2 py-0.5 shadow-sm ring-1 ring-amber/30 sm:px-2.5 sm:py-1">
-              <img
-                src={settings.logo_url || logoUrl || '/images/dad-logo.png'}
-                alt="DAD Explore"
-                width={480}
-                height={406}
-                referrerPolicy="no-referrer"
-                className="h-8 w-auto shrink-0 object-contain sm:h-9"
-              />
-            </span>
-            <span className="truncate font-serif text-base font-bold tracking-tight text-ivory sm:text-xl">
+            <img
+              src={settings.logo_url || logoUrl || '/images/dad-logo.png'}
+              alt="DAD Explore"
+              width={480}
+              height={406}
+              referrerPolicy="no-referrer"
+              className="h-9 w-auto shrink-0 object-contain sm:h-11"
+            />
+            <span className="truncate font-serif text-base font-bold tracking-tight text-teal-dark sm:text-xl">
               <span className="sm:hidden">{vi ? 'Quản trị' : 'Admin'}</span>
               <span className="hidden sm:inline">{vi ? 'Trang Quản trị' : 'Admin Portal'}</span>
             </span>
@@ -825,7 +823,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           {/* Language Switcher */}
           <div
-            className="inline-flex overflow-hidden rounded-full border border-white/25 bg-white/10 p-0.5 text-xs font-bold"
+            className="inline-flex overflow-hidden rounded-full border border-teal-dark/25 bg-white/85 p-0.5 text-xs font-bold"
             role="group"
             aria-label={vi ? 'Ngôn ngữ' : 'Language'}
           >
@@ -833,7 +831,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               type="button"
               onClick={() => setLang('vi')}
               className={`rounded-full px-2.5 py-1 transition ${
-                lang === 'vi' ? 'bg-amber text-ink shadow-sm' : 'text-ivory/85 hover:text-white'
+                lang === 'vi' ? 'bg-teal-dark text-ivory shadow-sm' : 'text-ink/75 hover:text-teal-dark'
               }`}
             >
               VI
@@ -842,7 +840,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               type="button"
               onClick={() => setLang('en')}
               className={`rounded-full px-2.5 py-1 transition ${
-                lang === 'en' ? 'bg-amber text-ink shadow-sm' : 'text-ivory/85 hover:text-white'
+                lang === 'en' ? 'bg-teal-dark text-ivory shadow-sm' : 'text-ink/75 hover:text-teal-dark'
               }`}
             >
               EN
@@ -860,8 +858,8 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               title={`${user.name} · ${roleLabel(user.role, lang)}`}
               className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
                 accountMenuOpen
-                  ? 'border-amber bg-amber text-ink shadow-sm'
-                  : 'border-white/35 bg-white/10 text-ivory hover:border-amber-soft hover:bg-white/20'
+                  ? 'border-teal-dark bg-teal-dark text-ivory shadow-sm'
+                  : 'border-teal-dark/25 bg-white/85 text-teal-dark hover:border-teal-dark hover:bg-white'
               }`}
             >
               <svg
@@ -960,7 +958,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-ivory transition hover:border-amber-soft hover:bg-white hover:text-teal-dark sm:text-sm"
+            className="inline-flex items-center gap-1.5 rounded-full border border-teal-dark/30 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-teal-dark transition hover:border-teal-dark hover:bg-teal-dark hover:text-ivory sm:text-sm"
           >
             <svg
               className="h-4 w-4 shrink-0"

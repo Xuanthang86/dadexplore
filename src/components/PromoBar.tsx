@@ -12,7 +12,7 @@ export default function PromoBar({ text }: PromoBarProps) {
   const repeatedHalf = Array.from({ length: repeatCount }, () => baseItems).flat()
 
   return (
-    <div className="no-print relative w-full max-w-full overflow-hidden bg-teal-dark py-1.5 text-xs font-medium text-ivory sm:text-[13px]">
+    <div className="no-print relative w-full max-w-full overflow-hidden border-b border-teal-dark/20 bg-teal-dark py-1.5 text-xs font-medium text-ivory sm:text-[13px]">
       <div className="animate-marquee items-center whitespace-nowrap">
         {[0, 1].map(copyIdx => (
           <div
@@ -23,7 +23,7 @@ export default function PromoBar({ text }: PromoBarProps) {
             {repeatedHalf.map((seg, i) => (
               <span key={`${copyIdx}-${i}`} className="inline-flex items-center">
                 <span className="px-4 tracking-wide">{seg}</span>
-                <span className="h-3 w-px shrink-0 bg-amber/75" aria-hidden="true" />
+                <span className="h-3 w-px shrink-0 bg-amber/70" aria-hidden="true" />
               </span>
             ))}
           </div>
