@@ -264,7 +264,7 @@ export function DashboardTab({
       {/* KPI Cards */}
       {dashboard ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {[
               { label: vi ? 'Tổng đơn đặt chỗ' : 'Total bookings', val: stats.total, accent: 'text-teal-dark' },
               { label: vi ? 'Yêu cầu mới' : 'New inquiries', val: stats.newInq, accent: 'text-amber' },
@@ -275,9 +275,9 @@ export function DashboardTab({
               { label: vi ? 'Tỷ lệ hủy đơn' : 'Cancellation rate', val: `${stats.cancelRate}%`, accent: 'text-red-700' },
               { label: vi ? 'Giá trị đơn trung bình' : 'Avg. booking value', val: `$${stats.avgValue.toLocaleString()}`, accent: 'text-ink' },
             ].map(card => (
-              <div key={card.label} className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
-                <p className="text-sm font-medium text-ink/70">{card.label}</p>
-                <p className={`mt-1.5 font-serif text-2xl font-bold sm:text-3xl ${card.accent}`}>{card.val}</p>
+              <div key={card.label} className="min-w-0 rounded-2xl border border-sand bg-white p-3.5 shadow-sm sm:p-5">
+                <p className="text-xs font-medium leading-snug text-ink/70 sm:text-sm">{card.label}</p>
+                <p className={`mt-1.5 break-words font-serif text-xl font-bold sm:text-3xl ${card.accent}`}>{card.val}</p>
               </div>
             ))}
           </div>

@@ -128,7 +128,7 @@ export function ReportsTab({ reports, onReload }: { reports: ReportsData | null;
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {[
           { label: vi ? 'Tổng doanh thu (USD)' : 'Total revenue (USD)', value: `$${reports.revenueUsd.toLocaleString()}` },
           { label: vi ? 'Tổng chi phí (USD)' : 'Total expenses (USD)', value: `$${reports.expensesUsd.toLocaleString()}` },
@@ -139,9 +139,9 @@ export function ReportsTab({ reports, onReload }: { reports: ReportsData | null;
           { label: vi ? 'Giá trị đơn trung bình' : 'Avg. booking value', value: `$${reports.avgBookingValueUsd}` },
           { label: vi ? 'Tổng đơn đặt chỗ' : 'Total bookings', value: String(reports.totalBookings) },
         ].map(card => (
-          <div key={card.label} className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
-            <p className="text-sm font-medium text-ink/70">{card.label}</p>
-            <p className="mt-1.5 font-serif text-2xl font-bold text-teal-dark sm:text-3xl">{card.value}</p>
+          <div key={card.label} className="min-w-0 rounded-2xl border border-sand bg-white p-3.5 shadow-sm sm:p-5">
+            <p className="text-xs font-medium leading-snug text-ink/70 sm:text-sm">{card.label}</p>
+            <p className="mt-1.5 break-words font-serif text-xl font-bold text-teal-dark sm:text-3xl">{card.value}</p>
           </div>
         ))}
       </div>
@@ -1602,7 +1602,7 @@ export function FinanceTab({
       </div>
 
       {summary && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
           {[
             { label: vi ? 'Doanh thu ghi nhận' : 'Recognized revenue', val: `$${summary.recognizedRevenueUsd.toLocaleString()}` },
             { label: vi ? 'Đã thu thực tế' : 'Collected', val: `$${summary.collectedUsd.toLocaleString()}` },
@@ -1611,9 +1611,9 @@ export function FinanceTab({
             { label: vi ? 'Tổng chi phí' : 'Total expenses', val: `$${summary.totalExpensesUsd.toLocaleString()}` },
             { label: vi ? 'Lợi nhuận ròng' : 'Net profit', val: `$${summary.netProfitUsd.toLocaleString()}` },
           ].map(c => (
-            <div key={c.label} className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
-              <p className="text-sm font-medium text-ink/70">{c.label}</p>
-              <p className="mt-1.5 font-serif text-2xl font-bold text-teal-dark sm:text-3xl">{c.val}</p>
+            <div key={c.label} className="min-w-0 rounded-2xl border border-sand bg-white p-3.5 shadow-sm sm:p-5">
+              <p className="text-xs font-medium leading-snug text-ink/70 sm:text-sm">{c.label}</p>
+              <p className="mt-1.5 break-words font-serif text-xl font-bold text-teal-dark sm:text-3xl">{c.val}</p>
             </div>
           ))}
         </div>

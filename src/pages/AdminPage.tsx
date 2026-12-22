@@ -738,12 +738,12 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
   return (
     <div className="flex min-h-screen flex-col bg-ivory">
       {/* Full-width sticky Admin Header: Logo + Title (left, above menu) | Language, Account Icon Menu, Home (right) */}
-      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-sand bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-6">
-        <div className="flex h-full min-w-0 items-center">
+      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-sand bg-white/95 px-3 backdrop-blur sm:gap-3 sm:px-6 lg:px-6">
+        <div className="flex h-full min-w-0 flex-1 items-center">
           <button
             type="button"
             onClick={() => setTab('dashboard')}
-            className="inline-flex items-center gap-3 rounded-lg py-1 transition hover:opacity-90"
+            className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg py-1 transition hover:opacity-90 sm:gap-3"
             title="DAD Explore"
           >
             <img
@@ -752,15 +752,16 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               width={480}
               height={406}
               referrerPolicy="no-referrer"
-              className="h-11 w-auto shrink-0 object-contain"
+              className="h-9 w-auto shrink-0 object-contain sm:h-11"
             />
-            <span className="whitespace-nowrap font-serif text-lg font-bold tracking-tight text-teal-dark sm:text-xl">
-              {vi ? 'Trang Quản trị' : 'Admin Portal'}
+            <span className="truncate font-serif text-base font-bold tracking-tight text-teal-dark sm:text-xl">
+              <span className="sm:hidden">{vi ? 'Quản trị' : 'Admin'}</span>
+              <span className="hidden sm:inline">{vi ? 'Trang Quản trị' : 'Admin Portal'}</span>
             </span>
           </button>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           {/* Language Switcher */}
           <div
             className="inline-flex overflow-hidden rounded-full border border-sand bg-ivory p-0.5 text-xs font-bold"

@@ -12,6 +12,7 @@ import {
 import { todayIsoLocal } from '../../lib/adminI18n'
 import { useI18n } from '../../lib/i18n'
 import { DateField } from '../DateField'
+import { DropdownIcon } from '../DropdownIcon'
 import { AutoTextarea } from './AutoTextarea'
 import { ConfirmModal } from './ConfirmModal'
 
@@ -141,9 +142,39 @@ export function PoliciesEditor({ settings, onSaveSetting }: PoliciesEditorProps)
       </div>
 
       <div className="grid gap-5 lg:grid-cols-12">
-        {/* Policy Selector Sidebar */}
-        <aside className="lg:col-span-4 xl:col-span-3">
-          <div className="rounded-2xl border border-sand bg-white p-3.5 shadow-sm lg:sticky lg:top-24">
+        {/* Policy Selector: compact dropdown on mobile, sticky list sidebar on desktop */}
+        <aside className="min-w-0 lg:col-span-4 xl:col-span-3">
+          {/* Mobile dropdown switcher */}
+          <div className="rounded-2xl border border-sand bg-white p-3.5 shadow-sm lg:hidden">
+            <label
+              htmlFor="policy-mobile-select"
+              className="block text-[11px] font-bold uppercase tracking-[0.16em] text-teal-dark"
+            >
+              {vi ? 'Chọn chính sách cần chỉnh sửa' : 'Select policy to edit'}
+            </label>
+            <div className="relative mt-2">
+              <select
+                id="policy-mobile-select"
+                value={selectedKind}
+                onChange={e => setSelectedKind(e.target.value as PolicyKind)}
+                className="w-full appearance-none rounded-xl border border-teal/30 bg-ivory px-3.5 py-2.5 pr-10 text-sm font-bold text-teal-dark shadow-sm focus:border-teal focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal/20"
+              >
+                {POLICY_ORDER.map(item => {
+                  const isEdited = isPolicyCustomized(item.kind, settings)
+                  const label = vi ? item.labelVi : item.labelEn
+                  return (
+                    <option key={item.kind} value={item.kind}>
+                      {isEdited ? `${label} (${vi ? 'Đã sửa' : 'Edited'})` : label}
+                    </option>
+                  )
+                })}
+              </select>
+              <DropdownIcon className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
+            </div>
+          </div>
+
+          {/* Desktop sticky sidebar list */}
+          <div className="hidden rounded-2xl border border-sand bg-white p-3.5 shadow-sm lg:sticky lg:top-24 lg:block">
             <p className="px-2 pb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-teal-dark">
               {vi ? 'Danh sách chính sách' : 'All Policies'}
             </p>
@@ -182,7 +213,7 @@ export function PoliciesEditor({ settings, onSaveSetting }: PoliciesEditorProps)
         {/* Policy Editor Form */}
         <form
           onSubmit={handleSave}
-          className="space-y-5 rounded-2xl border border-sand bg-white p-5 shadow-sm sm:p-6 lg:col-span-8 xl:col-span-9"
+          className="min-w-0 space-y-5 rounded-2xl border border-sand bg-white p-4 shadow-sm sm:p-6 lg:col-span-8 xl:col-span-9"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sand pb-4">
             <div>

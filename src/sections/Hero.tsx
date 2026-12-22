@@ -61,7 +61,7 @@ export default function Hero() {
               src={slide.src}
               alt={lang === 'vi' ? slide.altVi : slide.altEn}
               aria-hidden={!isCurrent}
-              fetchPriority={idx === 0 ? 'high' : 'auto'}
+              {...({ fetchpriority: idx === 0 ? 'high' : 'auto' } as Record<string, string>)}
               loading={idx === 0 ? 'eager' : 'lazy'}
               className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-1000 ease-in-out ${
                 isCurrent ? 'opacity-70' : 'opacity-0'
