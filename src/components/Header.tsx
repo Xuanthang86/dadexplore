@@ -45,15 +45,15 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
     isActive('/about') || isActive('/faq') || isActive('/track-booking') || isActive('/contact')
 
   return (
-    <header className="sticky top-0 z-30 border-b border-sand bg-ivory/95 backdrop-blur">
-      <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 w-full border-b border-sand bg-ivory/95 backdrop-blur">
+      <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
         <a
           href="/"
           onClick={e => {
             e.preventDefault()
             onNavigate('/')
           }}
-          className="ml-2 flex shrink-0 items-center gap-2 transition-opacity hover:opacity-90 sm:ml-6 lg:ml-20 xl:ml-36 2xl:ml-40"
+          className="flex shrink-0 items-center gap-2 transition-opacity hover:opacity-90 sm:ml-6 lg:ml-20 xl:ml-36 2xl:ml-40"
           aria-label="DAD Explore"
         >
           <img

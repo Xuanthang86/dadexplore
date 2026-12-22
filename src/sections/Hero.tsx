@@ -50,7 +50,7 @@ export default function Hero() {
   const goNext = () => setActiveIndex(prev => (prev + 1) % HERO_SLIDES.length)
 
   return (
-    <section id="top" className="relative overflow-hidden bg-ink text-ivory">
+    <section id="top" className="relative w-full overflow-hidden bg-ink text-ivory">
       {/* Rotating background slideshow */}
       <div className="absolute inset-0">
         {HERO_SLIDES.map((slide, idx) => {

@@ -1,6 +1,9 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /login
+Disallow: /dang-nhap
+Disallow: /track-booking
 Disallow: /api/
 
-Sitemap: https://dadexplore.com/sitemap.xml
+Sitemap: https://dadexplore.xuanthang.io.vn/sitemap.xml

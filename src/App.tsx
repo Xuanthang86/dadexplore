@@ -1,14 +1,14 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import ConsentBanner from './components/ConsentBanner'
 import Header from './components/Header'
-import { ContactPage, PolicyKind, PolicyPage } from './components/LegalPages'
+import { ContactPage, PolicyPage } from './components/LegalPages'
+import PromoBar from './components/PromoBar'
 import { SITE } from './config'
 import { DestinationRegion, destinations as defaultDestinations } from './data/destinations'
 import { faqs as defaultFaqs, FaqItem } from './data/faqs'
-import { getResolvedPolicy } from './data/policies'
 import { defaultGuides } from './data/guides'
 import { Review, reviews as defaultReviews } from './data/reviews'
-import { Category, getLocalizedStops, Tour, tours as defaultTours } from './data/tours'
+import { Category, Tour, tours as defaultTours } from './data/tours'
 import { Vehicle, vehicles as defaultVehicles } from './data/vehicles'
 import { trackEvent, updateVerificationMeta } from './lib/analytics'
 import { getPublicContent, getPublicPricingOverrides } from './lib/api'
@@ -17,7 +17,8 @@ import { useI18n } from './lib/i18n'
 import { getDefaultSettings } from './lib/localStore'
 import { ServicePrice } from './lib/pricing'
 import LoginModal from './components/LoginModal'
-import { canonicalUrl, cleanUrl, wa } from './lib/share'
+import { buildStructuredData, POLICY_ROUTES, resolveRouteMeta } from './lib/seo'
+import { canonicalUrl, cleanUrl, resolveCanonicalOrigin, wa } from './lib/share'
 import type { AdminUser, BlogPost, PressMediaItem } from './lib/types'
 import { AboutPage, FaqPage, PrivateCarsPage, ToursCatalogPage } from './pages/HubPages'
 import { GalleryPage, ReviewsPage } from './pages/ShowcasePages'
@@ -39,15 +40,6 @@ import WhyChooseUs from './sections/WhyChooseUs'
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const TrackBookingPage = lazy(() => import('./pages/TrackBookingPage'))
 const BlogPage = lazy(() => import('./pages/BlogPage'))
-
-const POLICY_ROUTES: Record<string, PolicyKind> = {
-  '/privacy': 'privacy',
-  '/terms': 'terms',
-  '/cancellation': 'cancellation',
-  '/payment': 'payment',
-  '/refund': 'refund',
-  '/booking-policy': 'booking',
-}
 
 function normalizePath(pathname: string): string {
   const clean = pathname.replace(/\/+$/, '')
@@ -236,6 +228,11 @@ export default function App() {
     return null
   }, [path])
 
+  const activeBlog = useMemo(() => {
+    if (!activeBlogSlug) return null
+    return liveBlogs.find(b => b.slug === activeBlogSlug) ?? null
+  }, [activeBlogSlug, liveBlogs])
+
   const navigate = useCallback((nextPath: string, hash?: string) => {
     const normalized = normalizePath(nextPath)
     const nextUrl = cleanUrl(`${window.location.origin}${normalized}`)
@@ -298,93 +295,19 @@ export default function App() {
     updateVerificationMeta(liveSettings.gsc_verification)
   }, [liveSettings.gsc_verification])
 
-  // Dynamic canonical, title, description, OG & Twitter tags (always clean without tracking params)
+  // Dynamic canonical, title, description, robots, OG & Twitter tags (always clean without tracking params)
   useEffect(() => {
-    let title =
-      lang === 'vi'
-        ? liveSettings.default_seo_title_vi || 'DAD Explore - Tour riêng tại Đà Nẵng, Hội An & Huế'
-        : liveSettings.default_seo_title || 'DAD Explore - Private Tours in Da Nang, Hoi An & Hue'
-    let description =
-      lang === 'vi'
-        ? liveSettings.default_seo_description_vi ||
-          'Đặt tour và xe riêng 4-16 chỗ cùng hướng dẫn viên tiếng Anh tại Đà Nẵng, Bà Nà Hills, Hội An và Huế. Giá rõ ràng, báo giá nhanh qua WhatsApp.'
-        : liveSettings.default_seo_description ||
-          'Book private tours and cars (4-16 seats) with English-speaking local guides across Da Nang, Ba Na Hills, Hoi An, and Hue.'
-
     if (activeTour) {
-      title =
-        lang === 'vi'
-          ? `${activeTour.nameVi} | DAD Explore`
-          : activeTour.seo?.title || `${activeTour.name} | DAD Explore`
-      description = lang === 'vi' ? activeTour.summaryVi : activeTour.seo?.description || activeTour.summary
       trackEvent('view_tour', { tour_id: activeTour.id, tour_name: activeTour.name })
-    } else if (path === '/tours') {
-      title =
-        lang === 'vi'
-          ? 'Danh mục tour riêng Đà Nẵng, Hội An & Huế | DAD Explore'
-          : 'Private Tours Catalog - Da Nang, Hoi An & Hue | DAD Explore'
-      description =
-        lang === 'vi'
-          ? 'Khám phá tất cả tour riêng bằng xe 4-16 chỗ tại Đà Nẵng, Bà Nà Hills, Hội An và Huế với lịch trình linh hoạt và giá công khai.'
-          : 'Explore all private 4-16 seat tours across Da Nang, Ba Na Hills, Hoi An, and Hue with flexible itineraries and transparent pricing.'
-    } else if (path === '/cars') {
-      title =
-        lang === 'vi'
-          ? 'Xe riêng 4-16 chỗ & Đưa đón sân bay DAD | DAD Explore'
-          : 'Private Cars (4-16 Seats) & DAD Airport Transfer | DAD Explore'
-      description =
-        lang === 'vi'
-          ? 'Đội xe riêng 4, 7, 9, 16 chỗ đời mới phục vụ đón tiễn sân bay Đà Nẵng (DAD) và di chuyển Đà Nẵng – Hội An – Huế.'
-          : 'Clean 4, 7, 9, and 16-seat private cars for Da Nang Airport (DAD) transfers and hotel rides between Da Nang, Hoi An, and Hue.'
-    } else if (path === '/about') {
-      title = lang === 'vi' ? 'Về chúng tôi | DAD Explore' : 'About Us | DAD Explore Travel and Tours'
-      description =
-        lang === 'vi'
-          ? 'Câu chuyện thương hiệu gia đình của Hoàng Ngô và đội ngũ tài xế, hướng dẫn viên địa phương tại Đà Nẵng.'
-          : 'Meet Hoang Ngo and our family-run team of local drivers and English-speaking guides in Da Nang.'
-    } else if (path === '/faq') {
-      title = lang === 'vi' ? 'Câu hỏi thường gặp | DAD Explore' : 'Frequently Asked Questions | DAD Explore'
-      description =
-        lang === 'vi'
-          ? 'Giải đáp chi tiết về đặt tour, xe riêng 4-16 chỗ, đón sân bay DAD, thanh toán và chính sách hủy chuyến.'
-          : 'Answers about booking private tours, 4-16 seat cars, DAD airport pickups, payments, and cancellations.'
-    } else if (path === '/contact') {
-      title = lang === 'vi' ? 'Liên hệ | DAD Explore' : 'Contact | DAD Explore Travel and Tours'
-      description =
-        lang === 'vi'
-          ? 'Liên hệ đội ngũ gia đình DAD Explore tại Đà Nẵng qua WhatsApp hoặc email để đặt tour và xe riêng 4-16 chỗ.'
-          : 'Reach Hoang Ngo family-run team in Da Nang on WhatsApp or email for private tours and cars (4-7-9-16 seats).'
-    } else if (path === '/track-booking') {
-      title = lang === 'vi' ? 'Tra cứu đặt chỗ | DAD Explore' : 'Track Booking | DAD Explore'
-    } else if (activeBlogSlug !== null) {
-      const post = activeBlogSlug ? liveBlogs.find(b => b.slug === activeBlogSlug) : null
-      title = post
-        ? `${lang === 'vi' ? post.titleVi || post.titleEn : post.titleEn} | DAD Explore`
-        : lang === 'vi'
-          ? 'Cẩm nang du lịch miền Trung | DAD Explore'
-          : 'Central Vietnam Travel Guide | DAD Explore'
-      if (post) {
-        description = lang === 'vi' ? post.excerptVi || post.excerptEn : post.excerptEn
-      }
-    } else if (path === '/gallery' || path === '/thu-vien-anh') {
-      title =
-        lang === 'vi'
-          ? 'Những khoảnh khắc cùng khách mời của chúng tôi | DAD Explore'
-          : 'Moments with Our Guests | DAD Explore'
-    } else if (path === '/reviews' || path === '/reviews/photos' || path === '/reviews/text' || path === '/danh-gia') {
-      title = lang === 'vi' ? 'Nhận xét & Hình ảnh khách hàng | DAD Explore' : 'Guest Reviews & Photos | DAD Explore'
-    } else if (path === '/admin') {
-      title = lang === 'vi' ? 'Quản trị CMS & CRM | DAD Explore' : 'Admin CMS & CRM | DAD Explore'
-    } else if (path === '/login' || path === '/dang-nhap') {
-      title = lang === 'vi' ? 'Đăng nhập Quản trị | DAD Explore' : 'Admin Login | DAD Explore'
-    } else if (POLICY_ROUTES[path]) {
-      const resolved = getResolvedPolicy(POLICY_ROUTES[path], liveSettings)
-      title =
-        lang === 'vi'
-          ? `${resolved.titleVi} | DAD Explore`
-          : `${resolved.titleEn} | DAD Explore Travel and Tours`
-      description = lang === 'vi' ? resolved.summaryVi : resolved.summaryEn
     }
+    const { title, description, ogType, robots } = resolveRouteMeta({
+      path,
+      lang,
+      activeTour,
+      activeBlogSlug,
+      liveBlogs,
+      liveSettings,
+    })
 
     document.title = title
     const setMeta = (selector: string, attr: string, value: string) => {
@@ -392,14 +315,23 @@ export default function App() {
       if (el) el.setAttribute(attr, value)
     }
     const cleanCanonical = canonicalUrl(path)
-    const shareOrigin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : (liveSettings.site_url || SITE.url).replace(/\/+$/, '')
-    const ogImageUrl = `${shareOrigin}/og-dadexplore.jpg`
+    const shareOrigin = resolveCanonicalOrigin(liveSettings.site_url || SITE.url)
+    const ogImageUrl =
+      activeBlog?.coverImage && /^https?:\/\//.test(activeBlog.coverImage)
+        ? activeBlog.coverImage
+        : activeBlog?.coverImage?.startsWith('/')
+          ? `${shareOrigin}${activeBlog.coverImage}`
+          : activeTour?.image && activeTour.image.startsWith('/')
+            ? `${shareOrigin}${activeTour.image}`
+            : `${shareOrigin}/og-dadexplore.jpg`
     const rawLogo = (liveSettings.logo_url || '/images/dad-logo.png').trim()
     const absLogoUrl = rawLogo.startsWith('/') ? `${shareOrigin}${rawLogo}` : rawLogo
     setMeta('link[rel="canonical"]', 'href', cleanCanonical)
     setMeta('link[rel="image_src"]', 'href', ogImageUrl)
     setMeta('meta[itemprop="image"]', 'content', ogImageUrl)
     setMeta('meta[name="description"]', 'content', description)
+    setMeta('meta[name="robots"]', 'content', robots)
+    setMeta('meta[property="og:type"]', 'content', ogType)
     setMeta('meta[property="og:locale"]', 'content', lang === 'vi' ? 'vi_VN' : 'en_US')
     setMeta('meta[property="og:title"]', 'content', title)
     setMeta('meta[property="og:description"]', 'content', description)
@@ -411,108 +343,29 @@ export default function App() {
     setMeta('meta[name="twitter:title"]', 'content', title)
     setMeta('meta[name="twitter:description"]', 'content', description)
     setMeta('meta[name="twitter:image"]', 'content', ogImageUrl)
-  }, [
-    path,
-    lang,
-    activeTour,
-    activeBlogSlug,
-    liveBlogs,
-    liveSettings.default_seo_title,
-    liveSettings.default_seo_title_vi,
-    liveSettings.default_seo_description,
-    liveSettings.default_seo_description_vi,
-    liveSettings.logo_url,
-    liveSettings.policy_booking_json,
-    liveSettings.policy_payment_json,
-    liveSettings.policy_cancellation_json,
-    liveSettings.policy_refund_json,
-    liveSettings.policy_terms_json,
-    liveSettings.policy_privacy_json,
-  ])
+  }, [path, lang, activeTour, activeBlog, activeBlogSlug, liveBlogs, liveSettings])
 
-  // Rich Schema.org JSON-LD: TouristTrip, BreadcrumbList, FAQPage
+  // Rich Schema.org JSON-LD: WebSite, TouristTrip, BreadcrumbList, BlogPosting, FAQPage
   useEffect(() => {
     const script = document.createElement('script')
     script.type = 'application/ld+json'
     script.dataset.schema = 'dynamic-ld'
-    const baseUrl = (liveSettings.site_url || SITE.url).replace(/\/+$/, '')
-
-    const tourSchemas = tours.map(tour => ({
-      '@context': 'https://schema.org',
-      '@type': 'TouristTrip',
-      name: lang === 'vi' ? tour.nameVi : tour.name,
-      description: lang === 'vi' ? tour.summaryVi : tour.summary,
-      url: `${baseUrl}/tours/${tour.slug}`,
-      image: `${baseUrl}${tour.image}`,
-      touristType: 'Private tour',
-      itinerary: {
-        '@type': 'ItemList',
-        itemListElement: getLocalizedStops(tour, lang).map((stop, idx) => ({
-          '@type': 'ListItem',
-          position: idx + 1,
-          name: stop,
-        })),
-      },
-      ...(tour.pricing.mode === 'fixed' && typeof tour.pricing.amountUsd === 'number'
-        ? {
-            offers: {
-              '@type': 'Offer',
-              price:
-                lang === 'vi'
-                  ? String(Math.round((tour.pricing.amountUsd * usdToVnd) / 1000) * 1000)
-                  : String(tour.pricing.amountUsd),
-              priceCurrency: lang === 'vi' ? 'VND' : 'USD',
-              availability: 'https://schema.org/InStock',
-              url: `${baseUrl}/tours/${tour.slug}`,
-            },
-          }
-        : {}),
-      provider: {
-        '@type': 'TravelAgency',
-        name: liveSettings.site_name || SITE.name,
-        url: `${baseUrl}/`,
-      },
-    }))
-
-    const faqSchema = {
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: liveFaqs.map(item => ({
-        '@type': 'Question',
-        name: lang === 'vi' ? item.qVi : item.qEn,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: lang === 'vi' ? item.aVi : item.aEn,
-        },
-      })),
-    }
-
-    const breadcrumbSchema = activeTour
-      ? {
-          '@context': 'https://schema.org',
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            { '@type': 'ListItem', position: 1, name: lang === 'vi' ? 'Trang chủ' : 'Home', item: `${baseUrl}/` },
-            { '@type': 'ListItem', position: 2, name: lang === 'vi' ? 'Tour' : 'Tours', item: `${baseUrl}/tours` },
-            {
-              '@type': 'ListItem',
-              position: 3,
-              name: lang === 'vi' ? activeTour.nameVi : activeTour.name,
-              item: `${baseUrl}/tours/${activeTour.slug}`,
-            },
-          ],
-        }
-      : null
-
-    const schemas: unknown[] = [...tourSchemas, faqSchema]
-    if (breadcrumbSchema) schemas.push(breadcrumbSchema)
-
+    const schemas = buildStructuredData({
+      path,
+      lang,
+      tours,
+      liveFaqs,
+      activeTour,
+      activeBlog,
+      usdToVnd,
+      liveSettings,
+    })
     script.textContent = JSON.stringify(schemas)
     document.head.appendChild(script)
     return () => {
       script.remove()
     }
-  }, [tours, liveFaqs, activeTour, lang, usdToVnd, liveSettings.site_url, liveSettings.site_name])
+  }, [path, tours, liveFaqs, activeTour, activeBlog, lang, usdToVnd, liveSettings])
 
   const pickCategory = (c: 'All' | Category) => {
     setFilter(c)
@@ -559,36 +412,9 @@ export default function App() {
         {t('skipToContent')}
       </a>
 
-      {showPromoBar && (() => {
-        const rawPromo = (lang === 'vi' ? liveSettings.promo_bar_vi : liveSettings.promo_bar_en) || ''
-        const items = rawPromo
-          .split(/[·•|]|\s+-\s+/)
-          .map(s => s.trim())
-          .filter(Boolean)
-        const baseItems = items.length > 0 ? items : [rawPromo.replace(/[·•]/g, ' ').trim()]
-        const repeatCount = baseItems.length >= 6 ? 2 : 4
-        const repeatedHalf = Array.from({ length: repeatCount }, () => baseItems).flat()
-        return (
-          <div className="no-print overflow-hidden bg-teal-dark py-1.5 text-xs font-medium text-ivory sm:text-[13px]">
-            <div className="animate-marquee items-center whitespace-nowrap">
-              {[0, 1].map(copyIdx => (
-                <div
-                  key={copyIdx}
-                  className="flex shrink-0 items-center"
-                  aria-hidden={copyIdx === 1}
-                >
-                  {repeatedHalf.map((seg, i) => (
-                    <span key={`${copyIdx}-${i}`} className="inline-flex items-center">
-                      <span className="px-4 tracking-wide">{seg}</span>
-                      <span className="h-3 w-px shrink-0 bg-amber/75" aria-hidden="true" />
-                    </span>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        )
-      })()}
+      {showPromoBar && (
+        <PromoBar text={(lang === 'vi' ? liveSettings.promo_bar_vi : liveSettings.promo_bar_en) || ''} />
+      )}
 
       {!isAdminRoute && (
         <Header
@@ -600,7 +426,7 @@ export default function App() {
         />
       )}
 
-      <main id="main-content" className="min-h-[60vh]">
+      <main id="main-content" className="min-h-[60vh] w-full overflow-x-clip">
         {isAdminRoute ? (
           <Suspense fallback={<RouteFallback />}>
             <AdminPage
@@ -759,7 +585,7 @@ export default function App() {
 
       {/* High-converting sticky mobile bottom action bar */}
       {!isAdminRoute && (
-        <div className="no-print fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-sand bg-ivory/95 px-3 py-2.5 shadow-lg backdrop-blur md:hidden">
+        <div className="no-print fixed inset-x-0 bottom-0 z-40 flex w-full items-center gap-2 border-t border-sand bg-ivory/95 px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-lg backdrop-blur md:hidden">
           <button
             type="button"
             onClick={() => navigate('/', '#booking')}

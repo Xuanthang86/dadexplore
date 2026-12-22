@@ -14,7 +14,7 @@ export default function Faq({ items, onNavigate }: FaqProps) {
   const hasMore = items.length > PREVIEW_LIMIT
 
   return (
-    <section id="faq" className="mx-auto max-w-4xl px-4 py-8 md:py-12">
+    <section id="faq" className="mx-auto w-full max-w-4xl overflow-x-clip px-4 py-8 md:py-12">
       <div className="text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
           {lang === 'vi' ? 'Câu hỏi thường gặp' : 'Common Questions'}

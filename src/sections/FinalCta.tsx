@@ -14,7 +14,7 @@ export default function FinalCta({ whatsappNumber, onBook }: FinalCtaProps) {
       : 'Hi DAD Explore, I would like help planning my Central Vietnam trip.'
 
   return (
-    <section className="bg-teal-dark py-8 text-ivory md:py-10">
+    <section className="w-full overflow-x-clip bg-teal-dark py-8 text-ivory md:py-10">
       <div className="mx-auto flex max-w-[1280px] flex-col items-center px-4 text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-soft">
           DAD Explore - {lang === 'vi' ? 'Đà Nẵng - Hội An - Huế' : 'Da Nang - Hoi An - Hue'}

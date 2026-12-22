@@ -71,7 +71,7 @@ export default function Tours({ tours, filter, setFilter, onOpenDetail, onCustom
   }
 
   return (
-    <section id="tours" className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+    <section id="tours" className="mx-auto w-full max-w-[1440px] overflow-x-clip px-4 sm:px-6 lg:px-8 py-8 md:py-12">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
@@ -237,7 +237,7 @@ export default function Tours({ tours, filter, setFilter, onOpenDetail, onCustom
       )}
 
       <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-teal/25 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
-        <div className="max-w-3xl">
+        <div className="min-w-0 max-w-3xl">
           <p className="text-sm font-semibold leading-relaxed text-ink sm:text-[15px]">
             {lang === 'vi'
               ? 'Đối với các tour nhiều ngày khám phá miền Trung Việt Nam, hãy nhắn tin cho chúng tôi qua WhatsApp để được tư vấn lịch trình tùy chỉnh và giá tốt nhất.'

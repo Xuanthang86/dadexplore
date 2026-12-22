@@ -54,17 +54,28 @@ export function cleanUrl(href = window.location.href): string {
   }
 }
 
+/** Resolve consistent canonical origin: prefer explicit VITE_SITE_URL when set, otherwise active browser origin. */
+export function resolveCanonicalOrigin(fallback?: string): string {
+  const configured = (fallback || '').trim().replace(/\/+$/, '')
+  const hasExplicitEnv = Boolean((import.meta.env.VITE_SITE_URL as string | undefined)?.trim())
+  if (hasExplicitEnv && SITE.url) return SITE.url
+  if (typeof window !== 'undefined' && window.location?.origin && !window.location.origin.startsWith('http://localhost')) {
+    return window.location.origin.replace(/\/+$/, '')
+  }
+  return configured || SITE.url
+}
+
 /** Canonical URL for a given route path, always free of tracking params. */
 export function canonicalUrl(pathname = window.location.pathname): string {
   const cleanPath = pathname.startsWith('/') ? pathname : `/${pathname}`
   const normalized = cleanPath === '/' ? '/' : cleanPath.replace(/\/+$/, '')
-  return `${SITE.url}${normalized}`
+  return `${resolveCanonicalOrigin()}${normalized}`
 }
 
 /** Clean shareable link for a tour or section, always stripped of tracking params. */
 export function shareUrl(pathWithHash = '/'): string {
   const normalized = pathWithHash.startsWith('/') ? pathWithHash : `/${pathWithHash}`
-  return cleanUrl(`${SITE.url}${normalized}`)
+  return cleanUrl(`${resolveCanonicalOrigin()}${normalized}`)
 }
 
 /** Send lead / newsletter payload to configured webhook endpoint if available. */

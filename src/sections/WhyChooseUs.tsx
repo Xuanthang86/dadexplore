@@ -31,7 +31,7 @@ export default function WhyChooseUs() {
   const { lang } = useI18n()
 
   return (
-    <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+    <section className="mx-auto w-full max-w-[1440px] overflow-x-clip px-4 sm:px-6 lg:px-8 py-8 md:py-10">
       <div className="text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
           {lang === 'vi' ? 'Cam kết phục vụ' : 'Our Promise'}

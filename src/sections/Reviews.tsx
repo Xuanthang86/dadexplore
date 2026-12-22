@@ -261,7 +261,7 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
   }
 
   return (
-    <section id="reviews" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 md:py-12 lg:px-8">
+    <section id="reviews" className="mx-auto w-full max-w-[1440px] overflow-x-clip px-4 py-8 sm:px-6 md:py-12 lg:px-8">
       <div className="max-w-2xl">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
           {lang === 'vi' ? 'Cảm nhận du khách' : 'Guest Testimonials'}

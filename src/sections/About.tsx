@@ -3,10 +3,10 @@ import { useI18n } from '../lib/i18n'
 export default function About() {
   const { t, lang } = useI18n()
   return (
-    <section id="about" className="bg-sand py-8 md:py-12">
+    <section id="about" className="w-full overflow-x-clip bg-sand py-8 md:py-12">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div className="grid gap-6 md:grid-cols-12 md:items-center">
-          <div className="md:col-span-7">
+          <div className="min-w-0 md:col-span-7">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
               {lang === 'vi' ? 'Câu chuyện thương hiệu' : 'Our Story'}
             </p>
@@ -46,7 +46,7 @@ export default function About() {
             </div>
           </div>
 
-          <div className="space-y-5 md:col-span-5">
+          <div className="min-w-0 space-y-5 md:col-span-5">
             <div className="overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-sm">
               <img
                 src="/images/custom-sunrise.webp"

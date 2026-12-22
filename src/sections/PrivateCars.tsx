@@ -21,7 +21,7 @@ export default function PrivateCars({ vehicles, onBookCar, usdToVnd, whatsappNum
   }
 
   return (
-    <section id="cars" className="bg-sand/60 py-8 md:py-12">
+    <section id="cars" className="w-full overflow-x-clip bg-sand/60 py-8 md:py-12">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">

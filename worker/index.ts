@@ -209,7 +209,8 @@ async function buildSitemapXml(siteUrl: string, db: D1Database): Promise<string>
     { path: '/faq', priority: '0.7', freq: 'monthly' },
     { path: '/destinations', priority: '0.8', freq: 'weekly' },
     { path: '/blog', priority: '0.8', freq: 'weekly' },
-    { path: '/track-booking', priority: '0.5', freq: 'monthly' },
+    { path: '/gallery', priority: '0.7', freq: 'monthly' },
+    { path: '/reviews', priority: '0.7', freq: 'weekly' },
     { path: '/contact', priority: '0.7', freq: 'monthly' },
     { path: '/privacy', priority: '0.4', freq: 'yearly' },
     { path: '/terms', priority: '0.4', freq: 'yearly' },
@@ -237,6 +238,7 @@ async function buildSitemapXml(siteUrl: string, db: D1Database): Promise<string>
       'ba-na-hills-day-tour',
       'da-nang-hue-hai-van-pass',
       'hoi-an-ancient-town-tour',
+      'my-son-sanctuary-tour',
       'central-vietnam-combo-tour',
       'customized-central-vietnam-tour',
     ]) {
@@ -349,7 +351,7 @@ export default {
 
     if (path === '/robots.txt') {
       return new Response(
-        `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /track-booking\n\nSitemap: ${siteUrl}/sitemap.xml\n`,
+        `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /login\nDisallow: /dang-nhap\nDisallow: /track-booking\nDisallow: /api/\n\nSitemap: ${siteUrl}/sitemap.xml\n`,
         {
           headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
         }

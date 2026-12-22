@@ -146,7 +146,7 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
   }
 
   return (
-    <section id="gallery" className="bg-sand/50 py-8 md:py-12">
+    <section id="gallery" className="w-full overflow-x-clip bg-sand/50 py-8 md:py-12">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
@@ -191,7 +191,7 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
         </div>
 
         {items.length > 0 && (
-          <div className="relative mt-5">
+          <div className="relative mt-5 max-w-full overflow-hidden">
             <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-sand/70 to-transparent" aria-hidden="true" />
             <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-sand/70 to-transparent" aria-hidden="true" />
             <div

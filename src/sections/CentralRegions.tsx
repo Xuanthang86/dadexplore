@@ -62,7 +62,7 @@ export default function CentralRegions({ onOpenTourSlug, destinations }: Central
       id="regions"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 md:py-12 lg:px-8"
+      className="mx-auto w-full max-w-[1440px] overflow-x-clip px-4 py-8 sm:px-6 md:py-12 lg:px-8"
     >
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">

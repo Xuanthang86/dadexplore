@@ -465,7 +465,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
   ]
 
   return (
-    <section id="booking" className="bg-sand py-10 md:py-14">
+    <section id="booking" className="w-full overflow-x-clip bg-sand py-10 md:py-14">
       <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
@@ -507,7 +507,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
         </div>
 
         <div className="mt-5 grid gap-6 lg:grid-cols-12">
-          <form onSubmit={handleStepOne} className="space-y-5 rounded-2xl border border-ink/10 bg-ivory p-5 shadow-sm sm:p-6 lg:col-span-6">
+          <form onSubmit={handleStepOne} className="min-w-0 space-y-5 rounded-2xl border border-ink/10 bg-ivory p-5 shadow-sm sm:p-6 lg:col-span-6">
             <div className="grid gap-4 sm:grid-cols-2">
               {serviceType === 'tour' && (
                 <label className="text-sm font-semibold text-ink sm:col-span-2">
@@ -902,7 +902,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
             </button>
           </form>
 
-          <aside className="space-y-5 lg:col-span-6">
+          <aside className="min-w-0 space-y-5 lg:col-span-6">
             <div className="rounded-2xl border border-ink/10 bg-white p-6 shadow-sm">
               <h3 className="font-serif text-2xl font-bold text-teal-dark">
                 {lang === 'vi' ? 'Tóm tắt chi phí' : 'Pricing Summary'}
@@ -960,7 +960,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                   {copied ? (lang === 'vi' ? 'Đã chép' : 'Copied') : lang === 'vi' ? 'Sao chép' : 'Copy'}
                 </button>
               </div>
-              <pre className="mt-3 max-h-[26rem] overflow-y-auto whitespace-pre-wrap rounded-xl bg-ivory p-4 font-sans text-[15px] leading-relaxed text-ink/90">
+              <pre className="mt-3 max-h-[26rem] overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-ivory p-4 font-sans text-[15px] leading-relaxed text-ink/90">
                 {previewMsg}
               </pre>
               <a

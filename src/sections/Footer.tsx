@@ -69,9 +69,9 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
   const waLink = wa(waMsg, activeWa)
 
   return (
-    <footer id="contact" className="bg-ink pb-20 pt-10 text-ivory/90 md:pb-10">
+    <footer id="contact" className="w-full overflow-x-clip bg-ink pb-24 pt-10 text-ivory/90 md:pb-10">
       <div className="mx-auto grid max-w-[1440px] gap-8 px-4 sm:px-6 lg:px-8 md:grid-cols-12">
-        <div className="md:col-span-4">
+        <div className="min-w-0 md:col-span-4">
           <a
             href="/"
             onClick={e => {
@@ -89,8 +89,8 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
             />
           </a>
           <p className="mt-2.5 text-justify text-sm leading-relaxed text-ivory/80">{t('footerSummary')}</p>
-          <p className="mt-3 text-xs text-ivory/65">{SITE.location} - {activeEmail}</p>
-          <p className="mt-1.5 text-xs text-ivory/80">
+          <p className="mt-3 break-words text-xs text-ivory/65">{SITE.location} - {activeEmail}</p>
+          <p className="mt-1.5 break-words text-xs text-ivory/80">
             <span className="font-semibold text-ivory">WhatsApp: </span>
             {SITE.whatsappNumbers.map((num, idx) => (
               <span key={num.digits}>
@@ -131,7 +131,7 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
           </div>
         </div>
 
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-6 text-sm md:col-span-4">
+        <nav aria-label="Footer" className="grid min-w-0 grid-cols-2 gap-6 text-sm md:col-span-4">
           <div className="flex flex-col gap-2.5">
             <p className="text-xs font-bold uppercase tracking-wider text-ivory/50">
               {lang === 'vi' ? 'Khám phá' : 'Explore'}
@@ -156,7 +156,7 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
           </div>
         </nav>
 
-        <form onSubmit={sub} className="md:col-span-4">
+        <form onSubmit={sub} className="min-w-0 md:col-span-4">
           <label htmlFor="nl" className="text-sm font-semibold text-ivory">
             {t('newsletterTitle')}
           </label>
