@@ -71,7 +71,7 @@ export default function CentralRegions({ onOpenTourSlug, destinations }: Central
         <h2 className="mt-2 text-2xl font-bold text-ink md:text-4xl">
           {lang === 'vi' ? 'Miền Trung Việt Nam' : 'Central Regions of Vietnam'}
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-ink/75 md:text-[15px]">
+        <p className="mt-2 text-justify text-sm leading-relaxed text-ink/75 md:text-[15px]">
           {lang === 'vi'
             ? 'Các vùng di sản, biển xanh và cung đường đèo đặc sắc - dễ dàng kết nối linh hoạt trong 1 đến 5 ngày.'
             : 'Heritage hubs, coastlines, and scenic mountain passes - effortlessly linked across one to five private travel days.'}

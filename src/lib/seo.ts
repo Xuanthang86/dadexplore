@@ -71,7 +71,7 @@ export function resolveRouteMeta(params: {
         : 'Private Cars (4-16 Seats) & DAD Airport Transfer | DAD Explore'
     description =
       lang === 'vi'
-        ? 'Đội xe riêng 4, 7, 9, 16 chỗ đời mới phục vụ đón tiễn sân bay Đà Nẵng (DAD) và di chuyển Đà Nẵng - Hội An - Huế.'
+        ? 'Đội xe riêng 4, 7, 9, 16 chỗ đời mới phục vụ đưa đón sân bay Đà Nẵng (DAD) và di chuyển Đà Nẵng - Hội An - Huế.'
         : 'Clean 4, 7, 9, and 16-seat private cars for Da Nang Airport (DAD) transfers and hotel rides between Da Nang, Hoi An, and Hue.'
   } else if (path === '/about') {
     title = lang === 'vi' ? 'Về chúng tôi | DAD Explore' : 'About Us | DAD Explore Travel and Tours'

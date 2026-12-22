@@ -28,7 +28,7 @@ interface BookingDetailModalProps {
 const SERVICE_TYPE_LABELS: Record<string, string> = {
   tour: 'Tour riêng',
   private_car: 'Thuê xe riêng',
-  airport_transfer: 'Đón tiễn sân bay',
+  airport_transfer: 'Đưa đón sân bay',
   custom: 'Thiết kế riêng',
 }
 

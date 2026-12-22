@@ -148,7 +148,7 @@ export default function BlogPage({
                     ? 'Cần xe riêng hoặc hướng dẫn viên?'
                     : 'Need a private car or local guide?'}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-ink/75">
+                <p className="mt-2 text-justify text-sm leading-relaxed text-ink/75">
                   {lang === 'vi'
                     ? 'Đội ngũ bản địa tại Đà Nẵng hỗ trợ xe 4-7-9-16 chỗ đón trả tận nơi và linh hoạt theo lịch trình của bạn.'
                     : 'Our local team in Da Nang arranges private 4-7-9-16 seat vehicles tailored to your itinerary.'}

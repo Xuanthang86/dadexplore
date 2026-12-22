@@ -734,7 +734,7 @@ export const tours: Tour[] = [
     description:
       'Discover the heart of Central Vietnam effortlessly over 3 to 5 days. We connect airport transfers, Da Nang City & Ba Na Hills, Hoi An Ancient Town, Hai Van Pass, Hue Imperial City, and optional My Son Sanctuary into one seamless private itinerary built around your pace.',
     descriptionVi:
-      'Trải nghiệm trọn vẹn miền Trung Việt Nam trong 3-5 ngày mà không phải lo lắng khâu di chuyển. Hành trình kết nối đón tiễn sân bay, Đà Nẵng, Bà Nà Hills, Phố cổ Hội An, Đèo Hải Vân, Cố đô Huế và Thánh địa Mỹ Sơn (tùy chọn).',
+      'Trải nghiệm trọn vẹn miền Trung Việt Nam trong 3-5 ngày mà không phải lo lắng khâu di chuyển. Hành trình kết nối đưa đón sân bay, Đà Nẵng, Bà Nà Hills, Phố cổ Hội An, Đèo Hải Vân, Cố đô Huế và Thánh địa Mỹ Sơn (tùy chọn).',
     image: '/images/central-hue.webp',
     imageAlt: 'Hue Imperial City heritage gate reflected in peaceful lotus moat in Central Vietnam',
     imageAltVi: 'Di sản Đại Nội Huế bên hồ sen yên bình miền Trung Việt Nam',

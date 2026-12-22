@@ -38,7 +38,7 @@ export const reviews: Review[] = [
       'Người viết đã so sánh nhiều công ty cho thuê xe và chọn DAD Explore vì gói dịch vụ tiết kiệm chi phí với lộ trình được lên kế hoạch kỹ lưỡng.',
       'Một chiếc xe 7 chỗ ngồi tiện nghi, hoàn toàn mới dành cho cả gia đình.',
       'Chỉ thanh toán sau chuyến đi - không cần đặt cọc.',
-      'Giao tiếp suôn sẻ ngay cả khi không nói tiếng Anh trôi chảy, và người lái xe đã trở thành một người bạn tốt bụng.',
+      'Giao tiếp suôn sẻ ngay cả khi không nói tiếng Anh trôi chảy và người lái xe đã trở thành một người bạn tốt bụng.',
     ].join('\n'),
   },
   {
@@ -182,7 +182,7 @@ export const reviews: Review[] = [
     channel: 'TripAdvisor',
     text: 'We spent five days across Central Vietnam and asked Hoang to customize a slower pace for our parents. Every day started when we were ready, we discovered a tiny bun cha ca stall locals actually eat at, and the final bill matched the WhatsApp quote exactly.',
     textVi:
-      'Gia đình tôi có 5 ngày ở miền Trung và nhờ Hoang thiết kế lịch trình chậm rãi cho bố mẹ lớn tuổi. Mỗi ngày đều khởi hành theo giờ cả nhà thoải mái, được ghé quán bún chả cá nhỏ rất ngon toàn khách địa phương ăn, và chi phí cuối cùng khớp đúng báo giá trên WhatsApp.',
+      'Gia đình tôi có 5 ngày ở miền Trung và nhờ Hoang thiết kế lịch trình chậm rãi cho bố mẹ lớn tuổi. Mỗi ngày đều khởi hành theo giờ cả nhà thoải mái, được ghé quán bún chả cá nhỏ rất ngon toàn khách địa phương ăn và chi phí cuối cùng khớp đúng báo giá trên WhatsApp.',
   },
   {
     id: 'rev-france-myson',
@@ -204,7 +204,7 @@ export const reviews: Review[] = [
     channel: 'Google',
     text: 'Hoang handled our airport pickup, a Ba Na Hills day trip, and a full day splitting Hoi An and Marble Mountains. What stood out most was communication: quick WhatsApp replies, honest advice on which days to swap because of rain, and zero pressure to pay anything until the service was done.',
     textVi:
-      'Hoang lo trọn gói đón sân bay, một ngày Bà Nà Hills và một ngày kết hợp Ngũ Hành Sơn - Hội An cho nhà tôi. Điều ấn tượng nhất là cách trao đổi: trả lời WhatsApp nhanh, tư vấn thật lòng nên đổi ngày nào để tránh mưa, và hoàn toàn không yêu cầu trả trước cho tới khi kết thúc chuyến đi.',
+      'Hoang lo trọn gói đón sân bay, một ngày Bà Nà Hills và một ngày kết hợp Ngũ Hành Sơn - Hội An cho nhà tôi. Điều ấn tượng nhất là cách trao đổi: trả lời WhatsApp nhanh, tư vấn thật lòng nên đổi ngày nào để tránh mưa và hoàn toàn không yêu cầu trả trước cho tới khi kết thúc chuyến đi.',
   },
   {
     id: 'rev-malaysia-airport',

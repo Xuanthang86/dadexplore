@@ -43,7 +43,7 @@ export default function PrivateCars({ vehicles, onBookCar, usdToVnd, whatsappNum
               onClick={() => onBookCar(vehicles[1] ?? vehicles[0], true)}
               className="rounded-full bg-teal px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-dark"
             >
-              {lang === 'vi' ? 'Đặt đón tiễn sân bay DAD' : 'Book Airport Transfer (DAD)'}
+              {lang === 'vi' ? 'Đặt đưa đón sân bay DAD' : 'Book Airport Transfer (DAD)'}
             </button>
           )}
         </div>

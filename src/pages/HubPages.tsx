@@ -345,7 +345,7 @@ export function PrivateCarsPage({
           </h1>
           <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80">
             {lang === 'vi'
-              ? 'Xe máy lạnh sạch sẽ, tài xế địa phương lịch sự và đúng giờ. Phục vụ đón tiễn sân bay quốc tế Đà Nẵng (DAD), chuyển khách sạn giữa Đà Nẵng - Hội An - Huế và thuê xe riêng theo ngày.'
+              ? 'Xe máy lạnh sạch sẽ, tài xế địa phương lịch sự và đúng giờ. Phục vụ đưa đón sân bay quốc tế Đà Nẵng (DAD), chuyển khách sạn giữa Đà Nẵng - Hội An - Huế và thuê xe riêng theo ngày.'
               : 'Clean, air-conditioned vehicles with courteous local drivers for Da Nang Airport (DAD) transfers, hotel-to-hotel rides between Da Nang, Hoi An, and Hue, or full-day private charters.'}
           </p>
         </div>
@@ -355,7 +355,7 @@ export function PrivateCarsPage({
             onClick={() => onBookCar(vehicles[1] ?? vehicles[0], true)}
             className="rounded-full bg-teal px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-dark"
           >
-            {lang === 'vi' ? 'Đặt đón tiễn sân bay DAD' : 'Book Airport Transfer (DAD)'}
+            {lang === 'vi' ? 'Đặt đưa đón sân bay DAD' : 'Book Airport Transfer (DAD)'}
           </button>
         )}
       </div>

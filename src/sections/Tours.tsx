@@ -174,7 +174,7 @@ export default function Tours({
             {lang === 'vi' ? 'Lịch trình nổi bật' : 'Combo Tours & Private Routes'}
           </p>
           <h2 className="mt-2 text-2xl font-bold text-ink md:text-4xl">{t('tours')}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink/75 md:text-[15px]">{t('toursSubtitle')}</p>
+          <p className="mt-2 text-justify text-sm leading-relaxed text-ink/75 md:text-[15px]">{t('toursSubtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input
@@ -385,27 +385,27 @@ export default function Tours({
 
       <div className="mt-7 flex flex-col gap-4 rounded-2xl border border-teal/25 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-6">
         <div className="min-w-0 flex-1">
-          <p className="text-pretty text-[13px] font-semibold leading-relaxed text-ink sm:text-[15px]">
+          <p className="text-justify text-[13px] font-semibold leading-relaxed text-ink sm:text-[15px]">
             {lang === 'vi'
               ? 'Đối với các tour nhiều ngày khám phá miền Trung Việt Nam, hãy nhắn tin cho chúng tôi qua WhatsApp để được tư vấn lịch trình tùy chỉnh và giá tốt nhất.'
               : 'For multi-day tours exploring Central Vietnam, message us on WhatsApp for a custom itinerary and the best price.'}
           </p>
-          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-teal-dark">
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs font-medium text-teal-dark">
             <span className="font-semibold text-ink/70">WhatsApp:</span>
-            {WHATSAPP_LIST.map((num, idx) => (
-              <span key={num.digits} className="inline-flex items-center gap-2">
-                {idx > 0 && <span className="text-teal/35">·</span>}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {WHATSAPP_LIST.map(num => (
                 <a
+                  key={num.digits}
                   href={`https://wa.me/${num.digits}?text=${encodeURIComponent(multiDayMsg)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="whitespace-nowrap hover:text-teal hover:underline"
+                  className="whitespace-nowrap tabular-nums hover:text-teal hover:underline"
                 >
                   {num.display}
                 </a>
-              </span>
-            ))}
-          </p>
+              ))}
+            </div>
+          </div>
         </div>
         <a
           href={

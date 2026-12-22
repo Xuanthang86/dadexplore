@@ -156,7 +156,7 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
           <h2 className="mt-2 text-2xl font-bold text-ink md:text-4xl">{t('gallery')}</h2>
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
-            <p className="min-w-0 flex-1 text-sm leading-relaxed text-ink/75">{t('gallerySubtitle')}</p>
+            <p className="min-w-0 flex-1 text-justify text-sm leading-relaxed text-ink/75">{t('gallerySubtitle')}</p>
 
             <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto sm:shrink-0">
               <label htmlFor="gallery-region-select" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-teal-dark">

@@ -259,7 +259,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
     }
     if (serviceType === 'airport_transfer') {
       return lang === 'vi'
-        ? `Đón tiễn sân bay Đà Nẵng DAD (${vehicleSeats} chỗ)`
+        ? `Đưa đón sân bay Đà Nẵng DAD (${vehicleSeats} chỗ)`
         : `Da Nang Airport (DAD) Transfer (${vehicleSeats} seats)`
     }
     return lang === 'vi' ? 'Thiết kế hành trình miền Trung riêng' : 'Customized Central Vietnam Trip'
@@ -507,10 +507,12 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
 
   const input =
     'mt-1 block min-h-[2.75rem] w-full min-w-0 rounded-lg border border-ink/15 bg-white px-3.5 py-2 text-left text-sm text-ink leading-normal transition focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20'
+  const inputCompact =
+    'mt-1 block min-h-[2.75rem] w-full min-w-0 rounded-lg border border-ink/15 bg-white px-2.5 py-2 text-left text-sm text-ink leading-normal transition focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20 sm:px-3.5'
   const tabs: { value: ServiceType; en: string; vi: string }[] = [
     { value: 'tour', en: 'Combo Tour', vi: 'Đặt Tour' },
     { value: 'private_car', en: 'Private Car', vi: 'Thuê xe riêng' },
-    { value: 'airport_transfer', en: 'Airport Transfer (DAD)', vi: 'Đón tiễn sân bay DAD' },
+    { value: 'airport_transfer', en: 'Airport Transfer (DAD)', vi: 'Đưa đón sân bay DAD' },
     { value: 'custom', en: 'Custom Trip', vi: 'Thiết kế riêng' },
   ]
 
@@ -558,9 +560,9 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
 
         <div className="mt-5 grid gap-6 lg:grid-cols-12">
           <form onSubmit={handleStepOne} className="min-w-0 space-y-5 rounded-2xl border border-ink/10 bg-ivory p-5 shadow-sm sm:p-6 lg:col-span-6">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               {serviceType === 'tour' && (
-                <label className="text-sm font-semibold text-ink sm:col-span-2">
+                <label className="col-span-2 text-sm font-semibold text-ink">
                   {lang === 'vi' ? 'Chọn tour' : 'Select tour'}
                   <SelectField
                     className={input}
@@ -581,22 +583,22 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
               )}
 
               <div className="block min-w-0 text-sm font-semibold text-ink">
-                <label htmlFor="booking-travel-date">
+                <label htmlFor="booking-travel-date" className="block truncate">
                   {lang === 'vi' ? 'Ngày đi dự kiến' : 'Preferred date'}
                 </label>
                 <DateField
                   id="booking-travel-date"
                   min={todayIsoLocal()}
-                  className={input}
+                  className={inputCompact}
                   value={travelDate}
                   onChange={setTravelDate}
                 />
               </div>
 
-              <label className="text-sm font-semibold text-ink">
-                {lang === 'vi' ? 'Loại xe riêng' : 'Vehicle size'}
+              <label className="min-w-0 text-sm font-semibold text-ink">
+                <span className="block truncate">{lang === 'vi' ? 'Loại xe riêng' : 'Vehicle size'}</span>
                 <SelectField
-                  className={input}
+                  className={inputCompact}
                   value={vehicleSeats}
                   onChange={e => setVehicleSeats(Number(e.target.value))}
                 >
@@ -608,8 +610,8 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                 </SelectField>
               </label>
 
-              <div className="text-sm font-semibold text-ink">
-                <label htmlFor="booking-adults">
+              <div className="min-w-0 text-sm font-semibold text-ink">
+                <label htmlFor="booking-adults" className="block truncate">
                   {lang === 'vi' ? 'Người lớn' : 'Adults'}
                 </label>
                 <div className="mt-1 flex min-h-[2.75rem] w-full items-center overflow-hidden rounded-lg border border-ink/15 bg-white transition focus-within:border-teal focus-within:ring-2 focus-within:ring-teal/20">
@@ -618,7 +620,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                     aria-label={lang === 'vi' ? 'Giảm số người lớn' : 'Decrease adults'}
                     disabled={adults <= 1}
                     onClick={() => stepCount(adults, -1, 1, 40, setAdultsText, setAdults)}
-                    className="flex h-full min-h-[2.75rem] w-10 shrink-0 items-center justify-center border-r border-ink/10 text-base font-bold text-teal-dark transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35"
+                    className="flex h-full min-h-[2.75rem] w-9 shrink-0 items-center justify-center border-r border-ink/10 text-base font-bold text-teal-dark transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35 sm:w-10"
                   >
                     −
                   </button>
@@ -628,7 +630,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                     inputMode="numeric"
                     pattern="[0-9]*"
                     autoComplete="off"
-                    className="w-full min-w-0 bg-transparent px-3 py-2 text-center text-sm font-semibold text-ink focus:outline-none"
+                    className="w-full min-w-0 bg-transparent px-1 py-2 text-center text-sm font-semibold text-ink focus:outline-none sm:px-3"
                     value={adultsText}
                     onFocus={e => e.currentTarget.select()}
                     onChange={e => handleCountChange(e.target.value, 1, 40, setAdultsText, setAdults)}
@@ -639,15 +641,15 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                     aria-label={lang === 'vi' ? 'Tăng số người lớn' : 'Increase adults'}
                     disabled={adults >= 40}
                     onClick={() => stepCount(adults, 1, 1, 40, setAdultsText, setAdults)}
-                    className="flex h-full min-h-[2.75rem] w-10 shrink-0 items-center justify-center border-l border-ink/10 text-base font-bold text-teal-dark transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35"
+                    className="flex h-full min-h-[2.75rem] w-9 shrink-0 items-center justify-center border-l border-ink/10 text-base font-bold text-teal-dark transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35 sm:w-10"
                   >
                     +
                   </button>
                 </div>
               </div>
 
-              <div className="text-sm font-semibold text-ink">
-                <label htmlFor="booking-children">
+              <div className="min-w-0 text-sm font-semibold text-ink">
+                <label htmlFor="booking-children" className="block truncate">
                   {lang === 'vi' ? 'Trẻ em' : 'Children'}
                 </label>
                 <div className="mt-1 flex min-h-[2.75rem] w-full items-center overflow-hidden rounded-lg border border-ink/15 bg-white transition focus-within:border-teal focus-within:ring-2 focus-within:ring-teal/20">
@@ -656,7 +658,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                     aria-label={lang === 'vi' ? 'Giảm số trẻ em' : 'Decrease children'}
                     disabled={children <= 0}
                     onClick={() => stepCount(children, -1, 0, 20, setChildrenText, setChildren)}
-                    className="flex h-full min-h-[2.75rem] w-10 shrink-0 items-center justify-center border-r border-ink/10 text-base font-bold text-teal-dark transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35"
+                    className="flex h-full min-h-[2.75rem] w-9 shrink-0 items-center justify-center border-r border-ink/10 text-base font-bold text-teal-dark transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35 sm:w-10"
                   >
                     −
                   </button>
@@ -666,7 +668,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                     inputMode="numeric"
                     pattern="[0-9]*"
                     autoComplete="off"
-                    className="w-full min-w-0 bg-transparent px-3 py-2 text-center text-sm font-semibold text-ink focus:outline-none"
+                    className="w-full min-w-0 bg-transparent px-1 py-2 text-center text-sm font-semibold text-ink focus:outline-none sm:px-3"
                     value={childrenText}
                     onFocus={e => e.currentTarget.select()}
                     onChange={e => handleCountChange(e.target.value, 0, 20, setChildrenText, setChildren)}
@@ -677,14 +679,14 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                     aria-label={lang === 'vi' ? 'Tăng số trẻ em' : 'Increase children'}
                     disabled={children >= 20}
                     onClick={() => stepCount(children, 1, 0, 20, setChildrenText, setChildren)}
-                    className="flex h-full min-h-[2.75rem] w-10 shrink-0 items-center justify-center border-l border-ink/10 text-base font-bold text-teal-dark transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35"
+                    className="flex h-full min-h-[2.75rem] w-9 shrink-0 items-center justify-center border-l border-ink/10 text-base font-bold text-teal-dark transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35 sm:w-10"
                   >
                     +
                   </button>
                 </div>
               </div>
 
-              <div className="text-sm font-semibold text-ink">
+              <div className="col-span-2 text-sm font-semibold text-ink sm:col-span-1">
                 <label htmlFor="pickup-location">
                   {lang === 'vi' ? 'Điểm đón / khách sạn' : 'Pickup location / hotel'}
                 </label>
@@ -700,11 +702,11 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                       ? 'Không có gợi ý trùng khớp - giữ nguyên địa chỉ bạn vừa nhập.'
                       : 'No preset match - your custom location will be used.'
                   }
-                  placeholder={lang === 'vi' ? 'Gõ tên khách sạn, sân bay...' : 'Type hotel, airport...'}
+                  placeholder={lang === 'vi' ? 'Tìm kiếm khách sạn, sân bay...' : 'Type hotel, airport...'}
                 />
               </div>
 
-              <div className="text-sm font-semibold text-ink">
+              <div className="col-span-2 text-sm font-semibold text-ink sm:col-span-1">
                 <label htmlFor="dropoff-location">
                   {lang === 'vi' ? 'Điểm trả' : 'Drop-off location'}
                 </label>
@@ -720,13 +722,13 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                       ? 'Không có gợi ý trùng khớp - giữ nguyên địa chỉ bạn vừa nhập.'
                       : 'No preset match - your custom location will be used.'
                   }
-                  placeholder={lang === 'vi' ? 'Gõ Hội An, Huế, sân bay...' : 'Type Hoi An, Hue, airport...'}
+                  placeholder={lang === 'vi' ? 'Chọn điểm trả' : 'Select drop-off location'}
                 />
               </div>
 
               {serviceType === 'airport_transfer' && (
                 <>
-                  <label className="text-sm font-semibold text-ink">
+                  <label className="col-span-2 text-sm font-semibold text-ink sm:col-span-1">
                     {lang === 'vi' ? 'Số hiệu chuyến bay' : 'Flight number'}
                     <input
                       className={input}
@@ -735,7 +737,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                       onChange={e => setFlightNumber(e.target.value)}
                     />
                   </label>
-                  <label className="block min-w-0 text-sm font-semibold text-ink">
+                  <label className="col-span-2 block min-w-0 text-sm font-semibold text-ink sm:col-span-1">
                     {lang === 'vi' ? 'Giờ hạ cánh / đón' : 'Arrival / pickup time'}
                     <input
                       type="time"
@@ -744,7 +746,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                       onChange={e => setArrivalTime(e.target.value)}
                     />
                   </label>
-                  <div className="text-sm font-semibold text-ink sm:col-span-2">
+                  <div className="col-span-2 text-sm font-semibold text-ink">
                     <label htmlFor="booking-luggage">
                       {lang === 'vi' ? 'Số kiện hành lý' : 'Luggage pieces'}
                     </label>
@@ -1164,7 +1166,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
             <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
               {confirmation ? (
                 <>
-                  <p className="text-base leading-relaxed text-ink/90">{confirmation.note}</p>
+                  <p className="text-justify text-base leading-relaxed text-ink/90">{confirmation.note}</p>
                   <div className="rounded-2xl border border-sand bg-white p-4">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-sm font-bold uppercase tracking-wide text-ink/70">

@@ -108,7 +108,7 @@ export function PolicyPage({
               {lang === 'vi' ? doc.summaryVi : doc.summaryEn}
             </p>
 
-            <div className="mt-6 space-y-6 border-t border-sand pt-6 text-sm leading-relaxed text-ink/90">
+            <div className="mt-6 space-y-6 border-t border-sand pt-6 text-justify text-sm leading-relaxed text-ink/90">
               {sections.map(s => (
                 <section key={s.heading}>
                   <h2 className="font-serif text-xl font-bold text-ink">{s.heading}</h2>
@@ -263,7 +263,7 @@ export function ContactPage({
       />
 
       <h1 className="text-2xl font-bold text-teal-dark md:text-4xl">{t('contact')}</h1>
-      <p className="mt-3 text-sm leading-relaxed text-ink/80 md:text-[15px]">
+      <p className="mt-3 text-justify text-sm leading-relaxed text-ink/80 md:text-[15px]">
         {lang === 'vi'
           ? 'Đội ngũ gia đình DAD Explore tại Đà Nẵng sẵn sàng tư vấn lịch trình và báo giá xe riêng (4-7-9-16 chỗ).'
           : 'Our family-run team in Da Nang replies quickly with honest starting prices and private itinerary advice.'}

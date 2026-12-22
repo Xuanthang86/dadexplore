@@ -147,7 +147,7 @@ export function GalleryPage({ onBack }: { onBack: () => void }) {
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <p className="text-sm text-ink/80">{t('gallerySubtitle')}</p>
+            <p className="text-justify text-sm text-ink/80">{t('gallerySubtitle')}</p>
             <p className="mt-1 text-xs text-ink/60">
               {lang === 'vi'
                 ? `${filtered.length} hình ảnh thực tế tại Đà Nẵng, Hội An, Huế, Bà Nà Hills và đội xe DAD Explore.`
@@ -393,7 +393,7 @@ export function ReviewsPage({
         <h1 className="mt-2 font-serif text-2xl font-bold text-teal-dark md:text-4xl">
           {pageTitle}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-ink/75">{pageSubtitle}</p>
+        <p className="mt-2 text-justify text-sm leading-relaxed text-ink/75">{pageSubtitle}</p>
       </div>
 
       {/* Filters Bar */}

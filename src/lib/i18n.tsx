@@ -101,7 +101,7 @@ const dict = {
     from: 'Từ',
     referencePriceNote: 'Giá tham khảo - xác nhận lại trước khi chốt',
     founderQuote:
-      '“Khi bạn đặt tour cùng DAD Explore, bạn đang đồng hành với một người có hai lý do đặc biệt để giữ chuyến đi trọn vẹn - quê hương tôi, và hai đứa con của tôi.”',
+      '“Khi bạn đặt tour cùng DAD Explore, bạn đang đồng hành với một người có hai lý do đặc biệt để giữ chuyến đi trọn vẹn - quê hương tôi và hai đứa con của tôi.”',
     founderAttribution: 'Hoang Ngo, Người sáng lập - Du lịch DAD Explore',
     footerSummary:
       'Tour và xe riêng (4-7-9-16 chỗ) tại Đà Nẵng, Hội An, Huế và miền Trung Việt Nam. Du lịch như người bản địa.',

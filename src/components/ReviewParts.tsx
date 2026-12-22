@@ -80,7 +80,7 @@ export function ReviewPhotoCard({
             )}
           </div>
           {primaryText && (
-            <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-ink/80">
+            <p className="mt-2 line-clamp-2 text-justify text-xs leading-relaxed text-ink/80">
               “{primaryText}”
             </p>
           )}

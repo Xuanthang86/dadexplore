@@ -71,7 +71,7 @@ export const DEFAULT_POLICY_CONTENT: Record<PolicyKind, PolicyDocument> = {
     sectionsVi: [
       {
         heading: '1. Đơn vị vận hành',
-        body: `${SITE.name} (“DAD Explore”), sáng lập bởi ${SITE.founder} tại Đà Nẵng, Việt Nam, cung cấp tour riêng, đón tiễn sân bay và xe du lịch tại Đà Nẵng, Hội An, Huế và miền Trung Việt Nam.`,
+        body: `${SITE.name} (“DAD Explore”), sáng lập bởi ${SITE.founder} tại Đà Nẵng, Việt Nam, cung cấp tour riêng, đưa đón sân bay và xe du lịch tại Đà Nẵng, Hội An, Huế và miền Trung Việt Nam.`,
       },
       {
         heading: '2. Thông tin thu thập',
@@ -87,7 +87,7 @@ export const DEFAULT_POLICY_CONTENT: Record<PolicyKind, PolicyDocument> = {
       },
       {
         heading: '5. Bảo mật lưu trữ',
-        body: 'Dữ liệu đặt dịch vụ được truyền qua kết nối mã hóa HTTPS và phân quyền truy cập nội bộ chặt chẽ. Trang tra cứu đặt chỗ công khai yêu cầu khớp cả mã booking lẫn email/số điện thoại, và không hiển thị ghi chú nội bộ.',
+        body: 'Dữ liệu đặt dịch vụ được truyền qua kết nối mã hóa HTTPS và phân quyền truy cập nội bộ chặt chẽ. Trang tra cứu đặt chỗ công khai yêu cầu khớp cả mã booking lẫn email/số điện thoại và không hiển thị ghi chú nội bộ.',
       },
       {
         heading: '6. Quyền của bạn',
@@ -236,7 +236,7 @@ export const DEFAULT_POLICY_CONTENT: Record<PolicyKind, PolicyDocument> = {
       },
       {
         heading: '3. Đặt cọc cho chuyến đặc biệt',
-        body: 'Các chuyến xe riêng và đón tiễn sân bay thông thường thường thanh toán trực tiếp trong ngày sử dụng dịch vụ. Khoản đặt cọc một phần chỉ áp dụng khi cần mua trước vé (như Bà Nà Hills), thuê xe 16 chỗ, combo nhiều ngày hoặc giai đoạn lễ Tết cao điểm.',
+        body: 'Các chuyến xe riêng và đưa đón sân bay thông thường thường thanh toán trực tiếp trong ngày sử dụng dịch vụ. Khoản đặt cọc một phần chỉ áp dụng khi cần mua trước vé (như Bà Nà Hills), thuê xe 16 chỗ, combo nhiều ngày hoặc giai đoạn lễ Tết cao điểm.',
       },
       {
         heading: '4. Tiền tệ & tỷ giá quy đổi',
@@ -291,7 +291,7 @@ export const DEFAULT_POLICY_CONTENT: Record<PolicyKind, PolicyDocument> = {
       },
       {
         heading: '4. Hình thức & thời gian hoàn tiền',
-        body: 'Khoản hoàn được ưu tiên chuyển lại đúng phương thức thanh toán ban đầu (tiền mặt hoặc chuyển khoản). Thời gian tiền về tài khoản phụ thuộc vào ngân hàng xử lý (trong nước hoặc quốc tế), và mọi phí chuyển khoản phát sinh (nếu có) đều được báo trước rõ ràng.',
+        body: 'Khoản hoàn được ưu tiên chuyển lại đúng phương thức thanh toán ban đầu (tiền mặt hoặc chuyển khoản). Thời gian tiền về tài khoản phụ thuộc vào ngân hàng xử lý (trong nước hoặc quốc tế) và mọi phí chuyển khoản phát sinh (nếu có) đều được báo trước rõ ràng.',
       },
       {
         heading: '5. Cách gửi yêu cầu hoàn tiền',

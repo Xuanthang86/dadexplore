@@ -44,7 +44,7 @@ export const vehicles: Vehicle[] = [
       mode: 'contact',
       unit: 'per_vehicle',
       noteEn: 'Exact rate depends on route distance (airport transfer, city day, or Da Nang - Hue).',
-      noteVi: 'Giá cụ thể tùy cung đường (đón tiễn sân bay, đi trong ngày hay Đà Nẵng - Huế).',
+      noteVi: 'Giá cụ thể tùy cung đường (đưa đón sân bay, đi trong ngày hay Đà Nẵng - Huế).',
     },
   },
   {
@@ -94,7 +94,7 @@ export const vehicles: Vehicle[] = [
       mode: 'contact',
       unit: 'per_vehicle',
       noteEn: 'Custom quote for multi-stop tours, airport transfers, or golf/family groups.',
-      noteVi: 'Báo giá riêng cho nhóm gia đình, đón tiễn sân bay hoặc lịch trình nhiều điểm.',
+      noteVi: 'Báo giá riêng cho nhóm gia đình, đưa đón sân bay hoặc lịch trình nhiều điểm.',
     },
   },
   {

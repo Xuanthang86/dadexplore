@@ -38,7 +38,7 @@ export const faqs: FaqItem[] = [
     qEn: 'Are tours suitable for young children or seniors?',
     qVi: 'Tour có phù hợp cho gia đình có trẻ nhỏ hoặc người lớn tuổi không?',
     aEn: 'Absolutely. As a family-run business, we adjust walking pace, restroom breaks, and pickup timing naturally. Child seats are available on request (please mention in your booking notes), and attraction child tickets depend on height rules set by each venue.',
-    aVi: 'Rất phù hợp. Là đội ngũ gia đình, chúng tôi luôn điều chỉnh nhịp độ tham quan và giờ nghỉ hợp lý. Có thể bố trí ghế trẻ em khi báo trước, và vé trẻ em tại điểm tham quan tính theo quy định chiều cao từng nơi.',
+    aVi: 'Rất phù hợp. Là đội ngũ gia đình, chúng tôi luôn điều chỉnh nhịp độ tham quan và giờ nghỉ hợp lý. Có thể bố trí ghế trẻ em khi báo trước và vé trẻ em tại điểm tham quan tính theo quy định chiều cao từng nơi.',
   },
   {
     id: 'faq-included',
