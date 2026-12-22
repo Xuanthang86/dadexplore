@@ -24,10 +24,18 @@ INSERT OR IGNORE INTO reviews (id, name, country, category, text_en, text_vi, is
     'Kosmo! (Malaysia) - "5 hari di Da Nang, Vietnam"',
     'Malaysia',
     'Central Regions',
-    'Featured on Sunday, 21 September 2025 in Kosmo! Percutianku travel section. The writer compared several car rental companies and chose DAD Explore for its cost-effective package and well-planned route, a brand-new comfortable 7-seater for the whole family, pay-after-trip policy with no deposit required, and smooth communication where the driver became a kind friend.',
-    'Được đăng tải Chủ nhật, ngày 21 tháng 9 năm 2025 trên chuyên mục du lịch Percutianku của báo Kosmo!. Người viết đã so sánh nhiều công ty cho thuê xe và chọn DAD Explore vì gói dịch vụ tiết kiệm chi phí với lộ trình lên kế hoạch kỹ lưỡng, xe 7 chỗ hoàn toàn mới tiện nghi cho cả gia đình, chỉ thanh toán sau chuyến đi không cần đặt cọc, và giao tiếp suôn sẻ với người lái xe trở thành người bạn tốt bụng.',
+    'Sunday, 21 September 2025 - Percutianku Travel Section
+The writer compared several car rental companies and chose DAD Explore for its cost-effective package and well-planned route.
+A brand-new, comfortable 7-seater for the whole family.
+Pay only after the trip - no deposit required.
+Smooth communication even without fluent English, and the driver became a kind friend.',
+    'Chủ nhật, ngày 21 tháng 9 năm 2025 - Chuyên mục du lịch của Percutianku
+Người viết đã so sánh nhiều công ty cho thuê xe và chọn DAD Explore vì gói dịch vụ tiết kiệm chi phí với lộ trình được lên kế hoạch kỹ lưỡng.
+Một chiếc xe 7 chỗ ngồi tiện nghi, hoàn toàn mới dành cho cả gia đình.
+Chỉ thanh toán sau chuyến đi - không cần đặt cọc.
+Giao tiếp suôn sẻ ngay cả khi không nói tiếng Anh trôi chảy, và người lái xe đã trở thành một người bạn tốt bụng.',
     0, 1, 5,
-    '/assets/aistudio/_C4511036-FEBE-4614-9B37-38926C250B9B__ccd0fbc7.png',
+    '/assets/aistudio/b_o_malaysia_b04f872b.jfif',
     1, 'Kosmo! Press', NULL
   ),
   (

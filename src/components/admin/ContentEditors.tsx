@@ -1037,6 +1037,8 @@ export function ReviewsManager({
   const [initialSnapshot, setInitialSnapshot] = useState('')
   const [reviewLang, setReviewLang] = useState<'en' | 'vi' | 'other'>('en')
   const [singleText, setSingleText] = useState('')
+  const [bilingualMode, setBilingualMode] = useState(false)
+  const [translatingPair, setTranslatingPair] = useState<'vi-to-en' | 'en-to-vi' | null>(null)
   const [saving, setSaving] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [cleaning, setCleaning] = useState(false)
@@ -1084,8 +1086,8 @@ export function ReviewsManager({
   const pager = usePagination(filteredReviews, 6)
 
   const currentSnapshot = useMemo(
-    () => JSON.stringify({ editing, reviewLang, singleText }),
-    [editing, reviewLang, singleText]
+    () => JSON.stringify({ editing, reviewLang, singleText, bilingualMode }),
+    [editing, reviewLang, singleText, bilingualMode]
   )
 
   const requestClose = () => {
@@ -1108,6 +1110,14 @@ export function ReviewsManager({
             : review.textVi?.trim()
               ? 'vi'
               : 'en')
+    const isPressItem =
+      String(review.id || '').startsWith('press-') ||
+      Boolean(review.channel?.toLowerCase().includes('press'))
+    const hasBothLanguages =
+      Boolean(review.text?.trim()) &&
+      Boolean(review.textVi?.trim()) &&
+      review.text.trim() !== review.textVi.trim()
+    const nextBilingual = isPressItem || hasBothLanguages
     const nextText = inferred === 'vi' ? review.textVi || review.text || '' : review.text || review.textVi || ''
     const clone: Review & { published?: boolean } = {
       ...review,
@@ -1115,9 +1125,12 @@ export function ReviewsManager({
       isHighlight: Boolean(review.isHighlight),
     }
     setReviewLang(inferred)
+    setBilingualMode(nextBilingual)
     setSingleText(nextText)
     setEditing(clone)
-    setInitialSnapshot(JSON.stringify({ editing: clone, reviewLang: inferred, singleText: nextText }))
+    setInitialSnapshot(
+      JSON.stringify({ editing: clone, reviewLang: inferred, singleText: nextText, bilingualMode: nextBilingual })
+    )
   }
 
   const generateDrafts = (count: number, languageMode: 'mix' | 'vi' | 'en') => {
@@ -1149,7 +1162,32 @@ export function ReviewsManager({
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!editing) return
-    const raw = singleText.trim()
+    const normalizeDashes = (s: string) => s.replace(/[\u2013\u2014]/g, '-')
+
+    if (bilingualMode) {
+      const textEn = normalizeDashes((editing.text || '').trim())
+      const textVi = normalizeDashes((editing.textVi || '').trim())
+      if (!textEn && !textVi && !editing.imageUrl?.trim()) return
+      setSaving(true)
+      try {
+        onSave({
+          ...editing,
+          name: normalizeDashes(editing.name.trim()),
+          sourceLang: editing.sourceLang || 'en',
+          rating: Math.min(5, Math.max(1, Number(editing.rating) || 5)),
+          imageUrl: editing.imageUrl?.trim() || undefined,
+          isHighlight: Boolean(editing.isHighlight),
+          text: textEn || textVi,
+          textVi: textVi || textEn,
+        })
+        setEditing(null)
+      } finally {
+        setSaving(false)
+      }
+      return
+    }
+
+    const raw = normalizeDashes(singleText.trim())
     if (!raw && !editing.imageUrl?.trim()) return
     setSaving(true)
     try {
@@ -1158,21 +1196,22 @@ export function ReviewsManager({
       if (raw) {
         if (reviewLang === 'vi') {
           textVi = raw
-          textEn = await translateText(raw, 'vi', 'en')
+          textEn = normalizeDashes(await translateText(raw, 'vi', 'en'))
         } else if (reviewLang === 'en') {
           textEn = raw
-          textVi = await translateText(raw, 'en', 'vi')
+          textVi = normalizeDashes(await translateText(raw, 'en', 'vi'))
         } else {
           const [trEn, trVi] = await Promise.all([
             translateText(raw, 'other', 'en'),
             translateText(raw, 'other', 'vi'),
           ])
-          textEn = trEn || raw
-          textVi = trVi || raw
+          textEn = normalizeDashes(trEn || raw)
+          textVi = normalizeDashes(trVi || raw)
         }
       }
       onSave({
         ...editing,
+        name: normalizeDashes(editing.name.trim()),
         sourceLang: reviewLang,
         rating: Math.min(5, Math.max(1, Number(editing.rating) || 5)),
         imageUrl: editing.imageUrl?.trim() || undefined,
@@ -1565,20 +1604,145 @@ export function ReviewsManager({
                 />
               )}
             </div>
-            <label className="block text-sm font-medium">
-              {vi ? 'Nội dung đánh giá' : 'Review Text'}
-              <textarea
-                rows={4}
-                className={fieldCls}
-                placeholder={
-                  vi
-                    ? 'Nhập nội dung đánh giá gốc của khách (có thể để trống nếu chỉ đăng ảnh bài báo / tin nhắn)...'
-                    : 'Enter original guest review (optional when uploading screenshot/press clipping)...'
-                }
-                value={singleText}
-                onChange={e => setSingleText(e.target.value)}
-              />
-            </label>
+            <div className="rounded-xl border border-sand bg-ivory/60 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-ink">
+                  {vi ? 'Nội dung hiển thị (VI / EN)' : 'Review Content (VI / EN)'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!bilingualMode) {
+                      const nextVi =
+                        reviewLang === 'vi' ? singleText : editing.textVi || singleText
+                      const nextEn =
+                        reviewLang === 'en' ? singleText : editing.text || singleText
+                      setEditing({ ...editing, text: nextEn, textVi: nextVi })
+                      setBilingualMode(true)
+                    } else {
+                      const nextSingle =
+                        reviewLang === 'vi'
+                          ? editing.textVi || editing.text || ''
+                          : editing.text || editing.textVi || ''
+                      setSingleText(nextSingle)
+                      setBilingualMode(false)
+                    }
+                  }}
+                  className="rounded-full border border-teal/35 bg-white px-3 py-1 text-xs font-semibold text-teal-dark transition hover:border-teal hover:bg-teal hover:text-white"
+                >
+                  {bilingualMode
+                    ? vi
+                      ? 'Chuyển sang nhập 1 ngôn ngữ'
+                      : 'Switch to single language'
+                    : vi
+                      ? 'Chỉnh sửa riêng VI / EN'
+                      : 'Edit VI / EN separately'}
+                </button>
+              </div>
+
+              {bilingualMode ? (
+                <div className="mt-3 space-y-3">
+                  {(editing.channel?.toLowerCase().includes('press') ||
+                    String(editing.id || '').startsWith('press-')) && (
+                    <p className="rounded-lg border border-amber/40 bg-amber/10 px-3 py-2 text-xs leading-relaxed text-ink/85">
+                      {vi
+                        ? 'Mẹo bài báo: Dòng 1 là ngày đăng & chuyên mục. Mỗi dòng tiếp theo sẽ hiển thị thành 1 ý gạch đầu dòng sắc nét.'
+                        : 'Press card tip: Line 1 is the date & section subtitle. Each following line renders as a crisp bullet point.'}
+                    </p>
+                  )}
+                  <label className="block text-sm font-medium">
+                    <span className="flex items-center justify-between gap-2">
+                      <span>{vi ? 'Nội dung tiếng Việt (VI)' : 'Vietnamese content (VI)'}</span>
+                      <button
+                        type="button"
+                        disabled={translatingPair !== null || !(editing.text || '').trim()}
+                        onClick={async () => {
+                          setTranslatingPair('en-to-vi')
+                          try {
+                            const translated = await translateText(editing.text || '', 'en', 'vi')
+                            if (translated) setEditing(prev => (prev ? { ...prev, textVi: translated } : prev))
+                          } finally {
+                            setTranslatingPair(null)
+                          }
+                        }}
+                        className="text-xs font-semibold text-teal-dark hover:underline disabled:opacity-45"
+                      >
+                        {translatingPair === 'en-to-vi'
+                          ? vi
+                            ? 'Đang dịch...'
+                            : 'Translating...'
+                          : vi
+                            ? 'Tự dịch từ EN'
+                            : 'Translate from EN'}
+                      </button>
+                    </span>
+                    <textarea
+                      rows={5}
+                      className={fieldCls}
+                      placeholder={
+                        vi
+                          ? 'Dòng 1: Chủ nhật, ngày 21 tháng 9 năm 2025 - Chuyên mục...'
+                          : 'Line 1: Date & section...\nBullet 1...\nBullet 2...'
+                      }
+                      value={editing.textVi || ''}
+                      onChange={e => setEditing({ ...editing, textVi: e.target.value })}
+                    />
+                  </label>
+                  <label className="block text-sm font-medium">
+                    <span className="flex items-center justify-between gap-2">
+                      <span>{vi ? 'Nội dung tiếng Anh (EN)' : 'English content (EN)'}</span>
+                      <button
+                        type="button"
+                        disabled={translatingPair !== null || !(editing.textVi || '').trim()}
+                        onClick={async () => {
+                          setTranslatingPair('vi-to-en')
+                          try {
+                            const translated = await translateText(editing.textVi || '', 'vi', 'en')
+                            if (translated) setEditing(prev => (prev ? { ...prev, text: translated } : prev))
+                          } finally {
+                            setTranslatingPair(null)
+                          }
+                        }}
+                        className="text-xs font-semibold text-teal-dark hover:underline disabled:opacity-45"
+                      >
+                        {translatingPair === 'vi-to-en'
+                          ? vi
+                            ? 'Đang dịch...'
+                            : 'Translating...'
+                          : vi
+                            ? 'Tự dịch từ VI'
+                            : 'Translate from VI'}
+                      </button>
+                    </span>
+                    <textarea
+                      rows={5}
+                      className={fieldCls}
+                      placeholder={
+                        vi
+                          ? 'Line 1: Sunday, 21 September 2025 - Travel Section...'
+                          : 'Line 1: Date & section...\nBullet 1...\nBullet 2...'
+                      }
+                      value={editing.text || ''}
+                      onChange={e => setEditing({ ...editing, text: e.target.value })}
+                    />
+                  </label>
+                </div>
+              ) : (
+                <label className="mt-2.5 block text-sm font-medium">
+                  <textarea
+                    rows={4}
+                    className={fieldCls}
+                    placeholder={
+                      vi
+                        ? 'Nhập nội dung đánh giá gốc của khách (có thể để trống nếu chỉ đăng ảnh bài báo / tin nhắn)...'
+                        : 'Enter original guest review (optional when uploading screenshot/press clipping)...'
+                    }
+                    value={singleText}
+                    onChange={e => setSingleText(e.target.value)}
+                  />
+                </label>
+              )}
+            </div>
             <div className="flex flex-wrap gap-4 text-sm">
               <label className="flex items-center gap-2 font-semibold text-teal-dark">
                 <input

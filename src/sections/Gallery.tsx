@@ -1,4 +1,5 @@
 import { PointerEvent, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { GalleryItem, galleryItems } from '../data/destinations'
 import { DropdownIcon } from '../components/DropdownIcon'
 import { useI18n } from '../lib/i18n'
@@ -243,35 +244,38 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
           </div>
         )}
 
-        {active && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-ink/85 p-4 backdrop-blur-sm"
-            onClick={() => setActive(null)}
-            role="dialog"
-            aria-modal="true"
-            aria-label={lang === 'vi' ? active.captionVi : active.captionEn}
-          >
-            <div className="max-w-3xl overflow-hidden rounded-2xl bg-ivory shadow-2xl" onClick={e => e.stopPropagation()}>
-              <img
-                src={active.src}
-                alt={lang === 'vi' ? active.altVi : active.altEn}
-                className="max-h-[75vh] w-full bg-ink object-contain"
-              />
-              <div className="flex items-center justify-between gap-4 px-5 py-3">
-                <p className="text-sm font-semibold text-ink">
-                  {lang === 'vi' ? active.captionVi : active.captionEn}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setActive(null)}
-                  className="rounded-full border border-sand px-3 py-1 text-xs font-semibold hover:border-teal"
-                >
-                  {t('close')}
-                </button>
+        {active &&
+          typeof document !== 'undefined' &&
+          createPortal(
+            <div
+              className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/85 p-4 backdrop-blur-sm"
+              onClick={() => setActive(null)}
+              role="dialog"
+              aria-modal="true"
+              aria-label={lang === 'vi' ? active.captionVi : active.captionEn}
+            >
+              <div className="max-w-3xl overflow-hidden rounded-2xl bg-ivory shadow-2xl" onClick={e => e.stopPropagation()}>
+                <img
+                  src={active.src}
+                  alt={lang === 'vi' ? active.altVi : active.altEn}
+                  className="max-h-[75vh] w-full bg-ink object-contain"
+                />
+                <div className="flex items-center justify-between gap-4 px-5 py-3">
+                  <p className="text-sm font-semibold text-ink">
+                    {lang === 'vi' ? active.captionVi : active.captionEn}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setActive(null)}
+                    className="rounded-full border border-sand px-3 py-1 text-xs font-semibold hover:border-teal"
+                  >
+                    {t('close')}
+                  </button>
+                </div>
               </div>
-            </div>
-          </div>
-        )}
+            </div>,
+            document.body
+          )}
       </div>
     </section>
   )

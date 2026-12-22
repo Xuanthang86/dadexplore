@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import type { Review } from '../data/reviews'
 import { categoryLabelsVi } from '../data/tours'
 import type { Lang } from '../lib/i18n'
@@ -143,9 +144,9 @@ export function ReviewLightbox({
   closeLabel: string
   onClose: () => void
 }) {
-  return (
+  const content = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/90 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/90 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={lightbox.caption}
@@ -192,4 +193,6 @@ export function ReviewLightbox({
       )}
     </div>
   )
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content
 }
