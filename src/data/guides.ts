@@ -98,7 +98,7 @@ Sau 6-8 tiếng đi bộ tham quan, việc chờ xe trung chuyển vào giờ ca
 
 Top Scenic Stops Along the Way
 1. Nam O & Bay Views: Just north of Da Nang, the road climbs along dramatic granite cliffs with sweeping views across Da Nang Bay.
-2. Hai Van Gate (Summit): At roughly 500 meters elevation, the restored brick gate marks the historic border between Da Nang and Thua Thien Hue Province. Stretch your legs, enjoy fresh mountain breeze, and take photos looking down both coastlines.
+2. Hai Van Gate (Summit): At roughly 500 meters elevation, the restored brick gate marks the border between Da Nang City and Hue City. Stretch your legs, enjoy fresh mountain breeze, and take photos looking down both coastlines.
 3. Lap An Lagoon: Sitting at the foot of the northern descent, this calm brackish lagoon reflects the Bach Ma mountains. It is an ideal mid-morning coffee break and famous for fresh oysters.
 4. Lang Co Beach: A wide ribbon of white sand framing turquoise water right next to the lagoon - great for a relaxed seaside seafood lunch before entering Hue.
 
@@ -111,7 +111,7 @@ In heavy storms or dense fog, visibility on the pass drops quickly. Our local dr
 
 Những điểm dừng chân đáng trải nghiệm nhất
 1. Góc nhìn vịnh Đà Nẵng: Ngay khi rời trung tâm lên lưng chừng đèo, bạn đã có thể ngắm trọn đường bờ biển cong mềm mại của thành phố.
-2. Hải Vân Quan (Đỉnh đèo): Ở độ cao gần 500m, cổng thành cổ vừa được trùng tu nằm ngay ranh giới Đà Nẵng và Thừa Thiên Huế - nơi lý tưởng để hít thở không khí mát lành và chụp ảnh hai hướng biển.
+2. Hải Vân Quan (Đỉnh đèo): Ở độ cao gần 500m, cổng thành cổ vừa được trùng tu nằm ngay ranh giới TP. Đà Nẵng và TP. Huế - nơi lý tưởng để hít thở không khí mát lành và chụp ảnh hai hướng biển.
 3. Đầm Lập An: Nằm dưới chân đèo phía Bắc, mặt nước phẳng lặng soi bóng dãy Bạch Mã hùng vĩ. Đây là điểm nghỉ uống cà phê giữa buổi cực kỳ thư giãn và nổi tiếng với hàu tươi.
 4. Biển Lăng Cô: Bãi cát trắng trải dài với làn nước xanh trong, rất phù hợp nếu bạn muốn dùng bữa trưa hải sản nhẹ nhàng trước khi vào trung tâm Huế.
 
