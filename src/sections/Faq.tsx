@@ -48,7 +48,7 @@ export default function Faq({ items, onNavigate }: FaqProps) {
           <a
             href="/faq"
             onClick={e => {
-              if (!onNavigate) return
+              if (!onNavigate || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
               e.preventDefault()
               onNavigate('/faq')
             }}

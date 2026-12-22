@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import ConsentBanner from './components/ConsentBanner'
 import Header from './components/Header'
 import { ContactPage, PolicyPage } from './components/LegalPages'
@@ -45,6 +45,37 @@ const BlogPage = lazy(() => import('./pages/BlogPage'))
 function normalizePath(pathname: string): string {
   const clean = pathname.replace(/\/+$/, '')
   return clean || '/'
+}
+
+function getPageTransitionKey(pathname: string): string {
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return '/admin'
+  if (
+    pathname === '/reviews' ||
+    pathname === '/reviews/photos' ||
+    pathname === '/reviews/text' ||
+    pathname === '/danh-gia'
+  ) {
+    return '/reviews'
+  }
+  if (pathname === '/gallery' || pathname === '/thu-vien-anh') return '/gallery'
+  if (pathname === '/login' || pathname === '/dang-nhap') return '/login'
+  return pathname
+}
+
+/**
+ * Forces an immediate jump to y=0 even when `html { scroll-behavior: smooth }` is set.
+ * (`behavior: 'auto'` defers to CSS smooth scrolling and makes route changes look like jumping in-place.)
+ */
+function scrollToTopInstant(): void {
+  const html = document.documentElement
+  const prevBehavior = html.style.scrollBehavior
+  html.style.scrollBehavior = 'auto'
+  window.scrollTo(0, 0)
+  html.scrollTop = 0
+  document.body.scrollTop = 0
+  window.requestAnimationFrame(() => {
+    html.style.scrollBehavior = prevBehavior
+  })
 }
 
 function RouteFallback() {
@@ -225,25 +256,63 @@ export default function App() {
     return liveBlogs.find(b => b.slug === activeBlogSlug) ?? null
   }, [activeBlogSlug, liveBlogs])
 
+  const pendingHashRef = useRef<string>('')
+  const prevTransitionKeyRef = useRef<string>(getPageTransitionKey(path))
+  const hasNavigatedRef = useRef(false)
+
   const navigate = useCallback((nextPath: string, hash?: string) => {
     const normalized = normalizePath(nextPath)
     const nextUrl = cleanUrl(`${window.location.origin}${normalized}`)
     const current = normalizePath(window.location.pathname)
+    const targetId = (hash || '').replace(/^#/, '')
+    pendingHashRef.current = targetId && targetId !== 'top' ? targetId : ''
+
     if (current !== normalized || window.location.hash) {
       window.history.pushState(null, '', nextUrl)
     }
+
+    if (getPageTransitionKey(normalized) !== getPageTransitionKey(current)) {
+      hasNavigatedRef.current = true
+    }
+
+    if (pendingHashRef.current) {
+      if (current === normalized) {
+        const el = document.getElementById(pendingHashRef.current)
+        pendingHashRef.current = ''
+        if (el) el.scrollIntoView({ behavior: 'smooth' })
+        else scrollToTopInstant()
+      } else {
+        scrollToTopInstant()
+      }
+      setPath(normalized)
+      return
+    }
+
+    scrollToTopInstant()
     setPath(normalized)
-    const targetId = (hash || '').replace(/^#/, '')
-    if (targetId && targetId !== 'top') {
-      window.setTimeout(() => {
+  }, [])
+
+  // Snap to top before browser paint whenever switching between pages (never for in-page hash jumps)
+  useLayoutEffect(() => {
+    const nextKey = getPageTransitionKey(path)
+    const isRouteSwitch = nextKey !== prevTransitionKeyRef.current
+    prevTransitionKeyRef.current = nextKey
+
+    const targetId = pendingHashRef.current
+    if (targetId) {
+      pendingHashRef.current = ''
+      const timer = window.setTimeout(() => {
         const el = document.getElementById(targetId)
         if (el) el.scrollIntoView({ behavior: 'smooth' })
-        else window.scrollTo({ top: 0, behavior: 'auto' })
-      }, 45)
-    } else {
-      window.scrollTo({ top: 0, behavior: 'auto' })
+        else scrollToTopInstant()
+      }, 60)
+      return () => window.clearTimeout(timer)
     }
-  }, [])
+
+    if (isRouteSwitch && path !== '/destinations') {
+      scrollToTopInstant()
+    }
+  }, [path])
 
   useEffect(() => {
     const syncAndCleanHash = () => {
@@ -267,13 +336,21 @@ export default function App() {
         }
       }
     }
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual'
+    }
     syncAndCleanHash()
     const onPopState = () => {
       const cleaned = cleanUrl()
       if (cleaned !== window.location.href) {
         window.history.replaceState(null, '', cleaned)
       }
-      setPath(normalizePath(window.location.pathname))
+      const nextNormalized = normalizePath(window.location.pathname)
+      pendingHashRef.current = ''
+      if (getPageTransitionKey(nextNormalized) !== prevTransitionKeyRef.current) {
+        hasNavigatedRef.current = true
+      }
+      setPath(nextNormalized)
       syncAndCleanHash()
     }
     window.addEventListener('popstate', onPopState)
@@ -404,8 +481,18 @@ export default function App() {
       : 'Hi DAD Explore, I would like to plan a trip.'
   const waHref = wa(waMsg, whatsappNumber)
 
+  const routeTransitionKey = getPageTransitionKey(path)
+
   return (
     <>
+      {hasNavigatedRef.current && (
+        <div
+          key={`route-bar-${routeTransitionKey}`}
+          aria-hidden="true"
+          className="animate-route-progress pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px] bg-gradient-to-r from-teal via-amber to-teal-dark"
+        />
+      )}
+
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-teal focus:px-4 focus:py-2 focus:text-white"
@@ -428,6 +515,10 @@ export default function App() {
       )}
 
       <main id="main-content" className="min-h-[60vh] w-full overflow-x-clip">
+        <div
+          key={routeTransitionKey}
+          className={isAdminRoute ? 'w-full' : 'animate-page-enter w-full'}
+        >
         {isAdminRoute ? (
           <Suspense fallback={<RouteFallback />}>
             <AdminPage
@@ -587,6 +678,7 @@ export default function App() {
             />
           </>
         )}
+        </div>
       </main>
 
       {!isAdminRoute && <Footer route={path} onNavigate={navigate} settings={liveSettings} />}

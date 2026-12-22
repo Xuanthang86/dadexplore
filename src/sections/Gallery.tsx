@@ -177,14 +177,18 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
                 <DropdownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
               </div>
               {onViewAll && (
-                <button
-                  type="button"
-                  onClick={onViewAll}
+                <a
+                  href="/gallery"
+                  onClick={e => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+                    e.preventDefault()
+                    onViewAll()
+                  }}
                   className="inline-flex shrink-0 items-center gap-1 rounded-full border border-teal/30 bg-white px-4 py-2 text-xs font-bold text-teal-dark shadow-sm transition hover:border-teal hover:bg-teal hover:text-white"
                 >
                   <span>{lang === 'vi' ? 'Xem tất cả' : 'View all'}</span>
                   <span aria-hidden="true">→</span>
-                </button>
+                </a>
               )}
             </div>
           </div>

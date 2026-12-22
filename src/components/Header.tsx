@@ -41,7 +41,12 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
   const isActive = (target: string, matchPrefix = false) =>
     matchPrefix ? route === target || route.startsWith(`${target}/`) : route === target
 
-  const exploreActive = isActive('/blog', true)
+  const exploreActive =
+    isActive('/blog', true) ||
+    isActive('/gallery', true) ||
+    isActive('/thu-vien-anh', true) ||
+    isActive('/reviews', true) ||
+    isActive('/danh-gia', true)
   const supportActive =
     isActive('/about') || isActive('/faq') || isActive('/track-booking') || isActive('/contact')
 

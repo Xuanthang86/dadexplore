@@ -229,9 +229,13 @@ export default function Tours({
             <DropdownIcon className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
           </div>
           {onViewAll && (
-            <button
-              type="button"
-              onClick={onViewAll}
+            <a
+              href="/tours"
+              onClick={e => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+                e.preventDefault()
+                onViewAll()
+              }}
               className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-teal/30 bg-white px-3.5 py-2.5 text-xs font-bold text-teal-dark shadow-sm transition hover:border-teal hover:bg-teal hover:text-white sm:px-4"
             >
               <span>{lang === 'vi' ? `Xem tất cả (${tours.length})` : `View all (${tours.length})`}</span>
@@ -239,7 +243,7 @@ export default function Tours({
                 <path d="M5 12h14" />
                 <path d="M12 5l7 7-7 7" />
               </svg>
-            </button>
+            </a>
           )}
         </div>
       </div>

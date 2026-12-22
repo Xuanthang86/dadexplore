@@ -120,11 +120,48 @@ input[type="text"]::-ms-clear {
   animation-play-state: paused;
 }
 
+@keyframes page-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes route-progress {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  65% {
+    transform: scaleX(0.88);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+.animate-page-enter {
+  animation: page-enter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-route-progress {
+  transform-origin: left center;
+  animation: route-progress 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; }
   .animate-wa-wiggle { animation: none !important; transform: none !important; }
   .animate-marquee { animation-duration: 64s !important; }
+  .animate-page-enter { animation: none !important; }
+  .animate-route-progress { animation: none !important; display: none !important; }
 }
 
 @media print {

@@ -182,14 +182,18 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
               {lang === 'vi' ? 'Hình ảnh & Báo chí thực tế' : 'Guest Photos & Press'}
             </h3>
             {onViewAll && (
-              <button
-                type="button"
-                onClick={() => onViewAll('photos')}
+              <a
+                href="/reviews/photos"
+                onClick={e => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+                  e.preventDefault()
+                  onViewAll('photos')
+                }}
                 className="inline-flex items-center gap-1 rounded-full border border-teal/30 bg-white px-4 py-1.5 text-xs font-bold text-teal-dark shadow-sm transition hover:border-teal hover:bg-teal hover:text-white"
               >
                 <span>{lang === 'vi' ? 'Xem tất cả' : 'View all'}</span>
                 <span aria-hidden="true">→</span>
-              </button>
+              </a>
             )}
           </div>
           {featuredPressReviews.length > 0 && (
@@ -220,14 +224,18 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
               {lang === 'vi' ? 'Nhận xét từ khách hàng' : 'Guest Reviews'}
             </h3>
             {onViewAll && (
-              <button
-                type="button"
-                onClick={() => onViewAll('text')}
+              <a
+                href="/reviews/text"
+                onClick={e => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+                  e.preventDefault()
+                  onViewAll('text')
+                }}
                 className="inline-flex items-center gap-1 rounded-full border border-teal/30 bg-white px-4 py-1.5 text-xs font-bold text-teal-dark shadow-sm transition hover:border-teal hover:bg-teal hover:text-white"
               >
                 <span>{lang === 'vi' ? 'Xem tất cả' : 'View all'}</span>
                 <span aria-hidden="true">→</span>
-              </button>
+              </a>
             )}
           </div>
           <div
