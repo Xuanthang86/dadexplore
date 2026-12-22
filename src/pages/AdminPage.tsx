@@ -89,8 +89,9 @@ import {
   updateAdminSubscriber,
   updateAdminUser,
 } from '../lib/api'
+import { DEFAULT_LOGO_URL, resolveBrandLogo } from '../config'
 import { useI18n } from '../lib/i18n'
-import { readLocalStore } from '../lib/localStore'
+import { getDefaultSettings, readLocalStore } from '../lib/localStore'
 import { PriceMode, PriceUnit, ServicePrice } from '../lib/pricing'
 import { assignableRoles, canAccessTab, canManageRole, hasPermission } from '../lib/rbac'
 import {
@@ -302,6 +303,8 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
   const [analyticsRange, setAnalyticsRange] = useState<AnalyticsRange>('30d')
   const [analyticsLoading, setAnalyticsLoading] = useState(false)
   const [reports, setReports] = useState<ReportsData | null>(null)
+  const [reportsLoading, setReportsLoading] = useState(false)
+  const [reportsError, setReportsError] = useState<string | null>(null)
   const [bookings, setBookings] = useState<BookingRecord[]>([])
   const [bookingsTotal, setBookingsTotal] = useState(0)
   const [customers, setCustomers] = useState<CustomerRecord[]>([])
@@ -482,8 +485,15 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
         setAnalyticsLoading(false)
         if (res.ok && res.data) setAnalyticsData(res.data)
       } else if (activeTab === 'reports') {
+        setReportsLoading(true)
+        setReportsError(null)
         const res = await fetchReports()
-        if (res.ok && res.data) setReports(res.data)
+        setReportsLoading(false)
+        if (res.ok && res.data) {
+          setReports(res.data)
+        } else {
+          setReportsError(res.error || (res.status ? `HTTP ${res.status}` : 'Unable to load reports'))
+        }
       } else if (activeTab === 'bookings') {
         await loadBookings()
         if (hasPermission(role, 'users:read')) {
@@ -558,7 +568,17 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
         if (res.ok && res.data) setSubscribers(res.data.subscribers)
       } else if (activeTab === 'settings' || activeTab === 'policies') {
         const res = await fetchAdminSettings()
-        if (res.ok && res.data) setSettings(res.data.settings)
+        if (res.ok && res.data) {
+          const defaults = getDefaultSettings()
+          const next: Record<string, string> = { ...res.data.settings }
+          if (next.promo_bar_enabled === undefined || next.promo_bar_enabled === '') {
+            next.promo_bar_enabled = defaults.promo_bar_enabled
+          }
+          if (!next.promo_bar_vi?.trim()) next.promo_bar_vi = defaults.promo_bar_vi
+          if (!next.promo_bar_en?.trim()) next.promo_bar_en = defaults.promo_bar_en
+          if (next.logo_url && /dadlogo_6216b8b7/i.test(next.logo_url)) next.logo_url = ''
+          setSettings(next)
+        }
       } else if (activeTab === 'staff') {
         const res = await fetchAdminUsers()
         if (res.ok && res.data) setStaff(res.data.users)
@@ -711,11 +731,15 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
           </button>
           <div className="mb-4">
             <img
-              src={settings.logo_url || logoUrl || '/images/dad-logo.png'}
+              src={resolveBrandLogo(settings.logo_url || logoUrl)}
               alt="DAD Explore"
               width={480}
               height={406}
               referrerPolicy="no-referrer"
+              onError={e => {
+                if (e.currentTarget.src.endsWith(DEFAULT_LOGO_URL)) return
+                e.currentTarget.src = DEFAULT_LOGO_URL
+              }}
               className="h-12 w-auto object-contain"
             />
           </div>
@@ -801,11 +825,15 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
             title="DAD Explore"
           >
             <img
-              src={settings.logo_url || logoUrl || '/images/dad-logo.png'}
+              src={resolveBrandLogo(settings.logo_url || logoUrl)}
               alt="DAD Explore"
               width={480}
               height={406}
               referrerPolicy="no-referrer"
+              onError={e => {
+                if (e.currentTarget.src.endsWith(DEFAULT_LOGO_URL)) return
+                e.currentTarget.src = DEFAULT_LOGO_URL
+              }}
               className="h-9 w-auto shrink-0 object-contain sm:h-11"
             />
             <span className="truncate font-serif text-base font-bold tracking-tight text-teal-dark sm:text-xl">
@@ -1081,7 +1109,14 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
         )}
 
         {/* REPORTS */}
-        {tab === 'reports' && <ReportsTab reports={reports} onReload={() => loadTabData('reports')} />}
+        {tab === 'reports' && (
+          <ReportsTab
+            reports={reports}
+            loading={reportsLoading}
+            error={reportsError}
+            onReload={() => loadTabData('reports')}
+          />
+        )}
 
         {/* BOOKINGS */}
         {tab === 'bookings' && (
@@ -1575,39 +1610,6 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               onDataChanged()
               loadTabData('reviews')
             }}
-            onSyncHomepage={async missing => {
-              let okCount = 0
-              let failMsg = ''
-              for (const item of missing) {
-                const res = await saveAdminReview(item)
-                if (res.ok) okCount += 1
-                else if (!failMsg) failMsg = res.error || 'Error'
-              }
-              if (failMsg && okCount === 0) {
-                return flash(vi ? `Lỗi đồng bộ: ${failMsg}` : `Sync failed: ${failMsg}`, true)
-              }
-              flash(
-                vi
-                  ? `Đã đồng bộ ${okCount}/${missing.length} đánh giá trang chủ vào Admin.`
-                  : `Synced ${okCount}/${missing.length} homepage reviews into Admin.`
-              )
-              onDataChanged()
-              loadTabData('reviews')
-            }}
-            onCleanupLegacy={async ids => {
-              let okCount = 0
-              for (const id of ids) {
-                const res = await deleteAdminReview(id)
-                if (res.ok) okCount += 1
-              }
-              flash(
-                vi
-                  ? `Đã xóa ${okCount} dòng đánh giá mẫu/trùng lặp cũ.`
-                  : `Removed ${okCount} legacy sample/duplicate reviews.`
-              )
-              onDataChanged()
-              loadTabData('reviews')
-            }}
           />
         )}
 
@@ -1787,9 +1789,13 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                 <div className="mt-3 flex flex-wrap items-center gap-4">
                   <div className="flex h-20 w-36 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-sand bg-white p-2 shadow-sm">
                     <img
-                      src={settings.logo_url || logoUrl || '/images/dad-logo.png'}
+                      src={resolveBrandLogo(settings.logo_url || logoUrl)}
                       alt="Logo preview"
                       referrerPolicy="no-referrer"
+                      onError={e => {
+                        if (e.currentTarget.src.endsWith(DEFAULT_LOGO_URL)) return
+                        e.currentTarget.src = DEFAULT_LOGO_URL
+                      }}
                       className="max-h-full max-w-full object-contain"
                     />
                   </div>
@@ -1808,10 +1814,22 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                       >
                         {vi ? 'Chọn / Tải logo mới' : 'Pick / Upload logo'}
                       </button>
-                      {settings.logo_url && (
+                      {(settings.logo_url || (logoUrl && logoUrl !== DEFAULT_LOGO_URL)) && (
                         <button
                           type="button"
-                          onClick={() => setSettings(prev => ({ ...prev, logo_url: '' }))}
+                          onClick={async () => {
+                            const next = { ...settings, logo_url: '' }
+                            setSettings(next)
+                            if (hasPermission(user.role, 'settings:write')) {
+                              const res = await saveAdminSettings(next)
+                              if (res.ok) {
+                                flash(vi ? 'Đã khôi phục logo mặc định trong suốt.' : 'Reset to default transparent logo.')
+                                onDataChanged()
+                              } else {
+                                flash(vi ? `Lỗi lưu cài đặt: ${res.error}` : `Save failed: ${res.error}`, true)
+                              }
+                            }
+                          }}
                           className="rounded-full border border-sand bg-white px-4 py-1.5 text-xs font-semibold text-ink/80 hover:border-teal"
                         >
                           {vi ? 'Khôi phục logo mặc định' : 'Reset default logo'}
@@ -1821,6 +1839,89 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                   </div>
                 </div>
               </div>
+
+              {/* Top Ticker / Promo Bar Editor */}
+              <div className="rounded-xl border border-sand bg-ivory/70 p-4 sm:col-span-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold text-ink">
+                      {vi ? 'Thanh chạy thông báo đầu trang (Top ticker)' : 'Top scrolling ticker bar'}
+                    </p>
+                    <p className="mt-0.5 text-xs text-ink/70">
+                      {vi
+                        ? 'Dòng chữ chạy trên cùng của trang chủ. Phân tách mỗi ý bằng dấu " - " (hoặc "|" / "·").'
+                        : 'Scrolling bar at the very top of the site. Separate each item with " - " (or "|" / "·").'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const defaults = getDefaultSettings()
+                      setSettings(prev => ({
+                        ...prev,
+                        promo_bar_enabled: 'true',
+                        promo_bar_vi: defaults.promo_bar_vi,
+                        promo_bar_en: defaults.promo_bar_en,
+                      }))
+                    }}
+                    className="rounded-full border border-sand bg-white px-3.5 py-1.5 text-xs font-semibold text-ink/80 hover:border-teal"
+                  >
+                    {vi ? 'Khôi phục mặc định' : 'Reset default text'}
+                  </button>
+                </div>
+
+                <label className="mt-3 flex items-center gap-2.5 text-sm font-semibold text-ink">
+                  <input
+                    type="checkbox"
+                    checked={settings.promo_bar_enabled !== 'false'}
+                    onChange={e =>
+                      setSettings(prev => ({
+                        ...prev,
+                        promo_bar_enabled: e.target.checked ? 'true' : 'false',
+                      }))
+                    }
+                  />
+                  <span>{vi ? 'Hiển thị thanh chạy thông báo ở đầu trang' : 'Show scrolling ticker at the top of the website'}</span>
+                </label>
+
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <label className="text-xs font-semibold text-ink">
+                    {vi ? 'Nội dung Tiếng Việt' : 'Vietnamese ticker text'}
+                    <textarea
+                      rows={3}
+                      className={`${fieldCls} font-normal`}
+                      value={settings.promo_bar_vi ?? ''}
+                      onChange={e => setSettings(prev => ({ ...prev, promo_bar_vi: e.target.value }))}
+                      placeholder="Xe riêng 4-16 chỗ - Giá minh bạch - Phản hồi nhanh qua WhatsApp"
+                    />
+                  </label>
+                  <label className="text-xs font-semibold text-ink">
+                    {vi ? 'Nội dung Tiếng Anh' : 'English ticker text'}
+                    <textarea
+                      rows={3}
+                      className={`${fieldCls} font-normal`}
+                      value={settings.promo_bar_en ?? ''}
+                      onChange={e => setSettings(prev => ({ ...prev, promo_bar_en: e.target.value }))}
+                      placeholder="Private cars (4-16 seats) - Transparent pricing - Fast WhatsApp replies"
+                    />
+                  </label>
+                </div>
+
+                {(() => {
+                  const previewRaw = (vi ? settings.promo_bar_vi : settings.promo_bar_en) || ''
+                  const parts = previewRaw
+                    .split(/[·•|]|\s+-\s+/)
+                    .map(s => s.trim())
+                    .filter(Boolean)
+                  if (parts.length === 0) return null
+                  return (
+                    <div className="mt-3 overflow-hidden rounded-lg bg-teal-dark px-3 py-2 text-xs text-ivory">
+                      <span className="mr-2 font-semibold text-amber">{vi ? 'Xem trước:' : 'Preview:'}</span>
+                      {parts.join('  |  ')}
+                    </div>
+                  )
+                })()}
+              </div>
               {(
                 [
                   ['site_name', vi ? 'Tên doanh nghiệp' : 'Business name'],
@@ -1829,8 +1930,6 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                   ['whatsapp_display', vi ? 'Số WhatsApp hiển thị' : 'WhatsApp display number'],
                   ['contact_email', vi ? 'Email liên hệ' : 'Contact email'],
                   ['subscribers_label', vi ? 'Nhãn số người đăng ký bản tin' : 'Subscribers count label'],
-                  ['promo_bar_vi', vi ? 'Thanh chạy thông báo (Tiếng Việt)' : 'Top ticker (Vietnamese)'],
-                  ['promo_bar_en', vi ? 'Thanh chạy thông báo (Tiếng Anh)' : 'Top ticker (English)'],
                   ['social_facebook', 'Facebook URL'],
                   ['social_instagram', 'Instagram URL'],
                   ['social_tiktok', 'TikTok URL'],

@@ -3,7 +3,7 @@ import ConsentBanner from './components/ConsentBanner'
 import Header from './components/Header'
 import { ContactPage, PolicyPage } from './components/LegalPages'
 import PromoBar from './components/PromoBar'
-import { SITE } from './config'
+import { resolveBrandLogo, SITE } from './config'
 import { DestinationRegion, destinations as defaultDestinations } from './data/destinations'
 import { faqs as defaultFaqs, FaqItem } from './data/faqs'
 import { defaultGuides } from './data/guides'
@@ -183,6 +183,17 @@ export default function App() {
   }, [remoteSettings, usdToVnd])
 
   const whatsappNumber = liveSettings.whatsapp_number || SITE.whatsapp
+  const whatsappDisplayLabel = useMemo(() => {
+    const cleanDigits = whatsappNumber.replace(/\D/g, '')
+    const matched = SITE.whatsappNumbers.find(n => n.digits === cleanDigits)
+    if (matched) return matched.display
+    const firstPart = (liveSettings.whatsapp_display || '').split(/[·•|,]/)[0]?.trim()
+    if (firstPart && firstPart.replace(/\D/g, '') === cleanDigits) return firstPart
+    if (/^84\d{9,10}$/.test(cleanDigits)) {
+      return `+84 ${cleanDigits.slice(2, 5)} ${cleanDigits.slice(5, 8)} ${cleanDigits.slice(8)}`
+    }
+    return cleanDigits ? `+${cleanDigits}` : SITE.whatsappNumbers[0].display
+  }, [whatsappNumber, liveSettings.whatsapp_display])
 
   const tours: Tour[] = useMemo(() => {
     const remoteList = remoteTours ?? defaultTours
@@ -402,7 +413,7 @@ export default function App() {
           : activeTour?.image && activeTour.image.startsWith('/')
             ? `${shareOrigin}${activeTour.image}`
             : `${shareOrigin}/og-dadexplore.jpg`
-    const rawLogo = (liveSettings.logo_url || '/images/dad-logo.png').trim()
+    const rawLogo = resolveBrandLogo(liveSettings.logo_url)
     const absLogoUrl = rawLogo.startsWith('/') ? `${shareOrigin}${rawLogo}` : rawLogo
     setMeta('link[rel="canonical"]', 'href', cleanCanonical)
     setMeta('link[rel="image_src"]', 'href', ogImageUrl)
@@ -510,7 +521,7 @@ export default function App() {
           onNavigate={navigate}
           onPick={pickCategory}
           whatsappNumber={whatsappNumber}
-          logoUrl={liveSettings.logo_url || '/images/dad-logo.png'}
+          logoUrl={resolveBrandLogo(liveSettings.logo_url)}
         />
       )}
 
@@ -523,7 +534,7 @@ export default function App() {
           <Suspense fallback={<RouteFallback />}>
             <AdminPage
               initialUser={adminUser}
-              logoUrl={liveSettings.logo_url || '/images/dad-logo.png'}
+              logoUrl={resolveBrandLogo(liveSettings.logo_url)}
               onBack={() => navigate('/')}
               onDataChanged={refreshBootstrap}
               onLoggedOut={() => setAdminUser(null)}
@@ -740,14 +751,15 @@ export default function App() {
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={t('chat')}
+                aria-label={`WhatsApp ${whatsappDisplayLabel}`}
+                title={`WhatsApp ${whatsappDisplayLabel}`}
                 onClick={() => trackEvent('contact_whatsapp', { source: 'floating_button' })}
-                className="flex items-center gap-2 rounded-full bg-teal px-5 py-3 pr-9 text-sm font-semibold text-white shadow-lg transition hover:bg-teal-dark"
+                className="flex items-center gap-2 rounded-full bg-teal px-4 py-3 pr-9 text-sm font-semibold text-white shadow-lg transition hover:bg-teal-dark"
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg className="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.2-.7-2.7-1.1-4.4-3.8-4.6-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9.9-2.2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.5Z" />
                 </svg>
-                <span>WhatsApp</span>
+                <span className="whitespace-nowrap tabular-nums tracking-tight">{whatsappDisplayLabel}</span>
               </a>
               <button
                 type="button"

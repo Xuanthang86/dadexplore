@@ -79,7 +79,17 @@ const BUILTIN_GALLERY: { url: string; labelVi: string; labelEn: string }[] = [
 ]
 
 /* ------------------- REPORTS TAB ------------------- */
-export function ReportsTab({ reports, onReload }: { reports: ReportsData | null; onReload?: () => void }) {
+export function ReportsTab({
+  reports,
+  loading = false,
+  error = null,
+  onReload,
+}: {
+  reports: ReportsData | null
+  loading?: boolean
+  error?: string | null
+  onReload?: () => void
+}) {
   const { lang } = useI18n()
   const vi = lang === 'vi'
 
@@ -97,18 +107,38 @@ export function ReportsTab({ reports, onReload }: { reports: ReportsData | null;
           </p>
         </div>
         <div className="flex flex-col items-center justify-center rounded-2xl border border-sand bg-white px-6 py-12 text-center shadow-sm">
-          <p className="font-serif text-xl font-bold text-ink">
-            {vi ? 'Chưa có báo cáo.' : 'No reports yet.'}
-          </p>
-          <p className="mt-1.5 max-w-2xl text-sm text-ink/70 lg:max-w-none lg:whitespace-nowrap">
-            {vi
-              ? 'Khi có dữ liệu đơn đặt chỗ và giao dịch, hệ thống sẽ tự động tổng hợp báo cáo tại đây.'
-              : 'Reports will appear here automatically once bookings and transactions are recorded.'}
-          </p>
-          {onReload && (
-            <button type="button" onClick={onReload} className={`${btnSecondary} mt-4`}>
-              {vi ? 'Tải lại báo cáo' : 'Refresh'}
-            </button>
+          {loading ? (
+            <p className="text-sm font-medium text-ink/75">
+              {vi ? 'Đang tải dữ liệu báo cáo...' : 'Loading report data...'}
+            </p>
+          ) : error ? (
+            <>
+              <p className="font-serif text-xl font-bold text-ink">
+                {vi ? 'Không thể tải báo cáo.' : 'Unable to load reports.'}
+              </p>
+              <p className="mt-1.5 max-w-2xl text-sm text-red-700">{error}</p>
+              {onReload && (
+                <button type="button" onClick={onReload} className={`${btnSecondary} mt-4`}>
+                  {vi ? 'Thử lại' : 'Try again'}
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="font-serif text-xl font-bold text-ink">
+                {vi ? 'Chưa có báo cáo.' : 'No reports yet.'}
+              </p>
+              <p className="mt-1.5 max-w-2xl text-sm text-ink/70 lg:max-w-none lg:whitespace-nowrap">
+                {vi
+                  ? 'Khi có dữ liệu đơn đặt chỗ và giao dịch, hệ thống sẽ tự động tổng hợp báo cáo tại đây.'
+                  : 'Reports will appear here automatically once bookings and transactions are recorded.'}
+              </p>
+              {onReload && (
+                <button type="button" onClick={onReload} className={`${btnSecondary} mt-4`}>
+                  {vi ? 'Tải lại báo cáo' : 'Refresh'}
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -117,16 +147,29 @@ export function ReportsTab({ reports, onReload }: { reports: ReportsData | null;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
-          {vi ? 'Báo cáo kinh doanh' : 'Business Reports'}
-        </h1>
-        <p className="mt-1 text-sm font-medium text-ink/80">
-          {vi
-            ? 'Thống kê doanh thu, tỷ lệ chuyển đổi, nguồn khách hàng và hiệu suất nhân sự.'
-            : 'Revenue, conversion rate, customer channels, and staff performance overview.'}
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-serif text-2xl font-bold text-ink md:text-3xl">
+            {vi ? 'Báo cáo kinh doanh' : 'Business Reports'}
+          </h1>
+          <p className="mt-1 text-sm font-medium text-ink/80">
+            {vi
+              ? 'Thống kê doanh thu, tỷ lệ chuyển đổi, nguồn khách hàng và hiệu suất nhân sự. Doanh thu tính theo các đơn Đã xác nhận, Đang diễn ra hoặc Hoàn thành.'
+              : 'Revenue, conversion rate, customer channels, and staff performance overview. Revenue counts Confirmed, In progress, and Completed bookings.'}
+          </p>
+        </div>
+        {onReload && (
+          <button type="button" onClick={onReload} disabled={loading} className={btnSecondary}>
+            {loading ? (vi ? 'Đang tải...' : 'Refreshing...') : vi ? 'Tải lại báo cáo' : 'Refresh'}
+          </button>
+        )}
       </div>
+
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {[

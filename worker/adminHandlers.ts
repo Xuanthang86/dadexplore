@@ -1876,19 +1876,27 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
   if (path === '/api/admin/reports' && method === 'GET') {
     const deny = requirePerm(ctx, 'reports:read')
     if (deny) return deny
-    const [allBookings, expTotal, refundTotal, custStats] = await Promise.all([
+    const safeTotal = async (sql: string): Promise<number> => {
+      try {
+        const row = await db.prepare(sql).first<{ total: number }>()
+        return Number(row?.total ?? 0)
+      } catch {
+        return 0
+      }
+    }
+    const [allBookings, expensesRaw, refundedRaw, custStats] = await Promise.all([
       db.prepare('SELECT tour_name, status, quoted_total_usd, estimated_total_usd, assigned_to, attribution_json, created_at FROM bookings WHERE archived_at IS NULL').all<Record<string, unknown>>(),
-      db.prepare('SELECT COALESCE(SUM(amount_usd), 0) AS total FROM expenses').first<{ total: number }>(),
-      db.prepare("SELECT COALESCE(SUM(amount_usd), 0) AS total FROM payments WHERE payment_type = 'refund' AND status IN ('paid','refunded')").first<{ total: number }>(),
-      db.prepare('SELECT COUNT(*) AS total, SUM(CASE WHEN cnt > 1 THEN 1 ELSE 0 END) AS returning FROM (SELECT customer_id, COUNT(*) AS cnt FROM bookings WHERE archived_at IS NULL GROUP BY customer_id)').first<{ total: number; returning: number }>(),
+      safeTotal('SELECT COALESCE(SUM(amount_usd), 0) AS total FROM expenses'),
+      safeTotal("SELECT COALESCE(SUM(amount_usd), 0) AS total FROM payments WHERE payment_type = 'refund' AND status IN ('paid','refunded')"),
+      db.prepare('SELECT COUNT(*) AS total, SUM(CASE WHEN cnt > 1 THEN 1 ELSE 0 END) AS returning_customers FROM (SELECT customer_id, COUNT(*) AS cnt FROM bookings WHERE archived_at IS NULL GROUP BY customer_id)').first<{ total: number; returning_customers: number | null }>(),
     ])
     const rows = allBookings.results ?? []
     const total = rows.length
     const confirmedOrDone = rows.filter(r => ['confirmed', 'in_progress', 'completed'].includes(String(r.status)))
     const cancelled = rows.filter(r => ['cancelled', 'rejected'].includes(String(r.status)))
     const revenueUsd = Math.round(confirmedOrDone.reduce((s, r) => s + Number(r.quoted_total_usd ?? r.estimated_total_usd ?? 0), 0) * 100) / 100
-    const expensesUsd = Math.round(Number(expTotal?.total ?? 0) * 100) / 100
-    const refundedUsd = Math.round(Number(refundTotal?.total ?? 0) * 100) / 100
+    const expensesUsd = Math.round(expensesRaw * 100) / 100
+    const refundedUsd = Math.round(refundedRaw * 100) / 100
 
     const sourceMap = new Map<string, number>()
     const campaignMap = new Map<string, { bookings: number; revenue: number }>()
@@ -1921,7 +1929,7 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     }
 
     const totalCustomers = Number(custStats?.total ?? 0)
-    const returningCustomers = Number(custStats?.returning ?? 0)
+    const returningCustomers = Number(custStats?.returning_customers ?? 0)
 
     return ctx.json({
       totalBookings: total,

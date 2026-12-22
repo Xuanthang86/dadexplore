@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
-import { SITE } from '../config'
+import { DEFAULT_LOGO_URL, resolveBrandLogo, SITE } from '../config'
 import { trackEvent } from '../lib/analytics'
 import { fetchPublicStats, subscribeNewsletter } from '../lib/api'
 import { useI18n } from '../lib/i18n'
@@ -102,9 +102,13 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
             className="flex w-full justify-center py-1 transition-opacity hover:opacity-90"
           >
             <img
-              src={settings?.logo_url || '/images/dad-logo.png'}
+              src={resolveBrandLogo(settings?.logo_url)}
               alt={activeShortName}
               referrerPolicy="no-referrer"
+              onError={e => {
+                if (e.currentTarget.src.endsWith(DEFAULT_LOGO_URL)) return
+                e.currentTarget.src = DEFAULT_LOGO_URL
+              }}
               className="h-20 w-auto object-contain brightness-125 sm:h-24"
             />
           </a>

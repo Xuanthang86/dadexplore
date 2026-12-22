@@ -1,6 +1,15 @@
 // Update with your real production domain, WhatsApp number, email, and social links before deploying.
 const rawSiteUrl = (import.meta.env.VITE_SITE_URL as string | undefined)?.trim() || 'https://dadexplore.com'
 
+export const DEFAULT_LOGO_URL = '/images/dad-logo.png'
+
+export function resolveBrandLogo(raw?: string | null): string {
+  const url = String(raw ?? '').trim()
+  if (!url) return DEFAULT_LOGO_URL
+  if (/dadlogo_6216b8b7/i.test(url)) return DEFAULT_LOGO_URL
+  return url
+}
+
 export const SITE = {
   name: 'DAD Explore Travel and Tours',
   shortName: 'DAD Explore',

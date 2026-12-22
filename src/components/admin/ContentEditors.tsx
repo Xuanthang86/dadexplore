@@ -1,6 +1,6 @@
 import { FormEvent, useMemo, useState } from 'react'
 import { FaqItem } from '../../data/faqs'
-import { Review, reviews as defaultReviews } from '../../data/reviews'
+import { Review } from '../../data/reviews'
 import { getCountryOptions } from '../../data/suggestions'
 import { categories, Category, categoryLabelsVi, Tour } from '../../data/tours'
 import { Vehicle } from '../../data/vehicles'
@@ -1018,16 +1018,12 @@ export function ReviewsManager({
   reviews,
   onSave,
   onDelete,
-  onSyncHomepage,
-  onCleanupLegacy,
   canWrite = true,
   canDelete = true,
 }: {
   reviews: (Review & { published?: boolean })[]
   onSave: (review: Review & { published?: boolean }) => void
   onDelete: (id: string) => void
-  onSyncHomepage?: (missing: (Review & { published?: boolean })[]) => Promise<void> | void
-  onCleanupLegacy?: (legacyIds: string[]) => Promise<void> | void
   canWrite?: boolean
   canDelete?: boolean
 }) {
@@ -1040,9 +1036,6 @@ export function ReviewsManager({
   const [bilingualMode, setBilingualMode] = useState(false)
   const [translatingPair, setTranslatingPair] = useState<'vi-to-en' | 'en-to-vi' | null>(null)
   const [saving, setSaving] = useState(false)
-  const [syncing, setSyncing] = useState(false)
-  const [cleaning, setCleaning] = useState(false)
-  const [confirmCleanup, setConfirmCleanup] = useState(false)
   const [filterMode, setFilterMode] = useState<'all' | 'photo' | 'text' | 'highlight'>('all')
   const [showPicker, setShowPicker] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState<(Review & { published?: boolean }) | null>(null)
@@ -1051,26 +1044,6 @@ export function ReviewsManager({
   const [genCount, setGenCount] = useState(3)
   const [genLang, setGenLang] = useState<'mix' | 'vi' | 'en'>('mix')
   const [genDrafts, setGenDrafts] = useState<(Review & { published?: boolean })[]>([])
-
-  const existingIds = useMemo(() => new Set(reviews.map(r => r.id)), [reviews])
-  const missingHomepage = useMemo(
-    () =>
-      defaultReviews
-        .filter(dr => !existingIds.has(dr.id))
-        .map(dr => ({ ...dr, isSample: false, published: true })),
-    [existingIds]
-  )
-  const legacyRows = useMemo(() => {
-    const hasCanonical = reviews.some(
-      r => isCanonicalKosmo(r) && !r.isSample && !String(r.id).startsWith('sample-')
-    )
-    return reviews.filter(
-      r =>
-        r.isSample ||
-        String(r.id).startsWith('sample-') ||
-        isLegacyDupKosmo(r, hasCanonical)
-    )
-  }, [reviews])
 
   const photoCount = useMemo(() => reviews.filter(r => Boolean(r.imageUrl)).length, [reviews])
   const textCount = useMemo(() => reviews.filter(r => !r.imageUrl).length, [reviews])
@@ -1083,7 +1056,11 @@ export function ReviewsManager({
     return reviews
   }, [reviews, filterMode])
 
-  const pager = usePagination(filteredReviews, 6)
+  const hasCanonicalKosmo = useMemo(
+    () => reviews.some(r => isCanonicalKosmo(r) && !r.isSample && !String(r.id).startsWith('sample-')),
+    [reviews]
+  )
+  const pager = usePagination(filteredReviews, 12)
 
   const currentSnapshot = useMemo(
     () => JSON.stringify({ editing, reviewLang, singleText, bilingualMode }),
@@ -1280,66 +1257,6 @@ export function ReviewsManager({
         )}
       </div>
 
-      {(missingHomepage.length > 0 || legacyRows.length > 0) && (canWrite || canDelete) && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-amber/60 bg-amber-soft/55 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1 text-sm text-ink">
-            {missingHomepage.length > 0 && (
-              <p className="font-bold">
-                {vi
-                  ? `Phát hiện ${missingHomepage.length}/${defaultReviews.length} đánh giá hình ảnh & văn bản trên trang chủ chưa được đồng bộ vào Admin.`
-                  : `${missingHomepage.length}/${defaultReviews.length} photo & text reviews shown on the homepage are not synced into Admin yet.`}
-              </p>
-            )}
-            <p className="text-xs leading-relaxed text-ink/80">
-              {vi
-                ? 'Trang chủ đang hiển thị bộ đánh giá mặc định tích hợp sẵn vì cơ sở dữ liệu chưa có đầy đủ. Nhấn nút bên cạnh để đưa toàn bộ vào Admin để sửa, ẩn, bật Highlight hoặc xóa trực tiếp.'
-                : 'The homepage falls back to built-in reviews until they are saved in the database. Sync them into Admin to edit, hide, pin, or delete directly.'}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            {missingHomepage.length > 0 && canWrite && onSyncHomepage && (
-              <button
-                type="button"
-                disabled={syncing}
-                onClick={async () => {
-                  setSyncing(true)
-                  try {
-                    await onSyncHomepage(missingHomepage)
-                  } finally {
-                    setSyncing(false)
-                  }
-                }}
-                className="rounded-full bg-teal-dark px-4 py-2 text-xs font-bold text-ivory shadow-sm transition hover:bg-teal disabled:opacity-60"
-              >
-                {syncing
-                  ? vi
-                    ? 'Đang đồng bộ...'
-                    : 'Syncing...'
-                  : vi
-                    ? `Đồng bộ ${missingHomepage.length} đánh giá trang chủ`
-                    : `Sync ${missingHomepage.length} homepage reviews`}
-              </button>
-            )}
-            {legacyRows.length > 0 && canDelete && onCleanupLegacy && (
-              <button
-                type="button"
-                disabled={cleaning}
-                onClick={() => setConfirmCleanup(true)}
-                className="rounded-full border border-red-300 bg-white px-4 py-2 text-xs font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
-              >
-                {cleaning
-                  ? vi
-                    ? 'Đang xóa...'
-                    : 'Cleaning...'
-                  : vi
-                    ? `Xóa ${legacyRows.length} đánh giá mẫu cũ`
-                    : `Remove ${legacyRows.length} legacy samples`}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
       <div className="flex flex-wrap gap-2">
         {(
           [
@@ -1367,71 +1284,110 @@ export function ReviewsManager({
         ))}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {pager.pageItems.map(r => (
-          <div
-            key={r.id}
-            className={`rounded-2xl border bg-white p-4 shadow-sm ${
-              r.isHighlight ? 'border-2 border-amber/70' : 'border-sand'
-            }`}
-          >
-            <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        {pager.pageItems.map(r => {
+          const isDup = isLegacyDupKosmo(r, hasCanonicalKosmo)
+          const previewImg =
+            isCanonicalKosmo(r) && String(r.imageUrl || '').toLowerCase().includes('ccd0fbc7')
+              ? '/assets/aistudio/b_o_malaysia_b04f872b.jfif'
+              : r.imageUrl
+          return (
+            <div
+              key={r.id}
+              className={`flex flex-col rounded-xl border bg-white p-3 shadow-sm transition hover:shadow-md ${
+                isDup
+                  ? 'border-red-300 bg-red-50/20'
+                  : r.isHighlight
+                    ? 'border-amber/80 ring-1 ring-amber/30'
+                    : 'border-sand'
+              }`}
+            >
               <div className="min-w-0">
-                <p className="text-base font-bold text-ink">
-                  {r.name}{' '}
-                  <span className="font-normal text-ink/65">
-                    ({r.country}) - {vi ? categoryLabelsVi[r.category] : r.category}
-                  </span>
+                <p className="line-clamp-1 text-sm font-bold text-ink" title={`${r.name} (${r.country})`}>
+                  {r.name}
                 </p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                <p className="line-clamp-1 text-xs text-ink/65">
+                  {r.country} - {vi ? categoryLabelsVi[r.category] : r.category}
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                   <StarDisplay count={r.rating} />
                   {r.isHighlight && (
-                    <span className="rounded bg-amber px-2 py-0.5 text-xs font-bold text-ink">
-                      {vi ? 'Highlight / Nổi bật' : 'Highlight'}
+                    <span className="rounded bg-amber px-1.5 py-0.5 text-[11px] font-bold text-ink">
+                      {vi ? 'Nổi bật' : 'Highlight'}
                     </span>
                   )}
                   {r.channel && (
-                    <span className="rounded bg-teal/10 px-2 py-0.5 text-xs font-semibold text-teal-dark">
+                    <span className="rounded bg-teal/10 px-1.5 py-0.5 text-[11px] font-semibold text-teal-dark">
                       {r.channel}
                     </span>
                   )}
+                  {isDup && (
+                    <span className="rounded bg-red-100 px-1.5 py-0.5 text-[11px] font-bold text-red-700">
+                      {vi ? 'Trùng lặp - nên xóa' : 'Duplicate'}
+                    </span>
+                  )}
                   {r.isSample && (
-                    <span className="rounded bg-amber-soft px-2 py-0.5 text-xs font-bold text-ink">
-                      {vi ? 'Đánh giá mẫu' : 'Sample'}
+                    <span className="rounded bg-amber-soft px-1.5 py-0.5 text-[11px] font-bold text-ink">
+                      {vi ? 'Mẫu cũ' : 'Sample'}
                     </span>
                   )}
                   {r.published === false && (
-                    <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">
+                    <span className="rounded bg-red-100 px-1.5 py-0.5 text-[11px] font-bold text-red-700">
                       {vi ? 'Đang ẩn' : 'Hidden'}
                     </span>
                   )}
                 </div>
               </div>
-              <div className="flex flex-wrap gap-1.5">
+
+              {previewImg && (
+                <div className="mt-2.5 flex h-32 w-full items-center justify-center overflow-hidden rounded-lg border border-sand bg-ivory/80 p-1">
+                  <img
+                    src={previewImg}
+                    alt={r.name}
+                    loading="lazy"
+                    className="max-h-full max-w-full rounded object-contain"
+                  />
+                </div>
+              )}
+
+              {(r.textVi || r.text) && (
+                <div className="mt-2 space-y-0.5">
+                  <p className="line-clamp-2 text-xs leading-relaxed text-ink/90">
+                    {vi ? r.textVi || r.text : r.text || r.textVi}
+                  </p>
+                  {r.text && r.textVi && r.text !== r.textVi && (
+                    <p className="line-clamp-1 text-[11px] italic text-ink/55">
+                      {vi ? r.text : r.textVi}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div className="mt-auto flex flex-wrap gap-1.5 border-t border-sand/70 pt-2.5">
                 {canWrite && (
                   <>
                     <button
                       type="button"
                       onClick={() => onSave({ ...r, isHighlight: !r.isHighlight })}
-                      className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
+                      className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
                         r.isHighlight
                           ? 'border-amber bg-amber/25 text-ink hover:bg-amber/40'
                           : 'border-sand bg-ivory text-ink/75 hover:border-amber'
                       }`}
                     >
-                      {r.isHighlight ? (vi ? 'Bỏ Highlight' : 'Unpin') : 'Highlight'}
+                      {r.isHighlight ? (vi ? 'Bỏ ghim' : 'Unpin') : (vi ? 'Ghim' : 'Pin')}
                     </button>
                     <button
                       type="button"
                       onClick={() => onSave({ ...r, published: r.published === false })}
-                      className="rounded-full border border-sand bg-ivory px-3 py-1 text-xs font-semibold hover:border-teal"
+                      className="rounded-full border border-sand bg-ivory px-2.5 py-1 text-[11px] font-semibold hover:border-teal"
                     >
                       {r.published === false ? (vi ? 'Hiện' : 'Show') : (vi ? 'Ẩn' : 'Hide')}
                     </button>
                     <button
                       type="button"
                       onClick={() => openEditor(r)}
-                      className="rounded-full border border-teal bg-teal/5 px-3 py-1 text-xs font-semibold text-teal-dark hover:bg-teal hover:text-white"
+                      className="rounded-full border border-teal bg-teal/5 px-2.5 py-1 text-[11px] font-semibold text-teal-dark hover:bg-teal hover:text-white"
                     >
                       {vi ? 'Sửa' : 'Edit'}
                     </button>
@@ -1441,30 +1397,15 @@ export function ReviewsManager({
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(r)}
-                    className="rounded-full border border-red-200 bg-red-50/60 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
+                    className="rounded-full border border-red-200 bg-red-50/60 px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-100"
                   >
                     {vi ? 'Xóa' : 'Delete'}
                   </button>
                 )}
               </div>
             </div>
-            {r.imageUrl && (
-              <img
-                src={r.imageUrl}
-                alt={r.name}
-                className="mt-3 max-h-48 w-full rounded-xl border border-sand bg-ivory object-cover object-top"
-              />
-            )}
-            {(r.textVi || r.text) && (
-              <>
-                <p className="mt-2.5 text-sm leading-relaxed text-ink/90">{vi ? r.textVi || r.text : r.text || r.textVi}</p>
-                {r.text && r.textVi && r.text !== r.textVi && (
-                  <p className="mt-1 text-xs italic text-ink/60">{vi ? r.text : r.textVi}</p>
-                )}
-              </>
-            )}
-          </div>
-        ))}
+          )
+        })}
       </div>
 
       <Pagination
@@ -1912,27 +1853,6 @@ export function ReviewsManager({
         onConfirm={() => {
           if (confirmDelete) onDelete(confirmDelete.id)
           setConfirmDelete(null)
-        }}
-      />
-
-      <ConfirmModal
-        open={confirmCleanup}
-        title={vi ? 'Xóa đánh giá mẫu cũ' : 'Remove legacy sample reviews'}
-        message={
-          vi
-            ? `Xóa ${legacyRows.length} dòng đánh giá mẫu/trùng lặp cũ (Sample guest / bản trùng báo Kosmo)? Thao tác không thể hoàn tác.`
-            : `Delete ${legacyRows.length} legacy sample/duplicate rows? This cannot be undone.`
-        }
-        onCancel={() => setConfirmCleanup(false)}
-        onConfirm={async () => {
-          setConfirmCleanup(false)
-          if (!onCleanupLegacy) return
-          setCleaning(true)
-          try {
-            await onCleanupLegacy(legacyRows.map(r => r.id))
-          } finally {
-            setCleaning(false)
-          }
         }}
       />
 
