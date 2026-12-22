@@ -54,6 +54,8 @@ export function getDefaultSettings(): Record<string, string> {
     meta_pixel_id: SITE.metaPixelId,
     gtm_id: '',
     gsc_verification: SITE.gscVerification,
+    public_stats_enabled: 'true',
+    visit_count_offset: '0',
     default_seo_title: 'DAD Explore - Tour riêng tại Đà Nẵng, Hội An & Huế',
     default_seo_description:
       'Du lịch như người bản địa với xe riêng 4-16 chỗ, hướng dẫn viên tiếng Anh và giá minh bạch tại Đà Nẵng, Hội An và Huế.',

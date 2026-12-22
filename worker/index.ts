@@ -590,6 +590,150 @@ export default {
       }
 
       // ------------------------------------------------------------------
+      // PUBLIC: FIRST-PARTY PRIVACY-SAFE ANALYTICS TRACKING (NO RAW IP / PII)
+      // ------------------------------------------------------------------
+      if (path === '/api/public/track' && request.method === 'POST') {
+        const ua = (request.headers.get('User-Agent') || '').toLowerCase()
+        if (/bot|crawl|spider|slurp|bingpreview|lighthouse|headlesschrome|prerender/.test(ua)) {
+          return jsonResponse({ ok: true, skipped: 'bot' }, 200, cors)
+        }
+        const ok = await checkRateLimit(env.DB, `track:${clientIp}`, 60, 60)
+        if (!ok) return jsonResponse({ ok: false, error: 'Rate limit exceeded' }, 429, cors)
+
+        const body = await readJsonLimited<{
+          eventType?: string
+          path?: string
+          label?: string
+          visitorId?: string
+          device?: string
+          referrer?: string
+          utmSource?: string
+          utmMedium?: string
+          utmCampaign?: string
+          lang?: string
+        }>(request, 8_000)
+        if (!body) return jsonResponse({ error: 'Invalid payload' }, 400, cors)
+
+        const allowedEvents = new Set(['page_view', 'view_tour', 'contact_whatsapp', 'generate_lead', 'newsletter_signup'])
+        const eventType = typeof body.eventType === 'string' && allowedEvents.has(body.eventType) ? body.eventType : 'page_view'
+
+        const rawPath = String(body.path || '/').split('?')[0].split('#')[0].trim()
+        const safePath = (rawPath.startsWith('/') ? rawPath : `/${rawPath}`).slice(0, 180) || '/'
+        if (safePath.startsWith('/admin') || safePath.startsWith('/login') || safePath.startsWith('/dang-nhap')) {
+          return jsonResponse({ ok: true, skipped: 'internal' }, 200, cors)
+        }
+
+        const rawVisitor = typeof body.visitorId === 'string' && /^[a-zA-Z0-9_-]{8,64}$/.test(body.visitorId)
+          ? body.visitorId
+          : `${clientIp}|${ua.slice(0, 48)}`
+        const visitorHash = (await sha256Hex(`dad-visit:${rawVisitor}`)).slice(0, 32)
+
+        const device = body.device === 'mobile' || body.device === 'tablet' || body.device === 'desktop'
+          ? body.device
+          : /ipad|tablet/.test(ua)
+            ? 'tablet'
+            : /mobi|android|iphone/.test(ua)
+              ? 'mobile'
+              : 'desktop'
+
+        const cfCountry = (request.headers.get('CF-IPCountry') || '').toUpperCase()
+        const country = /^[A-Z]{2}$/.test(cfCountry) ? cfCountry : 'UNKNOWN'
+
+        let referrerHost = 'direct'
+        if (typeof body.referrer === 'string' && body.referrer.trim()) {
+          try {
+            const refUrl = new URL(body.referrer.trim())
+            const ownHost = url.hostname.toLowerCase()
+            const h = refUrl.hostname.toLowerCase().replace(/^www\./, '')
+            if (h && h !== ownHost.replace(/^www\./, '')) {
+              referrerHost = h.slice(0, 80)
+            }
+          } catch {
+            referrerHost = 'direct'
+          }
+        }
+
+        const cleanTag = (v: unknown, maxLen: number) => {
+          if (typeof v !== 'string') return null
+          const s = v.trim().slice(0, maxLen)
+          return s || null
+        }
+
+        const label = cleanTag(body.label, 120)
+        const utmSource = cleanTag(body.utmSource, 60)
+        const utmMedium = cleanTag(body.utmMedium, 60)
+        const utmCampaign = cleanTag(body.utmCampaign, 80)
+        const lang = body.lang === 'vi' ? 'vi' : 'en'
+
+        await queryOptional(
+          () =>
+            env.DB.prepare(
+              `INSERT INTO site_visits (
+                event_type, path, label, visitor_hash, device, country,
+                referrer_host, utm_source, utm_medium, utm_campaign, lang
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            )
+              .bind(eventType, safePath, label, visitorHash, device, country, referrerHost, utmSource, utmMedium, utmCampaign, lang)
+              .run(),
+          null
+        )
+
+        return jsonResponse({ ok: true }, 201, cors)
+      }
+
+      // ------------------------------------------------------------------
+      // PUBLIC: AGGREGATE NON-PII VISIT COUNTERS (FOR HOMEPAGE / FOOTER)
+      // ------------------------------------------------------------------
+      if (path === '/api/public/stats' && request.method === 'GET') {
+        const [totals, onlineRow, offsetRow] = await Promise.all([
+          queryOptional(
+            () =>
+              env.DB.prepare(`
+                SELECT
+                  SUM(CASE WHEN event_type = 'page_view' THEN 1 ELSE 0 END) AS totalVisits,
+                  SUM(CASE WHEN event_type = 'page_view' AND date(created_at) = date('now') THEN 1 ELSE 0 END) AS todayVisits,
+                  SUM(CASE WHEN event_type = 'page_view' AND strftime('%Y-%m', created_at) = strftime('%Y-%m', 'now') THEN 1 ELSE 0 END) AS monthVisits,
+                  COUNT(DISTINCT CASE WHEN event_type = 'page_view' THEN visitor_hash END) AS uniqueVisitors
+                FROM site_visits
+              `).first<{
+                totalVisits: number | null
+                todayVisits: number | null
+                monthVisits: number | null
+                uniqueVisitors: number | null
+              }>(),
+            null
+          ),
+          queryOptional(
+            () =>
+              env.DB.prepare(
+                "SELECT COUNT(DISTINCT visitor_hash) AS cnt FROM site_visits WHERE created_at >= datetime('now', '-5 minutes')"
+              ).first<{ cnt: number }>(),
+            { cnt: 0 }
+          ),
+          queryOptional(
+            () =>
+              env.DB.prepare("SELECT value FROM site_settings WHERE key = 'visit_count_offset' LIMIT 1").first<{
+                value: string
+              }>(),
+            null
+          ),
+        ])
+
+        const offsetParsed = Math.max(0, Math.floor(Number(offsetRow?.value || 0) || 0))
+        const totalVisits = Number(totals?.totalVisits ?? 0) + offsetParsed
+        const todayVisits = Number(totals?.todayVisits ?? 0)
+        const monthVisits = Number(totals?.monthVisits ?? 0)
+        const uniqueVisitors = Number(totals?.uniqueVisitors ?? 0)
+        const onlineNow = Math.max(1, Number(onlineRow?.cnt ?? 0))
+
+        return jsonResponse(
+          { totalVisits, todayVisits, monthVisits, uniqueVisitors, onlineNow },
+          200,
+          { ...cors, 'Cache-Control': 'public, max-age=30' }
+        )
+      }
+
+      // ------------------------------------------------------------------
       // PUBLIC: CREATE BOOKING (idempotent, attribution persisted, normalized dedup)
       // ------------------------------------------------------------------
       if (path === '/api/bookings' && request.method === 'POST') {
@@ -1039,7 +1183,7 @@ export default {
         // --- DASHBOARD ---
         if (path === '/api/admin/dashboard' && request.method === 'GET') {
           if (!hasPermission(user.role, 'dashboard:read')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
-          const [totals, popular, activities, custCnt, subCnt, attrRows, alertRows] = await Promise.all([
+          const [totals, popular, activities, custCnt, subCnt, attrRows, alertRows, trafficTotals, onlineTraffic, visitOffsetRow] = await Promise.all([
             env.DB.prepare(`
               SELECT
                 COUNT(*) AS totalBookings,
@@ -1067,6 +1211,37 @@ export default {
             env.DB.prepare(
               "SELECT booking_code AS bookingCode, tour_name AS tourName, status, travel_date AS travelDate, created_at AS createdAt FROM bookings WHERE archived_at IS NULL AND status IN ('new_inquiry','pending','awaiting_confirmation') ORDER BY created_at ASC LIMIT 8"
             ).all(),
+            queryOptional(
+              () =>
+                env.DB.prepare(`
+                  SELECT
+                    SUM(CASE WHEN event_type = 'page_view' THEN 1 ELSE 0 END) AS totalVisits,
+                    SUM(CASE WHEN event_type = 'page_view' AND date(created_at) = date('now') THEN 1 ELSE 0 END) AS todayVisits,
+                    SUM(CASE WHEN event_type = 'contact_whatsapp' THEN 1 ELSE 0 END) AS whatsappClicks,
+                    COUNT(DISTINCT CASE WHEN event_type = 'page_view' THEN visitor_hash END) AS uniqueVisitors
+                  FROM site_visits
+                `).first<{
+                  totalVisits: number | null
+                  todayVisits: number | null
+                  whatsappClicks: number | null
+                  uniqueVisitors: number | null
+                }>(),
+              null
+            ),
+            queryOptional(
+              () =>
+                env.DB.prepare(
+                  "SELECT COUNT(DISTINCT visitor_hash) AS cnt FROM site_visits WHERE created_at >= datetime('now', '-5 minutes')"
+                ).first<{ cnt: number }>(),
+              { cnt: 0 }
+            ),
+            queryOptional(
+              () =>
+                env.DB.prepare("SELECT value FROM site_settings WHERE key = 'visit_count_offset' LIMIT 1").first<{
+                  value: string
+                }>(),
+              null
+            ),
           ])
 
           const sourceMap = new Map<string, number>()
@@ -1078,6 +1253,7 @@ export default {
           const totalBookings = Number(totals?.totalBookings ?? 0)
           const confirmedBookings = Number(totals?.confirmedBookings ?? 0)
           const completedTours = Number(totals?.completedTours ?? 0)
+          const visitOffset = Math.max(0, Math.floor(Number(visitOffsetRow?.value || 0) || 0))
 
           return jsonResponse(
             {
@@ -1098,6 +1274,13 @@ export default {
                 .sort((a, b) => b.count - a.count),
               alerts: alertRows.results ?? [],
               recentActivities: activities.results ?? [],
+              siteTraffic: {
+                totalVisits: Number(trafficTotals?.totalVisits ?? 0) + visitOffset,
+                todayVisits: Number(trafficTotals?.todayVisits ?? 0),
+                uniqueVisitors: Number(trafficTotals?.uniqueVisitors ?? 0),
+                onlineNow: Number(onlineTraffic?.cnt ?? 0),
+                whatsappClicks: Number(trafficTotals?.whatsappClicks ?? 0),
+              },
             },
             200,
             cors

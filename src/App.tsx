@@ -10,7 +10,7 @@ import { defaultGuides } from './data/guides'
 import { Review, reviews as defaultReviews } from './data/reviews'
 import { Category, Tour, tours as defaultTours } from './data/tours'
 import { Vehicle, vehicles as defaultVehicles } from './data/vehicles'
-import { trackEvent, updateVerificationMeta } from './lib/analytics'
+import { trackEvent, trackSiteEvent, updateVerificationMeta } from './lib/analytics'
 import { getPublicContent, getPublicPricingOverrides } from './lib/api'
 import { fetchLiveUsdToVnd, getCachedUsdToVnd } from './lib/exchangeRate'
 import { useI18n } from './lib/i18n'
@@ -297,6 +297,9 @@ export default function App() {
 
   // Dynamic canonical, title, description, robots, OG & Twitter tags (always clean without tracking params)
   useEffect(() => {
+    if (path !== '/admin' && path !== '/login' && path !== '/dang-nhap') {
+      trackSiteEvent('page_view', { path, lang })
+    }
     if (activeTour) {
       trackEvent('view_tour', { tour_id: activeTour.id, tour_name: activeTour.name })
     }

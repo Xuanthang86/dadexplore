@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import BookingDetailModal from '../components/admin/BookingDetailModal'
+import { AnalyticsRange, AnalyticsTab } from '../components/admin/AnalyticsTab'
 import { FaqsManager, ReviewsManager, ToursManager, VehiclesManager } from '../components/admin/ContentEditors'
 import { DashboardTab } from '../components/admin/DashboardTab'
 import {
@@ -53,6 +54,7 @@ import {
   deleteAdminTour,
   deleteAdminUser,
   deleteAdminVehicle,
+  fetchAdminAnalytics,
   fetchAdminAuditLogs,
   fetchAdminBlogs,
   fetchAdminBookings,
@@ -110,6 +112,7 @@ import {
   QuotationLineItem,
   ReportsData,
   ServiceType,
+  SiteAnalyticsData,
 } from '../lib/types'
 
 interface AdminPageProps {
@@ -122,6 +125,7 @@ interface AdminPageProps {
 
 type AdminTab =
   | 'dashboard'
+  | 'analytics'
   | 'reports'
   | 'bookings'
   | 'customers'
@@ -144,6 +148,7 @@ type AdminTab =
 
 const NAV_IDS: AdminTab[] = [
   'dashboard',
+  'analytics',
   'reports',
   'bookings',
   'customers',
@@ -255,6 +260,9 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
 
   // Data state strictly from Cloudflare D1 API
   const [dashboard, setDashboard] = useState<DashboardMetrics | null>(null)
+  const [analyticsData, setAnalyticsData] = useState<SiteAnalyticsData | null>(null)
+  const [analyticsRange, setAnalyticsRange] = useState<AnalyticsRange>('30d')
+  const [analyticsLoading, setAnalyticsLoading] = useState(false)
   const [reports, setReports] = useState<ReportsData | null>(null)
   const [bookings, setBookings] = useState<BookingRecord[]>([])
   const [bookingsTotal, setBookingsTotal] = useState(0)
@@ -429,6 +437,11 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
           setBookings(bRes.data.bookings)
           setBookingsTotal(bRes.data.total ?? bRes.data.bookings.length)
         }
+      } else if (activeTab === 'analytics') {
+        setAnalyticsLoading(true)
+        const res = await fetchAdminAnalytics(analyticsRange)
+        setAnalyticsLoading(false)
+        if (res.ok && res.data) setAnalyticsData(res.data)
       } else if (activeTab === 'reports') {
         const res = await fetchReports()
         if (res.ok && res.data) setReports(res.data)
@@ -513,7 +526,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
         if (res.ok && res.data) setAuditLogs(res.data.logs)
       }
     },
-    [loadBookings, tours, vehicles]
+    [loadBookings, tours, vehicles, analyticsRange]
   )
 
   useEffect(() => {
@@ -992,6 +1005,29 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
             dashboard={dashboard}
             bookings={bookings}
             onNavigateTab={t => setTab(t as AdminTab)}
+          />
+        )}
+
+        {/* ANALYTICS & TRAFFIC */}
+        {tab === 'analytics' && (
+          <AnalyticsTab
+            analytics={analyticsData}
+            loading={analyticsLoading}
+            range={analyticsRange}
+            onRangeChange={async nextRange => {
+              setAnalyticsRange(nextRange)
+              setAnalyticsLoading(true)
+              const res = await fetchAdminAnalytics(nextRange)
+              setAnalyticsLoading(false)
+              if (res.ok && res.data) setAnalyticsData(res.data)
+            }}
+            onReload={async () => {
+              setAnalyticsLoading(true)
+              const res = await fetchAdminAnalytics(analyticsRange)
+              setAnalyticsLoading(false)
+              if (res.ok && res.data) setAnalyticsData(res.data)
+            }}
+            onOpenSettings={() => setTab('settings')}
           />
         )}
 
@@ -1716,18 +1752,39 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                   ['social_tiktok', 'TikTok URL'],
                   ['ga4_id', 'GA4 Measurement ID'],
                   ['meta_pixel_id', 'Meta Pixel ID'],
+                  ['gtm_id', 'Google Tag Manager ID (GTM)'],
                   ['gsc_verification', 'Google Search Console Meta'],
+                  ['visit_count_offset', vi ? 'Số lượt truy cập nền ban đầu (cộng dồn từ site cũ)' : 'Baseline visit count offset (historical carryover)'],
                 ] as [string, string][]
               ).map(([key, label]) => (
                 <label key={key} className="text-sm font-semibold text-ink">
                   {label}
                   <input
+                    type={key === 'visit_count_offset' ? 'number' : 'text'}
+                    min={key === 'visit_count_offset' ? 0 : undefined}
                     className={fieldCls}
                     value={settings[key] ?? ''}
                     onChange={e => setSettings(prev => ({ ...prev, [key]: e.target.value }))}
                   />
                 </label>
               ))}
+              <label className="flex items-center gap-2.5 rounded-xl border border-sand bg-ivory/60 px-4 py-3 text-sm font-semibold text-ink sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={settings.public_stats_enabled !== 'false'}
+                  onChange={e =>
+                    setSettings(prev => ({
+                      ...prev,
+                      public_stats_enabled: e.target.checked ? 'true' : 'false',
+                    }))
+                  }
+                />
+                <span>
+                  {vi
+                    ? 'Hiển thị thống kê lượt truy cập (Trực tuyến / Hôm nay / Tháng / Tổng) ở chân trang chủ'
+                    : 'Show public visit statistics counter (Online / Today / Month / Total) on the homepage footer'}
+                </span>
+              </label>
               <div className="flex flex-wrap gap-3 pt-2 sm:col-span-2">
                 <button type="submit" className={btnPrimary}>
                   {vi ? 'Lưu cài đặt' : 'Save settings'}

@@ -111,11 +111,102 @@ export function loadGtm(gtmId: string) {
   document.head.appendChild(s)
 }
 
+const VISITOR_ID_KEY = 'dad_explore_visitor_id'
+
+function getOrCreateVisitorId(): string {
+  try {
+    const existing = window.localStorage.getItem(VISITOR_ID_KEY)
+    if (existing && /^[a-zA-Z0-9_-]{8,64}$/.test(existing)) return existing
+    const generated =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID().replace(/-/g, '')
+        : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`
+    window.localStorage.setItem(VISITOR_ID_KEY, generated)
+    return generated
+  } catch {
+    return `${Date.now().toString(36)}_anon`
+  }
+}
+
+function detectDeviceType(): 'mobile' | 'tablet' | 'desktop' {
+  if (typeof window === 'undefined') return 'desktop'
+  const w = window.innerWidth
+  if (w < 768) return 'mobile'
+  if (w < 1024) return 'tablet'
+  return 'desktop'
+}
+
+export type TrackedEventName =
+  | 'page_view'
+  | 'view_tour'
+  | 'generate_lead'
+  | 'contact_whatsapp'
+  | 'newsletter_signup'
+
+let lastPageTrackKey = ''
+let lastPageTrackTime = 0
+
+export function trackSiteEvent(
+  eventType: TrackedEventName,
+  options?: { path?: string; label?: string; lang?: 'en' | 'vi' }
+) {
+  try {
+    if (typeof window === 'undefined') return
+    const rawPath = (options?.path ?? window.location.pathname).split('?')[0].split('#')[0] || '/'
+    if (rawPath.startsWith('/admin') || rawPath.startsWith('/login') || rawPath.startsWith('/dang-nhap')) return
+
+    if (eventType === 'page_view') {
+      const now = Date.now()
+      const key = `${rawPath}:${options?.lang ?? ''}`
+      if (key === lastPageTrackKey && now - lastPageTrackTime < 1500) return
+      lastPageTrackKey = key
+      lastPageTrackTime = now
+    }
+
+    const attr = getAdAttribution()
+    const payload = JSON.stringify({
+      eventType,
+      path: rawPath.slice(0, 180),
+      label: options?.label?.slice(0, 120),
+      visitorId: getOrCreateVisitorId(),
+      device: detectDeviceType(),
+      referrer: document.referrer || undefined,
+      utmSource: attr?.utm_source,
+      utmMedium: attr?.utm_medium,
+      utmCampaign: attr?.utm_campaign,
+      lang: options?.lang ?? (document.documentElement.lang === 'vi' ? 'vi' : 'en'),
+    })
+
+    const endpoint = '/api/public/track'
+    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+      const blob = new Blob([payload], { type: 'application/json' })
+      navigator.sendBeacon(endpoint, blob)
+      return
+    }
+    fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+      keepalive: true,
+    }).catch(() => undefined)
+  } catch {
+    // ignore analytics runtime failures
+  }
+}
+
 export function trackEvent(
-  eventName: 'page_view' | 'view_tour' | 'generate_lead' | 'contact_whatsapp' | 'newsletter_signup',
+  eventName: TrackedEventName,
   params?: Record<string, string | number | boolean | undefined>
 ) {
   try {
+    const label =
+      typeof params?.tour_name === 'string'
+        ? params.tour_name
+        : typeof params?.source === 'string'
+          ? params.source
+          : undefined
+    trackSiteEvent(eventName, { label })
+
     if (!hasAnalyticsConsent()) return
     if (typeof window.gtag === 'function') {
       window.gtag('event', eventName, params ?? {})

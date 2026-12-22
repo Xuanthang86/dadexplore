@@ -117,6 +117,7 @@ export function formatPricingEntityName(
 export const ADMIN_NAV_LABELS: Record<AdminLang, Record<string, string>> = {
   vi: {
     dashboard: 'Tổng quan',
+    analytics: 'Đo lường & Truy cập',
     reports: 'Báo cáo',
     bookings: 'Đặt chỗ (Booking)',
     customers: 'Khách hàng (CRM)',
@@ -139,6 +140,7 @@ export const ADMIN_NAV_LABELS: Record<AdminLang, Record<string, string>> = {
   },
   en: {
     dashboard: 'Dashboard',
+    analytics: 'Analytics & Traffic',
     reports: 'Reports',
     bookings: 'Bookings',
     customers: 'Customers (CRM)',

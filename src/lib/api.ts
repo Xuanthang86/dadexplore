@@ -27,9 +27,11 @@ import type {
   PaymentRecord,
   PressMediaItem,
   PublicLookupResult,
+  PublicSiteStats,
   QuotationLineItem,
   QuotationRecord,
   ReportsData,
+  SiteAnalyticsData,
 } from './types'
 
 export interface ApiResult<T> {
@@ -119,6 +121,10 @@ export function getPublicPricingOverrides() {
   return request<{ overrides: Record<string, ServicePrice> }>('/public/pricing', { method: 'GET' })
 }
 
+export function fetchPublicStats() {
+  return request<PublicSiteStats>('/public/stats', { method: 'GET' })
+}
+
 export function getPublicContent() {
   return request<{
     settings: Record<string, string>
@@ -163,6 +169,10 @@ export function fetchDashboard() {
 
 export function fetchReports() {
   return request<ReportsData>('/admin/reports', { method: 'GET' })
+}
+
+export function fetchAdminAnalytics(range: '7d' | '30d' | '90d' | 'all' = '30d') {
+  return request<SiteAnalyticsData>(`/admin/analytics?range=${encodeURIComponent(range)}`, { method: 'GET' })
 }
 
 // --- BOOKINGS ---

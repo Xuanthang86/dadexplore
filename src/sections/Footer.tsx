@@ -1,9 +1,10 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { SITE } from '../config'
 import { trackEvent } from '../lib/analytics'
-import { subscribeNewsletter } from '../lib/api'
+import { fetchPublicStats, subscribeNewsletter } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { sendLead, wa } from '../lib/share'
+import type { PublicSiteStats } from '../lib/types'
 
 interface FooterProps {
   route?: string
@@ -17,6 +18,25 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
   const [status, setStatus] = useState('')
   const [isError, setIsError] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [visitStats, setVisitStats] = useState<PublicSiteStats | null>(null)
+
+  const showVisitStats = settings?.public_stats_enabled !== 'false'
+
+  useEffect(() => {
+    if (!showVisitStats) return
+    let active = true
+    const loadStats = () => {
+      fetchPublicStats().then(res => {
+        if (active && res.ok && res.data) setVisitStats(res.data)
+      })
+    }
+    loadStats()
+    const timer = window.setInterval(loadStats, 60_000)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [showVisitStats])
 
   const activeEmail = settings?.contact_email || SITE.email
   const activeWa = settings?.whatsapp_number || SITE.whatsapp
@@ -189,7 +209,39 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
         </form>
       </div>
 
-      <div className="mx-auto mt-8 flex max-w-[1440px] flex-col items-center justify-center gap-1 border-t border-ivory/15 px-4 pt-5 text-center text-xs text-ivory/70">
+      {showVisitStats && (
+        <div className="mx-auto mt-8 max-w-[1440px] px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-ivory/15 bg-ivory/5 px-4 py-3.5 text-xs sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-8 sm:gap-y-2 sm:px-6">
+            <div className="flex items-center gap-2">
+              <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-400" aria-hidden="true" />
+              <span className="text-ivory/70">{lang === 'vi' ? 'Đang trực tuyến:' : 'Online now:'}</span>
+              <strong className="font-semibold text-amber-soft">
+                {visitStats ? visitStats.onlineNow.toLocaleString('en-US') : '—'}
+              </strong>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-ivory/70">{lang === 'vi' ? 'Hôm nay:' : 'Today:'}</span>
+              <strong className="font-semibold text-ivory">
+                {visitStats ? visitStats.todayVisits.toLocaleString('en-US') : '—'}
+              </strong>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-ivory/70">{lang === 'vi' ? 'Tháng này:' : 'This month:'}</span>
+              <strong className="font-semibold text-ivory">
+                {visitStats ? visitStats.monthVisits.toLocaleString('en-US') : '—'}
+              </strong>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-ivory/70">{lang === 'vi' ? 'Tổng truy cập:' : 'Total visits:'}</span>
+              <strong className="font-semibold text-amber-soft">
+                {visitStats ? visitStats.totalVisits.toLocaleString('en-US') : '—'}
+              </strong>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className={`mx-auto flex max-w-[1440px] flex-col items-center justify-center gap-1 border-t border-ivory/15 px-4 pt-5 text-center text-xs text-ivory/70 ${showVisitStats ? 'mt-5' : 'mt-8'}`}>
         <p>Copyright © {new Date().getFullYear()} by {activeName}. {t('heroTitle')}.</p>
         <p className="text-ivory/55">{activeUrl}</p>
       </div>

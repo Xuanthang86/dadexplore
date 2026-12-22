@@ -264,6 +264,64 @@ export function DashboardTab({
       {/* KPI Cards */}
       {dashboard ? (
         <>
+          {dashboard.siteTraffic && (
+            <div className="rounded-2xl border border-teal/25 bg-white p-4 shadow-sm sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+                <div>
+                  <h2 className="font-serif text-base font-bold text-ink sm:text-lg">
+                    {vi ? 'Đo lường truy cập website' : 'Website traffic snapshot'}
+                  </h2>
+                </div>
+                {onNavigateTab && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('analytics')}
+                    className="rounded-full border border-teal/40 bg-teal/5 px-3.5 py-1 text-xs font-bold text-teal-dark transition hover:bg-teal hover:text-white"
+                  >
+                    {vi ? 'Xem chi tiết đo lường →' : 'View full analytics →'}
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {[
+                  {
+                    label: vi ? 'Tổng lượt truy cập' : 'Total visits',
+                    val: dashboard.siteTraffic.totalVisits.toLocaleString('en-US'),
+                    accent: 'text-teal-dark',
+                  },
+                  {
+                    label: vi ? 'Truy cập hôm nay' : 'Visits today',
+                    val: dashboard.siteTraffic.todayVisits.toLocaleString('en-US'),
+                    accent: 'text-teal',
+                  },
+                  {
+                    label: vi ? 'Đang trực tuyến' : 'Online now',
+                    val: dashboard.siteTraffic.onlineNow.toLocaleString('en-US'),
+                    accent: 'text-emerald-700',
+                    dot: true,
+                  },
+                  {
+                    label: vi ? 'Nhấp WhatsApp' : 'WhatsApp clicks',
+                    val: dashboard.siteTraffic.whatsappClicks.toLocaleString('en-US'),
+                    accent: 'text-amber',
+                  },
+                ].map(item => (
+                  <div key={item.label} className="min-w-0 rounded-xl border border-sand bg-ivory/60 px-3.5 py-3">
+                    <div className="flex items-center gap-1.5">
+                      {item.dot && (
+                        <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
+                      )}
+                      <p className="text-[11px] font-medium text-ink/70 sm:text-xs">{item.label}</p>
+                    </div>
+                    <p className={`mt-1 break-words font-serif text-lg font-bold sm:text-2xl ${item.accent}`}>
+                      {item.val}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {[
               { label: vi ? 'Tổng đơn đặt chỗ' : 'Total bookings', val: stats.total, accent: 'text-teal-dark' },

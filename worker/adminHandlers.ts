@@ -1903,6 +1903,226 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     })
   }
 
+  // ------------------------------------------------------------------
+  // 14. WEBSITE ANALYTICS & MEASUREMENT
+  // ------------------------------------------------------------------
+  if (path === '/api/admin/analytics' && method === 'GET') {
+    const deny = requirePerm(ctx, 'dashboard:read')
+    if (deny) return deny
+
+    const rangeParam = url.searchParams.get('range') || '30d'
+    const rangeDays =
+      rangeParam === '7d' ? 7 : rangeParam === '30d' ? 30 : rangeParam === '90d' ? 90 : null
+    const dateCondition = rangeDays !== null ? "AND created_at >= datetime('now', ?)" : ''
+    const dateBind = rangeDays !== null ? [`-${rangeDays} days`] : []
+
+    const safeAll = async <T,>(sql: string, binds: unknown[] = []): Promise<T[]> => {
+      try {
+        const res = await db.prepare(sql).bind(...binds).all<T>()
+        return res.results ?? []
+      } catch {
+        return []
+      }
+    }
+    const safeFirst = async <T,>(sql: string, binds: unknown[] = []): Promise<T | null> => {
+      try {
+        return await db.prepare(sql).bind(...binds).first<T>()
+      } catch {
+        return null
+      }
+    }
+
+    const [
+      summaryRow,
+      todayRow,
+      onlineRow,
+      dailyRows,
+      topPageRows,
+      topTourRows,
+      sourceRows,
+      deviceRows,
+      countryRows,
+      langRows,
+      settingsRows,
+    ] = await Promise.all([
+      safeFirst<{
+        totalVisits: number | null
+        uniqueVisitors: number | null
+        tourViews: number | null
+        whatsappClicks: number | null
+        bookingLeads: number | null
+        newsletterSignups: number | null
+      }>(
+        `SELECT
+          SUM(CASE WHEN event_type = 'page_view' THEN 1 ELSE 0 END) AS totalVisits,
+          COUNT(DISTINCT CASE WHEN event_type = 'page_view' THEN visitor_hash END) AS uniqueVisitors,
+          SUM(CASE WHEN event_type = 'view_tour' THEN 1 ELSE 0 END) AS tourViews,
+          SUM(CASE WHEN event_type = 'contact_whatsapp' THEN 1 ELSE 0 END) AS whatsappClicks,
+          SUM(CASE WHEN event_type = 'generate_lead' THEN 1 ELSE 0 END) AS bookingLeads,
+          SUM(CASE WHEN event_type = 'newsletter_signup' THEN 1 ELSE 0 END) AS newsletterSignups
+        FROM site_visits
+        WHERE 1 = 1 ${dateCondition}`,
+        dateBind
+      ),
+      safeFirst<{ todayVisits: number | null; yesterdayVisits: number | null }>(
+        `SELECT
+          SUM(CASE WHEN event_type = 'page_view' AND date(created_at) = date('now') THEN 1 ELSE 0 END) AS todayVisits,
+          SUM(CASE WHEN event_type = 'page_view' AND date(created_at) = date('now', '-1 day') THEN 1 ELSE 0 END) AS yesterdayVisits
+        FROM site_visits`
+      ),
+      safeFirst<{ cnt: number | null }>(
+        "SELECT COUNT(DISTINCT visitor_hash) AS cnt FROM site_visits WHERE created_at >= datetime('now', '-5 minutes')"
+      ),
+      safeAll<{ date: string; visits: number; uniqueVisitors: number; leads: number; whatsappClicks: number }>(
+        `SELECT
+          date(created_at) AS date,
+          SUM(CASE WHEN event_type = 'page_view' THEN 1 ELSE 0 END) AS visits,
+          COUNT(DISTINCT CASE WHEN event_type = 'page_view' THEN visitor_hash END) AS uniqueVisitors,
+          SUM(CASE WHEN event_type = 'generate_lead' THEN 1 ELSE 0 END) AS leads,
+          SUM(CASE WHEN event_type = 'contact_whatsapp' THEN 1 ELSE 0 END) AS whatsappClicks
+        FROM site_visits
+        WHERE 1 = 1 ${dateCondition}
+        GROUP BY date(created_at)
+        ORDER BY date ASC
+        LIMIT 120`,
+        dateBind
+      ),
+      safeAll<{ path: string; views: number; uniqueVisitors: number }>(
+        `SELECT
+          path,
+          COUNT(*) AS views,
+          COUNT(DISTINCT visitor_hash) AS uniqueVisitors
+        FROM site_visits
+        WHERE event_type = 'page_view' ${dateCondition}
+        GROUP BY path
+        ORDER BY views DESC
+        LIMIT 10`,
+        dateBind
+      ),
+      safeAll<{ label: string; views: number }>(
+        `SELECT
+          COALESCE(NULLIF(label, ''), path) AS label,
+          COUNT(*) AS views
+        FROM site_visits
+        WHERE event_type = 'view_tour' ${dateCondition}
+        GROUP BY COALESCE(NULLIF(label, ''), path)
+        ORDER BY views DESC
+        LIMIT 8`,
+        dateBind
+      ),
+      safeAll<{ source: string; visits: number }>(
+        `SELECT
+          COALESCE(NULLIF(utm_source, ''), NULLIF(referrer_host, ''), 'direct') AS source,
+          COUNT(*) AS visits
+        FROM site_visits
+        WHERE event_type = 'page_view' ${dateCondition}
+        GROUP BY COALESCE(NULLIF(utm_source, ''), NULLIF(referrer_host, ''), 'direct')
+        ORDER BY visits DESC
+        LIMIT 8`,
+        dateBind
+      ),
+      safeAll<{ device: string; visits: number }>(
+        `SELECT device, COUNT(*) AS visits
+        FROM site_visits
+        WHERE event_type = 'page_view' ${dateCondition}
+        GROUP BY device`,
+        dateBind
+      ),
+      safeAll<{ country: string; visits: number }>(
+        `SELECT country, COUNT(*) AS visits
+        FROM site_visits
+        WHERE event_type = 'page_view' ${dateCondition}
+        GROUP BY country
+        ORDER BY visits DESC
+        LIMIT 8`,
+        dateBind
+      ),
+      safeAll<{ lang: string; visits: number }>(
+        `SELECT lang, COUNT(*) AS visits
+        FROM site_visits
+        WHERE event_type = 'page_view' ${dateCondition}
+        GROUP BY lang`,
+        dateBind
+      ),
+      safeAll<{ key: string; value: string }>(
+        "SELECT key, value FROM site_settings WHERE key IN ('ga4_id','meta_pixel_id','gtm_id','gsc_verification','public_stats_enabled','visit_count_offset')"
+      ),
+    ])
+
+    const settingsMap: Record<string, string> = {}
+    for (const s of settingsRows) settingsMap[s.key] = s.value
+
+    const totalVisits = Number(summaryRow?.totalVisits ?? 0)
+    const uniqueVisitors = Number(summaryRow?.uniqueVisitors ?? 0)
+    const whatsappClicks = Number(summaryRow?.whatsappClicks ?? 0)
+    const bookingLeads = Number(summaryRow?.bookingLeads ?? 0)
+    const conversionRate =
+      uniqueVisitors > 0 ? Math.round(((bookingLeads + whatsappClicks) / uniqueVisitors) * 1000) / 10 : 0
+
+    const devices = { mobile: 0, desktop: 0, tablet: 0 }
+    for (const d of deviceRows) {
+      if (d.device === 'mobile') devices.mobile = Number(d.visits ?? 0)
+      else if (d.device === 'tablet') devices.tablet = Number(d.visits ?? 0)
+      else devices.desktop += Number(d.visits ?? 0)
+    }
+
+    const languages = { vi: 0, en: 0 }
+    for (const l of langRows) {
+      if (l.lang === 'vi') languages.vi = Number(l.visits ?? 0)
+      else languages.en += Number(l.visits ?? 0)
+    }
+
+    return ctx.json({
+      range: rangeParam,
+      summary: {
+        totalVisits,
+        uniqueVisitors,
+        todayVisits: Number(todayRow?.todayVisits ?? 0),
+        yesterdayVisits: Number(todayRow?.yesterdayVisits ?? 0),
+        onlineNow: Number(onlineRow?.cnt ?? 0),
+        tourViews: Number(summaryRow?.tourViews ?? 0),
+        whatsappClicks,
+        bookingLeads,
+        newsletterSignups: Number(summaryRow?.newsletterSignups ?? 0),
+        conversionRate,
+      },
+      dailySeries: dailyRows.map(d => ({
+        date: String(d.date),
+        visits: Number(d.visits ?? 0),
+        uniqueVisitors: Number(d.uniqueVisitors ?? 0),
+        leads: Number(d.leads ?? 0),
+        whatsappClicks: Number(d.whatsappClicks ?? 0),
+      })),
+      topPages: topPageRows.map(p => ({
+        path: String(p.path),
+        views: Number(p.views ?? 0),
+        uniqueVisitors: Number(p.uniqueVisitors ?? 0),
+      })),
+      topTours: topTourRows.map(t => ({
+        label: String(t.label),
+        views: Number(t.views ?? 0),
+      })),
+      sources: sourceRows.map(s => ({
+        source: String(s.source),
+        visits: Number(s.visits ?? 0),
+      })),
+      devices,
+      countries: countryRows.map(c => ({
+        country: String(c.country),
+        visits: Number(c.visits ?? 0),
+      })),
+      languages,
+      trackingConfig: {
+        ga4Configured: Boolean((settingsMap.ga4_id || '').trim()),
+        metaPixelConfigured: Boolean((settingsMap.meta_pixel_id || '').trim()),
+        gtmConfigured: Boolean((settingsMap.gtm_id || '').trim()),
+        gscConfigured: Boolean((settingsMap.gsc_verification || '').trim()),
+        publicStatsEnabled: settingsMap.public_stats_enabled !== 'false',
+        visitCountOffset: Math.max(0, Math.floor(Number(settingsMap.visit_count_offset || 0) || 0)),
+      },
+    })
+  }
+
   return null
 }
 

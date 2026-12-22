@@ -196,6 +196,58 @@ export interface DashboardMetrics {
   sourceBreakdown?: { source: string; count: number }[]
   alerts?: DashboardAlert[]
   recentActivities: AuditLogRecord[]
+  siteTraffic?: {
+    totalVisits: number
+    todayVisits: number
+    uniqueVisitors: number
+    onlineNow: number
+    whatsappClicks: number
+  }
+}
+
+export interface PublicSiteStats {
+  totalVisits: number
+  todayVisits: number
+  monthVisits: number
+  uniqueVisitors: number
+  onlineNow: number
+}
+
+export interface SiteAnalyticsData {
+  range: '7d' | '30d' | '90d' | 'all' | string
+  summary: {
+    totalVisits: number
+    uniqueVisitors: number
+    todayVisits: number
+    yesterdayVisits: number
+    onlineNow: number
+    tourViews: number
+    whatsappClicks: number
+    bookingLeads: number
+    newsletterSignups: number
+    conversionRate: number
+  }
+  dailySeries: {
+    date: string
+    visits: number
+    uniqueVisitors: number
+    leads: number
+    whatsappClicks: number
+  }[]
+  topPages: { path: string; views: number; uniqueVisitors: number }[]
+  topTours: { label: string; views: number }[]
+  sources: { source: string; visits: number }[]
+  devices: { mobile: number; desktop: number; tablet: number }
+  countries: { country: string; visits: number }[]
+  languages: { vi: number; en: number }
+  trackingConfig: {
+    ga4Configured: boolean
+    metaPixelConfigured: boolean
+    gtmConfigured: boolean
+    gscConfigured: boolean
+    publicStatsEnabled: boolean
+    visitCountOffset: number
+  }
 }
 
 export interface BlogPost {
