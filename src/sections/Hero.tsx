@@ -80,24 +80,24 @@ export default function Hero() {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-soft">
           {t('heroEyebrow')}
         </p>
-        <h1 className="mt-3 max-w-5xl text-3xl font-bold leading-[1.1] text-ivory sm:text-5xl lg:whitespace-nowrap lg:text-[3.5rem] xl:text-6xl">
+        <h1 className="mt-2.5 max-w-5xl text-[1.65rem] font-bold leading-[1.15] text-ivory sm:mt-3 sm:text-5xl lg:whitespace-nowrap lg:text-[3.5rem] xl:text-6xl">
           {t('heroTitle')}
         </h1>
-        <p className="mt-4 max-w-2xl text-justify text-base leading-relaxed text-ivory/90 sm:text-lg">
+        <p className="mt-3 max-w-2xl text-justify text-sm leading-relaxed text-ivory/90 sm:mt-4 sm:text-lg">
           {t('heroSub')}
         </p>
-        <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
+        <div className="mt-5 grid grid-cols-2 gap-2 sm:mt-6 sm:flex sm:flex-wrap sm:gap-3">
           <button
             type="button"
             onClick={() => document.getElementById('tours')?.scrollIntoView({ behavior: 'smooth' })}
-            className="rounded-full bg-amber px-4 py-3 text-center text-sm font-bold leading-snug text-ink shadow-sm transition hover:brightness-95 sm:px-6"
+            className="rounded-full bg-amber px-3.5 py-2 text-center text-xs font-bold leading-snug text-ink shadow-sm transition hover:brightness-95 sm:px-6 sm:py-3 sm:text-sm"
           >
             {t('viewTours')}
           </button>
           <button
             type="button"
             onClick={() => document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' })}
-            className="rounded-full bg-teal px-4 py-3 text-center text-sm font-semibold leading-snug text-white shadow-sm transition hover:bg-teal-dark sm:px-6"
+            className="rounded-full bg-teal px-3.5 py-2 text-center text-xs font-semibold leading-snug text-white shadow-sm transition hover:bg-teal-dark sm:px-6 sm:py-3 sm:text-sm"
           >
             {t('bookNow')}
           </button>
@@ -109,7 +109,7 @@ export default function Hero() {
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="col-span-2 rounded-full border border-ivory/60 bg-ivory/10 px-6 py-3 text-center text-sm font-semibold leading-snug text-ivory backdrop-blur-sm transition hover:bg-ivory/20"
+            className="col-span-2 rounded-full border border-ivory/60 bg-ivory/10 px-4 py-2 text-center text-xs font-semibold leading-snug text-ivory backdrop-blur-sm transition hover:bg-ivory/20 sm:px-6 sm:py-3 sm:text-sm"
           >
             {t('chat')}
           </a>

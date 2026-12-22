@@ -91,7 +91,7 @@ import {
 import { useI18n } from '../lib/i18n'
 import { readLocalStore } from '../lib/localStore'
 import { PriceMode, PriceUnit, ServicePrice } from '../lib/pricing'
-import { canAccessTab, hasPermission, roleSummary } from '../lib/rbac'
+import { canAccessTab, hasPermission } from '../lib/rbac'
 import {
   AdminUser,
   AuditLogRecord,
@@ -893,9 +893,6 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                       {roleLabel(user.role, lang)}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-[11px] leading-snug text-ink/65">
-                    {roleSummary(user.role, lang)}
-                  </p>
                 </div>
 
                 <div className="p-1.5">
@@ -2207,7 +2204,6 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                   {roleLabel(user.role, lang)}
                 </span>
               </div>
-              <p className="mt-1 text-ink/65">{roleSummary(user.role, lang)}</p>
             </div>
             <label className="block text-sm font-semibold text-ink">
               {vi ? 'Họ tên *' : 'Full name *'}

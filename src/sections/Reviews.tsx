@@ -237,7 +237,7 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
           {lang === 'vi' ? 'Cảm nhận du khách' : 'Guest Testimonials'}
         </p>
-        <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">{t('readFeel')}</h2>
+        <h2 className="mt-2 text-2xl font-bold text-ink md:text-4xl">{t('readFeel')}</h2>
         <p className="mt-2 text-justify text-sm leading-relaxed text-ink/75">{t('reviewsIntro')}</p>
       </div>
 

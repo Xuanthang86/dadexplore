@@ -471,7 +471,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
             {lang === 'vi' ? 'Đặt dịch vụ & Báo giá' : 'Booking Engine & Trip Builder'}
           </p>
-          <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">
+          <h2 className="mt-2 text-2xl font-bold text-ink md:text-4xl">
             {lang === 'vi' ? 'Đặt tour, xe riêng hoặc đưa đón sân bay' : 'Book a Tour, Private Car, or Custom Trip'}
           </h2>
           <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80 md:text-base">
@@ -894,7 +894,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-full bg-teal px-6 py-3.5 text-center text-base font-bold leading-snug text-white shadow-sm transition hover:bg-teal-dark disabled:opacity-60"
+              className="w-full rounded-full bg-teal px-4 py-2.5 text-center text-xs font-bold leading-snug text-white shadow-sm transition hover:bg-teal-dark disabled:opacity-60 sm:px-6 sm:py-3.5 sm:text-base"
             >
               {lang === 'vi'
                 ? 'Kiểm tra & Gửi yêu cầu đặt dịch vụ'
@@ -904,7 +904,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
 
           <aside className="min-w-0 space-y-5 lg:col-span-6">
             <div className="rounded-2xl border border-ink/10 bg-white p-6 shadow-sm">
-              <h3 className="font-serif text-2xl font-bold text-teal-dark">
+              <h3 className="font-serif text-xl font-bold text-teal-dark sm:text-2xl">
                 {lang === 'vi' ? 'Tóm tắt chi phí' : 'Pricing Summary'}
               </h3>
               <p className="mt-1 text-sm font-medium text-ink/70">{activeServiceName}</p>
@@ -960,7 +960,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                   {copied ? (lang === 'vi' ? 'Đã chép' : 'Copied') : lang === 'vi' ? 'Sao chép' : 'Copy'}
                 </button>
               </div>
-              <pre className="mt-3 max-h-[26rem] overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-ivory p-4 font-sans text-[15px] leading-relaxed text-ink/90">
+              <pre className="mt-3 max-h-[26rem] overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-ivory p-3.5 font-sans text-xs leading-relaxed text-ink/90 sm:p-4 sm:text-[15px]">
                 {previewMsg}
               </pre>
               <a
@@ -970,7 +970,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                 onClick={() =>
                   trackEvent('contact_whatsapp', { source: 'builder_preview', service: activeServiceName })
                 }
-                className="mt-4 block rounded-full bg-amber px-6 py-3.5 text-center text-base font-bold leading-snug text-ink shadow-sm transition hover:brightness-95"
+                className="mt-4 block rounded-full bg-amber px-4 py-2.5 text-center text-xs font-bold leading-snug text-ink shadow-sm transition hover:brightness-95 sm:px-6 sm:py-3.5 sm:text-base"
               >
                 {t('send')}
               </a>
@@ -1160,9 +1160,13 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                         setConfirmation(null)
                         onNavigate('/track-booking')
                       }}
-                      className="rounded-full border border-sand bg-ivory px-4 py-2.5 text-sm font-semibold text-teal-dark hover:border-teal"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-sand bg-ivory px-4 py-2.5 text-sm font-semibold text-teal-dark transition hover:border-teal"
                     >
-                      {lang === 'vi' ? 'Tra cứu trạng thái →' : 'Track status →'}
+                      <span>{lang === 'vi' ? 'Tra cứu trạng thái' : 'Track status'}</span>
+                      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="M12 5l7 7-7 7" />
+                      </svg>
                     </button>
                   )}
                   <a
@@ -1190,7 +1194,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                     type="button"
                     disabled={submitting}
                     onClick={() => setReviewing(false)}
-                    className="rounded-full border border-ink/20 bg-white px-5 py-3 text-sm font-semibold text-ink hover:border-teal"
+                    className="rounded-full border border-ink/20 bg-white px-4 py-2 text-xs font-semibold text-ink hover:border-teal sm:px-5 sm:py-3 sm:text-sm"
                   >
                     {lang === 'vi' ? 'Quay lại chỉnh sửa' : 'Back to edit'}
                   </button>
@@ -1198,7 +1202,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                     type="button"
                     disabled={submitting}
                     onClick={handleConfirmSubmit}
-                    className="rounded-full bg-teal px-7 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark disabled:opacity-60"
+                    className="rounded-full bg-teal px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-teal-dark disabled:opacity-60 sm:px-7 sm:py-3 sm:text-sm"
                   >
                     {submitting
                       ? t('sending')

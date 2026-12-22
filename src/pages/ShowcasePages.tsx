@@ -152,7 +152,7 @@ export function GalleryPage({ onBack }: { onBack: () => void }) {
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
           {lang === 'vi' ? 'Góc nhìn miền Trung' : 'Central Vietnam Highlights'}
         </p>
-        <h1 className="mt-2 font-serif text-3xl font-bold text-teal-dark md:text-4xl">
+        <h1 className="mt-2 font-serif text-2xl font-bold text-teal-dark md:text-4xl">
           {t('gallery')}
         </h1>
 
@@ -374,7 +374,7 @@ export function ReviewsPage({
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
           {lang === 'vi' ? 'Cảm nhận du khách' : 'Guest Testimonials'}
         </p>
-        <h1 className="mt-2 font-serif text-3xl font-bold text-teal-dark md:text-4xl">
+        <h1 className="mt-2 font-serif text-2xl font-bold text-teal-dark md:text-4xl">
           {t('readFeel')}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-ink/75">{t('reviewsIntro')}</p>

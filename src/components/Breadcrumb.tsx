@@ -12,16 +12,18 @@ export function Breadcrumb({ items, className = 'mb-5' }: BreadcrumbProps) {
   return (
     <nav
       aria-label="Breadcrumb"
-      className={`${className} flex max-w-full items-center`}
+      className={`${className} flex max-w-full items-center overflow-hidden`}
     >
-      <ol className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl border border-teal-dark/15 bg-white/90 px-3 py-1.5 text-sm leading-none text-ink/75 shadow-sm sm:px-3.5 sm:py-2">
+      <ol className="inline-flex max-w-full flex-nowrap items-center gap-x-1 rounded-xl border border-teal-dark/15 bg-white/90 px-2.5 py-1.5 text-xs leading-none text-ink/75 shadow-sm sm:gap-x-1.5 sm:px-3.5 sm:py-2 sm:text-sm">
         {items.map((item, idx) => {
           const isFirst = idx === 0
           const isLast = idx === items.length - 1
           return (
             <li
               key={`${item.label}-${idx}`}
-              className="inline-flex min-w-0 max-w-full items-center gap-1.5"
+              className={`inline-flex items-center gap-1 sm:gap-1.5 ${
+                isLast ? 'min-w-0 flex-1 overflow-hidden' : 'shrink-0'
+              }`}
             >
               {!isFirst && (
                 <svg
@@ -41,7 +43,7 @@ export function Breadcrumb({ items, className = 'mb-5' }: BreadcrumbProps) {
                 <button
                   type="button"
                   onClick={item.onClick}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-1 py-0.5 font-semibold text-teal-dark transition hover:bg-teal-dark/5 hover:text-teal focus:outline-none focus:ring-2 focus:ring-teal/25"
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1 py-0.5 font-semibold text-teal-dark transition hover:bg-teal-dark/5 hover:text-teal focus:outline-none focus:ring-2 focus:ring-teal/25 sm:gap-1.5"
                 >
                   {isFirst && (
                     <svg
@@ -62,7 +64,8 @@ export function Breadcrumb({ items, className = 'mb-5' }: BreadcrumbProps) {
                 </button>
               ) : (
                 <span
-                  className="break-words px-1 py-0.5 font-medium leading-snug text-ink/80"
+                  title={item.label}
+                  className="min-w-0 truncate px-1 py-0.5 font-medium leading-snug text-ink/80"
                   aria-current={isLast ? 'page' : undefined}
                 >
                   {item.label}

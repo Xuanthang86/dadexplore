@@ -116,7 +116,7 @@ export default function TourDetailPage({
             <span className="w-fit rounded bg-sand px-2.5 py-1 text-xs font-semibold text-ink">
               {catLabel}
             </span>
-            <h1 className="mt-3 text-3xl font-bold text-teal-dark md:text-4xl">{name}</h1>
+            <h1 className="mt-3 text-2xl font-bold text-teal-dark md:text-4xl">{name}</h1>
             <p className="mt-3 text-justify text-sm leading-relaxed text-ink/85">{description}</p>
 
             <div className="mt-5 rounded-xl border border-sand bg-ivory p-4">
@@ -151,7 +151,7 @@ export default function TourDetailPage({
               <button
                 type="button"
                 onClick={() => onBookTour(tour)}
-                className="w-full rounded-full bg-teal px-5 py-3 text-center text-sm font-semibold leading-snug text-white transition hover:bg-teal-dark"
+                className="w-full rounded-full bg-teal px-4 py-2 text-center text-xs font-semibold leading-snug text-white transition hover:bg-teal-dark sm:px-5 sm:py-3 sm:text-sm"
               >
                 {t('bookNow')} - {name}
               </button>
@@ -159,7 +159,7 @@ export default function TourDetailPage({
                 href={wa(waMsg, whatsappNumber)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block rounded-full bg-amber px-5 py-3 text-center text-sm font-bold leading-snug text-ink transition hover:brightness-95"
+                className="block rounded-full bg-amber px-4 py-2 text-center text-xs font-bold leading-snug text-ink transition hover:brightness-95 sm:px-5 sm:py-3 sm:text-sm"
               >
                 {t('bookWa')}
               </a>
@@ -177,7 +177,7 @@ export default function TourDetailPage({
         <div className="mt-8 grid gap-6 md:mt-10 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-8">
             <section>
-              <h2 className="text-2xl font-bold text-ink">
+              <h2 className="text-xl font-bold text-ink sm:text-2xl">
                 {lang === 'vi' ? 'Lịch trình chi tiết' : 'Detailed Itinerary'}
               </h2>
               <ol className="mt-4 space-y-3 border-l-2 border-teal/40 pl-5">

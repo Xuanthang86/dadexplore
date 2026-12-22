@@ -86,7 +86,7 @@ export function ToursCatalogPage({
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
             {lang === 'vi' ? 'Danh mục tour riêng' : 'Private Tour Collection'}
           </p>
-          <h1 className="mt-2 font-serif text-3xl font-bold text-ink md:text-4xl">
+          <h1 className="mt-2 font-serif text-2xl font-bold text-ink md:text-4xl">
             {lang === 'vi'
               ? 'Tour Đà Nẵng, Bà Nà Hills, Hội An & Huế'
               : 'Private Tours Across Da Nang, Hoi An & Hue'}
@@ -340,7 +340,7 @@ export function PrivateCarsPage({
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
             {lang === 'vi' ? 'Đội xe riêng & Đưa đón sân bay DAD' : 'Private Fleet & Airport Transfers'}
           </p>
-          <h1 className="mt-2 font-serif text-3xl font-bold text-ink md:text-4xl">
+          <h1 className="mt-2 font-serif text-2xl font-bold text-ink md:text-4xl">
             {lang === 'vi' ? 'Xe riêng 4 – 7 – 9 – 16 chỗ' : 'Private Cars (4, 7, 9 & 16 Seats)'}
           </h1>
           <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80">
@@ -542,7 +542,7 @@ export function AboutPage({ destinations, onBack, onNavigate, whatsappNumber }: 
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
             {lang === 'vi' ? 'Câu chuyện thương hiệu' : 'Our Story'}
           </p>
-          <h1 className="mt-2 font-serif text-3xl font-bold text-ink md:text-4xl">
+          <h1 className="mt-2 font-serif text-2xl font-bold text-ink md:text-4xl">
             {lang === 'vi' ? 'Về DAD Explore & Hoang Ngo' : 'About DAD Explore & Founder Story'}
           </h1>
           <p className="mt-4 text-justify text-sm leading-relaxed text-ink/90 md:text-base">
@@ -742,7 +742,7 @@ export function FaqPage({ items, onBack, onNavigate, whatsappNumber }: FaqPagePr
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
           {lang === 'vi' ? 'Trung tâm giải đáp' : 'Help Center'}
         </p>
-        <h1 className="mt-2 font-serif text-3xl font-bold text-ink md:text-4xl">
+        <h1 className="mt-2 font-serif text-2xl font-bold text-ink md:text-4xl">
           {lang === 'vi' ? 'Câu hỏi thường gặp' : 'Frequently Asked Questions'}
         </h1>
         <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80">

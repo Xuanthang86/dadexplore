@@ -28,7 +28,7 @@ export default function PrivateCars({ vehicles, onBookCar, usdToVnd, whatsappNum
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
               {lang === 'vi' ? 'Đội xe riêng & Đưa đón sân bay' : 'Private Car Services & Airport Transfers'}
             </p>
-            <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">
+            <h2 className="mt-2 text-2xl font-bold text-ink md:text-4xl">
               {lang === 'vi' ? 'Xe riêng 4 – 7 – 9 – 16 chỗ' : 'Private Cars (4, 7, 9 & 16 Seats)'}
             </h2>
             <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80">

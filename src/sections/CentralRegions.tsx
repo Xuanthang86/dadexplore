@@ -68,7 +68,7 @@ export default function CentralRegions({ onOpenTourSlug, destinations }: Central
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
           {lang === 'vi' ? 'Điểm đến cốt lõi' : 'Explore Central Vietnam'}
         </p>
-        <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">
+        <h2 className="mt-2 text-2xl font-bold text-ink md:text-4xl">
           {lang === 'vi' ? 'Miền Trung Việt Nam' : 'Central Regions of Vietnam'}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-ink/75 md:text-[15px]">
@@ -111,9 +111,13 @@ export default function CentralRegions({ onOpenTourSlug, destinations }: Central
                   <button
                     type="button"
                     onClick={() => onOpenTourSlug(dest.relatedTourSlug)}
-                    className="text-sm font-bold text-teal hover:text-teal-dark hover:underline"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-teal/30 bg-teal/5 px-3.5 py-1.5 text-xs font-bold text-teal-dark transition hover:border-teal hover:bg-teal hover:text-white"
                   >
-                    {lang === 'vi' ? 'Xem lịch trình liên quan →' : 'View related tour →'}
+                    <span>{lang === 'vi' ? 'Xem lịch trình liên quan' : 'View related tour'}</span>
+                    <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M5 12h14" />
+                      <path d="M12 5l7 7-7 7" />
+                    </svg>
                   </button>
                 </div>
               </div>

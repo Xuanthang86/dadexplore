@@ -36,7 +36,7 @@ export default function WhyChooseUs() {
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
           {lang === 'vi' ? 'Cam kết phục vụ' : 'Our Promise'}
         </p>
-        <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">
+        <h2 className="mt-2 text-2xl font-bold text-ink md:text-4xl">
           {lang === 'vi' ? 'Vì sao chọn DAD Explore' : 'Why Choose DAD Explore'}
         </h2>
       </div>

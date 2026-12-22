@@ -72,7 +72,7 @@ export default function BlogPage({
             </span>
           </div>
 
-          <h1 className="mt-3 font-serif text-3xl font-bold leading-tight text-ink sm:text-4xl lg:text-[2.75rem]">
+          <h1 className="mt-3 font-serif text-2xl font-bold leading-tight text-ink sm:text-4xl lg:text-[2.75rem]">
             {title}
           </h1>
         </div>
@@ -223,7 +223,7 @@ export default function BlogPage({
     return (
       <section className="mx-auto max-w-3xl px-4 py-12 text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">404</p>
-        <h1 className="mt-2 font-serif text-3xl font-bold text-ink">
+        <h1 className="mt-2 font-serif text-2xl font-bold text-ink md:text-3xl">
           {lang === 'vi' ? 'Không tìm thấy bài viết' : 'Article not found'}
         </h1>
         <p className="mt-2 text-sm text-ink/75">
@@ -264,7 +264,7 @@ export default function BlogPage({
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
           {lang === 'vi' ? 'Cẩm nang miền Trung' : 'Central Vietnam Travel Guide'}
         </p>
-        <h1 className="mt-2 font-serif text-3xl font-bold text-ink md:text-4xl">
+        <h1 className="mt-2 font-serif text-2xl font-bold text-ink md:text-4xl">
           {lang === 'vi' ? 'Kinh nghiệm du lịch Đà Nẵng, Hội An & Huế' : 'Stories & Local Tips'}
         </h1>
         <p className="mt-2 text-justify text-base leading-relaxed text-ink/80">
@@ -357,8 +357,12 @@ export default function BlogPage({
                       {excerpt}
                     </p>
                   )}
-                  <span className="mt-auto pt-4 text-sm font-semibold text-teal group-hover:underline">
-                    {lang === 'vi' ? 'Đọc bài viết →' : 'Read article →'}
+                  <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold text-teal transition group-hover:text-teal-dark">
+                    <span>{lang === 'vi' ? 'Đọc bài viết' : 'Read article'}</span>
+                    <svg className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M5 12h14" />
+                      <path d="M12 5l7 7-7 7" />
+                    </svg>
                   </span>
                 </div>
               </button>

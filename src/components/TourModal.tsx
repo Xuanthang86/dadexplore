@@ -162,11 +162,11 @@ export default function TourModal({
             )}
           </div>
 
-          <div className="mt-auto space-y-2.5 pt-6">
+          <div className="mt-auto space-y-2 pt-5 sm:space-y-2.5 sm:pt-6">
             <button
               type="button"
               onClick={() => onFullDetail(tour.slug)}
-              className="block w-full rounded-full bg-teal px-5 py-3 text-center text-sm font-semibold leading-snug text-white transition hover:bg-teal-dark"
+              className="block w-full rounded-full bg-teal px-4 py-2 text-center text-xs font-semibold leading-snug text-white transition hover:bg-teal-dark sm:px-5 sm:py-3 sm:text-sm"
             >
               {t('fullDetails')}
             </button>
@@ -174,7 +174,7 @@ export default function TourModal({
               <button
                 type="button"
                 onClick={() => onCustomize(tour)}
-                className="rounded-full bg-amber px-4 py-2.5 text-center text-xs font-bold leading-snug text-ink transition hover:brightness-95"
+                className="rounded-full bg-amber px-3 py-2 text-center text-xs font-bold leading-snug text-ink transition hover:brightness-95 sm:px-4 sm:py-2.5"
               >
                 {t('customizeThisTour')}
               </button>
@@ -182,7 +182,7 @@ export default function TourModal({
                 href={wa(msg, whatsappNumber)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full border border-teal bg-white px-4 py-2.5 text-center text-xs font-semibold leading-snug text-teal transition hover:bg-teal hover:text-white"
+                className="rounded-full border border-teal bg-white px-3 py-2 text-center text-xs font-semibold leading-snug text-teal transition hover:bg-teal hover:text-white sm:px-4 sm:py-2.5"
               >
                 {t('bookWa')}
               </a>

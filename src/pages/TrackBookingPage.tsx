@@ -125,7 +125,7 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
         ]}
       />
 
-      <h1 className="text-3xl font-bold text-teal-dark md:text-4xl">
+      <h1 className="text-2xl font-bold text-teal-dark md:text-4xl">
         {lang === 'vi' ? 'Tra cứu & Quản lý Booking' : 'Track & Manage Your Booking'}
       </h1>
       <p className="mt-2 max-w-2xl text-justify text-sm leading-relaxed text-ink/80">
@@ -179,9 +179,13 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 inline-block font-semibold text-teal underline"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-600/35 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-800 transition hover:border-emerald-600 hover:bg-emerald-600 hover:text-white"
           >
-            {lang === 'vi' ? 'Hỗ trợ nhanh qua WhatsApp →' : 'Get fast help on WhatsApp →'}
+            <span>{lang === 'vi' ? 'Hỗ trợ nhanh qua WhatsApp' : 'Get fast help on WhatsApp'}</span>
+            <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="M12 5l7 7-7 7" />
+            </svg>
           </a>
         </div>
       )}

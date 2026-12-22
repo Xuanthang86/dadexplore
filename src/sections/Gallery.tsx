@@ -152,7 +152,7 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
             {lang === 'vi' ? 'Góc nhìn miền Trung' : 'Central Vietnam Highlights'}
           </p>
-          <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">{t('gallery')}</h2>
+          <h2 className="mt-2 text-2xl font-bold text-ink md:text-4xl">{t('gallery')}</h2>
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
             <p className="min-w-0 flex-1 text-sm leading-relaxed text-ink/75">{t('gallerySubtitle')}</p>

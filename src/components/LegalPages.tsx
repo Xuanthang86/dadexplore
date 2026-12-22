@@ -101,7 +101,7 @@ export function PolicyPage({
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
               {t('legalUpdated')}: {updatedDisplay}
             </p>
-            <h1 className="mt-2 font-serif text-3xl font-bold text-teal-dark md:text-4xl">
+            <h1 className="mt-2 font-serif text-2xl font-bold text-teal-dark md:text-4xl">
               {lang === 'vi' ? doc.titleVi : doc.titleEn}
             </h1>
             <p className="mt-3 text-justify text-sm leading-relaxed text-ink/80 md:text-base">
@@ -262,7 +262,7 @@ export function ContactPage({
         ]}
       />
 
-      <h1 className="text-4xl font-bold text-teal-dark">{t('contact')}</h1>
+      <h1 className="text-2xl font-bold text-teal-dark md:text-4xl">{t('contact')}</h1>
       <p className="mt-3 text-sm leading-relaxed text-ink/80 md:text-[15px]">
         {lang === 'vi'
           ? 'Đội ngũ gia đình DAD Explore tại Đà Nẵng sẵn sàng tư vấn lịch trình và báo giá xe riêng (4-7-9-16 chỗ).'
@@ -334,14 +334,14 @@ export function ContactPage({
 
           <div className="border-t border-sand pt-5">
             <h3 className="text-sm font-bold uppercase tracking-wide text-ink/70">{t('socialLabel')}</h3>
-            <div className="mt-2 flex flex-wrap gap-3 text-sm font-medium">
+            <div className="mt-2 grid grid-cols-3 gap-2 text-xs font-medium sm:flex sm:flex-wrap sm:gap-3 sm:text-sm">
               {Object.entries(activeSocial).map(([platform, href]) => (
                 <a
                   key={platform}
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-full border border-sand px-3.5 py-1.5 hover:border-teal hover:text-teal"
+                  className="whitespace-nowrap rounded-full border border-sand px-2.5 py-1.5 text-center hover:border-teal hover:text-teal sm:px-3.5"
                 >
                   {platform}
                 </a>

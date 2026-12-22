@@ -10,7 +10,7 @@ export default function About() {
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
               {lang === 'vi' ? 'Câu chuyện thương hiệu' : 'Our Story'}
             </p>
-            <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">
+            <h2 className="mt-2 text-2xl font-bold text-ink md:text-4xl">
               {lang === 'vi' ? 'Về DAD Explore & Hoang Ngo' : 'About DAD Explore & Founder Story'}
             </h2>
             <p className="mt-3 text-justify leading-relaxed text-ink/90">

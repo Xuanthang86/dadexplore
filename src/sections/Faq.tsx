@@ -19,7 +19,7 @@ export default function Faq({ items, onNavigate }: FaqProps) {
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
           {lang === 'vi' ? 'Câu hỏi thường gặp' : 'Common Questions'}
         </p>
-        <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">{t('faq')}</h2>
+        <h2 className="mt-2 text-2xl font-bold text-ink md:text-4xl">{t('faq')}</h2>
         <p className="mt-2 text-sm text-ink/75">
           {lang === 'vi'
             ? 'Tóm tắt các câu hỏi được quan tâm nhất trước khi đặt tour và xe riêng.'

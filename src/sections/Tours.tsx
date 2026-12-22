@@ -77,7 +77,7 @@ export default function Tours({ tours, filter, setFilter, onOpenDetail, onCustom
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
             {lang === 'vi' ? 'Lịch trình nổi bật' : 'Combo Tours & Private Routes'}
           </p>
-          <h2 className="mt-2 text-3xl font-bold text-ink md:text-4xl">{t('tours')}</h2>
+          <h2 className="mt-2 text-2xl font-bold text-ink md:text-4xl">{t('tours')}</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink/75 md:text-[15px]">{t('toursSubtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -225,9 +225,13 @@ export default function Tours({ tours, filter, setFilter, onOpenDetail, onCustom
                     href={waHref(x)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 block text-center text-xs font-medium text-teal-dark underline-offset-2 hover:underline"
+                    className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-emerald-600/30 bg-emerald-50/75 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:border-emerald-600 hover:bg-emerald-600 hover:text-white"
                   >
-                    {t('bookWa')} →
+                    <span>{t('bookWa')}</span>
+                    <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M5 12h14" />
+                      <path d="M12 5l7 7-7 7" />
+                    </svg>
                   </a>
                 </div>
               </article>
