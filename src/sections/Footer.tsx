@@ -176,72 +176,72 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
           </div>
         </nav>
 
-        <form onSubmit={sub} className="min-w-0 md:col-span-4">
-          <label htmlFor="nl" className="text-sm font-semibold text-ivory">
-            {t('newsletterTitle')}
-          </label>
-          <p className="mt-1 text-justify text-xs text-ivory/70">
-            {t('newsletterSub').replace('{count}', activeSubscribers)}
-          </p>
-          <div className="mt-3 flex gap-2">
-            <input
-              id="nl"
-              type="email"
-              required
-              placeholder={t('yourEmail')}
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              className="min-w-0 flex-1 rounded-lg px-3 py-2 text-sm text-ink"
-            />
-            <button
-              type="submit"
-              disabled={submitting}
-              className="shrink-0 rounded-lg bg-amber px-4 py-2 text-sm font-bold text-ink hover:brightness-95 disabled:opacity-60"
-            >
-              {submitting ? '...' : t('subscribe')}
-            </button>
-          </div>
-          {status && (
-            <p role="status" className={`mt-2 text-xs ${isError ? 'text-red-300' : 'text-amber-soft'}`}>
-              {status}
+        <div className="flex min-w-0 flex-col justify-between gap-6 md:col-span-4">
+          <form onSubmit={sub} className="min-w-0">
+            <label htmlFor="nl" className="text-sm font-semibold text-ivory">
+              {t('newsletterTitle')}
+            </label>
+            <p className="mt-1 text-justify text-xs text-ivory/70">
+              {t('newsletterSub').replace('{count}', activeSubscribers)}
             </p>
+            <div className="mt-3 flex gap-2">
+              <input
+                id="nl"
+                type="email"
+                required
+                placeholder={t('yourEmail')}
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                className="min-w-0 flex-1 rounded-lg px-3 py-2 text-sm text-ink"
+              />
+              <button
+                type="submit"
+                disabled={submitting}
+                className="shrink-0 rounded-lg bg-amber px-4 py-2 text-sm font-bold text-ink hover:brightness-95 disabled:opacity-60"
+              >
+                {submitting ? '...' : t('subscribe')}
+              </button>
+            </div>
+            {status && (
+              <p role="status" className={`mt-2 text-xs ${isError ? 'text-red-300' : 'text-amber-soft'}`}>
+                {status}
+              </p>
+            )}
+          </form>
+
+          {showVisitStats && (
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-xl border border-ivory/15 bg-ivory/5 px-4 py-3 text-xs">
+              <div className="flex items-center gap-1.5 whitespace-nowrap">
+                <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-400" aria-hidden="true" />
+                <span className="text-ivory/70">{lang === 'vi' ? 'Đang trực tuyến:' : 'Online now:'}</span>
+                <strong className="font-semibold text-amber-soft">
+                  {visitStats ? visitStats.onlineNow.toLocaleString('en-US') : '-'}
+                </strong>
+              </div>
+              <div className="flex items-center gap-1.5 whitespace-nowrap">
+                <span className="text-ivory/70">{lang === 'vi' ? 'Hôm nay:' : 'Today:'}</span>
+                <strong className="font-semibold text-ivory">
+                  {visitStats ? visitStats.todayVisits.toLocaleString('en-US') : '-'}
+                </strong>
+              </div>
+              <div className="flex items-center gap-1.5 whitespace-nowrap">
+                <span className="text-ivory/70">{lang === 'vi' ? 'Tháng này:' : 'This month:'}</span>
+                <strong className="font-semibold text-ivory">
+                  {visitStats ? visitStats.monthVisits.toLocaleString('en-US') : '-'}
+                </strong>
+              </div>
+              <div className="flex items-center gap-1.5 whitespace-nowrap">
+                <span className="text-ivory/70">{lang === 'vi' ? 'Tổng truy cập:' : 'Total visits:'}</span>
+                <strong className="font-semibold text-amber-soft">
+                  {visitStats ? visitStats.totalVisits.toLocaleString('en-US') : '-'}
+                </strong>
+              </div>
+            </div>
           )}
-        </form>
+        </div>
       </div>
 
-      {showVisitStats && (
-        <div className="mx-auto mt-8 max-w-[1440px] px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-ivory/15 bg-ivory/5 px-4 py-3.5 text-xs sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-8 sm:gap-y-2 sm:px-6">
-            <div className="flex items-center gap-2">
-              <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-400" aria-hidden="true" />
-              <span className="text-ivory/70">{lang === 'vi' ? 'Đang trực tuyến:' : 'Online now:'}</span>
-              <strong className="font-semibold text-amber-soft">
-                {visitStats ? visitStats.onlineNow.toLocaleString('en-US') : '-'}
-              </strong>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-ivory/70">{lang === 'vi' ? 'Hôm nay:' : 'Today:'}</span>
-              <strong className="font-semibold text-ivory">
-                {visitStats ? visitStats.todayVisits.toLocaleString('en-US') : '-'}
-              </strong>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-ivory/70">{lang === 'vi' ? 'Tháng này:' : 'This month:'}</span>
-              <strong className="font-semibold text-ivory">
-                {visitStats ? visitStats.monthVisits.toLocaleString('en-US') : '-'}
-              </strong>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-ivory/70">{lang === 'vi' ? 'Tổng truy cập:' : 'Total visits:'}</span>
-              <strong className="font-semibold text-amber-soft">
-                {visitStats ? visitStats.totalVisits.toLocaleString('en-US') : '-'}
-              </strong>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className={`mx-auto flex max-w-[1440px] flex-col items-center justify-center gap-1 border-t border-ivory/15 px-4 pt-5 text-center text-xs text-ivory/70 ${showVisitStats ? 'mt-5' : 'mt-8'}`}>
+      <div className="mx-auto mt-8 flex max-w-[1440px] flex-col items-center justify-center gap-1 border-t border-ivory/15 px-4 pt-5 text-center text-xs text-ivory/70 sm:px-6 lg:px-8">
         <p>Copyright © {new Date().getFullYear()} by {activeName}. {t('heroTitle')}.</p>
         <p className="text-ivory/55">{activeUrl}</p>
       </div>
