@@ -86,18 +86,18 @@ export default function Hero() {
         <p className="mt-4 max-w-2xl text-justify text-base leading-relaxed text-ivory/90 sm:text-lg">
           {t('heroSub')}
         </p>
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
           <button
             type="button"
             onClick={() => document.getElementById('tours')?.scrollIntoView({ behavior: 'smooth' })}
-            className="rounded-full bg-amber px-6 py-3 text-center text-sm font-bold leading-snug text-ink shadow-sm transition hover:brightness-95"
+            className="rounded-full bg-amber px-4 py-3 text-center text-sm font-bold leading-snug text-ink shadow-sm transition hover:brightness-95 sm:px-6"
           >
             {t('viewTours')}
           </button>
           <button
             type="button"
             onClick={() => document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' })}
-            className="rounded-full bg-teal px-6 py-3 text-center text-sm font-semibold leading-snug text-white shadow-sm transition hover:bg-teal-dark"
+            className="rounded-full bg-teal px-4 py-3 text-center text-sm font-semibold leading-snug text-white shadow-sm transition hover:bg-teal-dark sm:px-6"
           >
             {t('bookNow')}
           </button>
@@ -109,7 +109,7 @@ export default function Hero() {
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-full border border-ivory/60 bg-ivory/10 px-6 py-3 text-center text-sm font-semibold leading-snug text-ivory backdrop-blur-sm transition hover:bg-ivory/20"
+            className="col-span-2 rounded-full border border-ivory/60 bg-ivory/10 px-6 py-3 text-center text-sm font-semibold leading-snug text-ivory backdrop-blur-sm transition hover:bg-ivory/20"
           >
             {t('chat')}
           </a>

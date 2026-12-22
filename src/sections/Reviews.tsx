@@ -3,6 +3,7 @@ import { SITE } from '../config'
 import { Review } from '../data/reviews'
 import { categories, Category, categoryLabelsVi } from '../data/tours'
 import { DropdownIcon } from '../components/DropdownIcon'
+import { PressBannerCard } from '../components/PressBannerCard'
 import { useI18n } from '../lib/i18n'
 
 interface ReviewsProps {
@@ -230,40 +231,6 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
     )
   }
 
-  const renderPressBanner = (r: Review) => {
-    const displayCaption = `${r.name}${r.country ? `, ${r.country}` : ''}`
-    const zoomSrc = r.id === 'press-kosmo-2025' ? '/assets/aistudio/b_o_malaysia_b04f872b.jfif' : r.imageUrl!
-    return (
-      <figure
-        key={r.id}
-        className="overflow-hidden rounded-2xl border-2 border-amber/70 bg-[#0b1f3f] shadow-md transition hover:shadow-lg"
-      >
-        <button
-          type="button"
-          onClick={() => setLightbox({ src: zoomSrc, caption: displayCaption, imageOnly: true })}
-          className="group block w-full cursor-zoom-in overflow-hidden bg-[#0b1f3f] text-left"
-        >
-          <div className="flex justify-end px-3 pb-1 pt-2.5 sm:px-4 sm:pt-3">
-            <span className="inline-flex items-center rounded-md bg-amber px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink shadow-sm sm:text-[11px]">
-              {lang === 'vi' ? 'Nổi bật' : 'Highlight'}
-            </span>
-          </div>
-          <img
-            src={r.imageUrl}
-            alt={displayCaption}
-            loading="lazy"
-            className="mx-auto block h-auto max-h-[420px] w-full object-contain transition duration-300 group-hover:scale-[1.01]"
-          />
-          <div className="flex justify-end px-3 pb-2.5 pt-1 sm:px-4 sm:pb-3">
-            <span className="inline-flex items-center rounded-full bg-ink/80 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
-              {lang === 'vi' ? 'Phóng to' : 'Zoom'}
-            </span>
-          </div>
-        </button>
-      </figure>
-    )
-  }
-
   return (
     <section id="reviews" className="mx-auto w-full max-w-[1440px] overflow-x-clip px-4 py-8 sm:px-6 md:py-12 lg:px-8">
       <div className="max-w-2xl">
@@ -344,7 +311,9 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
           </div>
           {featuredPressReviews.length > 0 && (
             <div className="mb-4 space-y-4">
-              {featuredPressReviews.map(renderPressBanner)}
+              {featuredPressReviews.map(r => (
+                <PressBannerCard key={r.id} review={r} lang={lang} onZoom={setLightbox} />
+              ))}
             </div>
           )}
           {previewImageReviews.length > 0 && (

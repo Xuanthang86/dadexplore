@@ -21,7 +21,8 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
     'px-3.5 py-2 rounded-lg text-base font-semibold text-teal-dark tracking-[-0.01em] transition-all hover:bg-teal/10 hover:text-teal whitespace-nowrap lg:text-[17px]'
   const dropdownItem =
     'block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-ink transition hover:bg-sand hover:text-teal-dark'
-  const mobileLink = 'rounded-lg px-2.5 py-2.5 text-sm font-semibold text-teal-dark transition-colors hover:bg-sand/60 hover:text-teal'
+  const mobileLink =
+    'flex items-center justify-between rounded-xl border border-sand/90 bg-white px-3 py-2.5 text-sm font-semibold text-teal-dark shadow-sm transition-colors hover:border-teal/40 hover:bg-teal/5 hover:text-teal active:bg-teal/10'
   const waMsg = lang === 'vi' ? 'Xin chào DAD Explore, tôi cần tư vấn tour và xe riêng.' : 'Hi DAD Explore!'
   const waHref = whatsappNumber
     ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(waMsg)}`
@@ -246,39 +247,59 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
       </div>
 
       {open && (
-        <div className="flex flex-col border-t border-sand bg-ivory px-4 py-3 shadow-inner lg:hidden">
-          <div className="space-y-3">
+        <div className="flex flex-col border-t border-sand bg-ivory px-4 py-4 shadow-inner lg:hidden">
+          <div className="space-y-4">
             <div>
-              <p className="px-2.5 text-[11px] font-bold uppercase tracking-wider text-teal-dark">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-dark/80">
                 {lang === 'vi' ? 'Dịch vụ' : 'Services'}
               </p>
-              <div className="mt-1 grid grid-cols-2 gap-x-2">
-                <a className={`${mobileLink} ${isActive('/tours', true) ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/tours" onClick={e => { e.preventDefault(); goPage('/tours') }}>{t('tours')}</a>
-                <a className={`${mobileLink} ${isActive('/cars') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/cars" onClick={e => { e.preventDefault(); goPage('/cars') }}>{t('privateCars')}</a>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <a className={`${mobileLink} ${isActive('/tours', true) ? 'border-teal bg-teal/10 text-teal' : ''}`} href="/tours" onClick={e => { e.preventDefault(); goPage('/tours') }}>
+                  <span>{t('tours')}</span>
+                </a>
+                <a className={`${mobileLink} ${isActive('/cars') ? 'border-teal bg-teal/10 text-teal' : ''}`} href="/cars" onClick={e => { e.preventDefault(); goPage('/cars') }}>
+                  <span>{t('privateCars')}</span>
+                </a>
               </div>
             </div>
 
-            <div className="border-t border-sand/80 pt-2">
-              <p className="px-2.5 text-[11px] font-bold uppercase tracking-wider text-teal-dark">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-dark/80">
                 {lang === 'vi' ? 'Khám phá' : 'Explore'}
               </p>
-              <div className="mt-1 grid grid-cols-2 gap-x-2">
-                <button type="button" className={`${mobileLink} text-left`} onClick={() => goSection('#regions')}>{t('destinations')}</button>
-                <button type="button" className={`${mobileLink} text-left`} onClick={() => goSection('#gallery')}>{t('galleryNav')}</button>
-                <button type="button" className={`${mobileLink} text-left`} onClick={() => goSection('#reviews')}>{t('reviews')}</button>
-                <a className={`${mobileLink} ${isActive('/blog', true) ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/blog" onClick={e => { e.preventDefault(); goPage('/blog') }}>{t('guide')}</a>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button type="button" className={`${mobileLink} text-left`} onClick={() => goSection('#regions')}>
+                  <span>{t('destinations')}</span>
+                </button>
+                <button type="button" className={`${mobileLink} text-left`} onClick={() => goSection('#gallery')}>
+                  <span>{t('galleryNav')}</span>
+                </button>
+                <button type="button" className={`${mobileLink} text-left`} onClick={() => goSection('#reviews')}>
+                  <span>{t('reviews')}</span>
+                </button>
+                <a className={`${mobileLink} ${isActive('/blog', true) ? 'border-teal bg-teal/10 text-teal' : ''}`} href="/blog" onClick={e => { e.preventDefault(); goPage('/blog') }}>
+                  <span>{t('guide')}</span>
+                </a>
               </div>
             </div>
 
-            <div className="border-t border-sand/80 pt-2">
-              <p className="px-2.5 text-[11px] font-bold uppercase tracking-wider text-teal-dark">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-dark/80">
                 {lang === 'vi' ? 'Thông tin & Hỗ trợ' : 'Info & Support'}
               </p>
-              <div className="mt-1 grid grid-cols-2 gap-x-2">
-                <a className={`${mobileLink} ${isActive('/about') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/about" onClick={e => { e.preventDefault(); goPage('/about') }}>{t('about')}</a>
-                <a className={`${mobileLink} ${isActive('/faq') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/faq" onClick={e => { e.preventDefault(); goPage('/faq') }}>{t('faq')}</a>
-                <a className={`${mobileLink} ${isActive('/track-booking') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/track-booking" onClick={e => { e.preventDefault(); goPage('/track-booking') }}>{t('trackBooking')}</a>
-                <a className={`${mobileLink} ${isActive('/contact') ? 'bg-sand/60 font-semibold text-teal' : ''}`} href="/contact" onClick={e => { e.preventDefault(); goPage('/contact') }}>{t('contact')}</a>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <a className={`${mobileLink} ${isActive('/about') ? 'border-teal bg-teal/10 text-teal' : ''}`} href="/about" onClick={e => { e.preventDefault(); goPage('/about') }}>
+                  <span>{t('about')}</span>
+                </a>
+                <a className={`${mobileLink} ${isActive('/faq') ? 'border-teal bg-teal/10 text-teal' : ''}`} href="/faq" onClick={e => { e.preventDefault(); goPage('/faq') }}>
+                  <span>{t('faq')}</span>
+                </a>
+                <a className={`${mobileLink} ${isActive('/track-booking') ? 'border-teal bg-teal/10 text-teal' : ''}`} href="/track-booking" onClick={e => { e.preventDefault(); goPage('/track-booking') }}>
+                  <span>{t('trackBooking')}</span>
+                </a>
+                <a className={`${mobileLink} ${isActive('/contact') ? 'border-teal bg-teal/10 text-teal' : ''}`} href="/contact" onClick={e => { e.preventDefault(); goPage('/contact') }}>
+                  <span>{t('contact')}</span>
+                </a>
               </div>
             </div>
           </div>
