@@ -18,7 +18,7 @@ export const POLICY_ROUTES: Record<string, PolicyKind> = {
 const NOINDEX_ROUTES = new Set(['/admin', '/login', '/dang-nhap', '/track-booking'])
 
 export function isNoIndexRoute(path: string): boolean {
-  return NOINDEX_ROUTES.has(path)
+  return NOINDEX_ROUTES.has(path) || path.startsWith('/admin/')
 }
 
 export interface RouteSeoMeta {
@@ -119,7 +119,7 @@ export function resolveRouteMeta(params: {
       lang === 'vi'
         ? 'Đọc nhận xét thực tế, bài báo và hình ảnh từ các gia đình, du khách đã đồng hành cùng DAD Explore.'
         : 'Read real guest reviews, press features, and photos from families who traveled with DAD Explore.'
-  } else if (path === '/admin') {
+  } else if (path === '/admin' || path.startsWith('/admin/')) {
     title = lang === 'vi' ? 'Quản trị CMS & CRM | DAD Explore' : 'Admin CMS & CRM | DAD Explore'
   } else if (path === '/login' || path === '/dang-nhap') {
     title = lang === 'vi' ? 'Đăng nhập Quản trị | DAD Explore' : 'Admin Login | DAD Explore'

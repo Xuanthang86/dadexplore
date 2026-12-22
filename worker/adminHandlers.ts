@@ -583,7 +583,11 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     if (!body || !String(body.name || '').trim()) return ctx.json({ error: 'Reviewer name required' }, 400)
     const id = String(body.id || '').trim() || `rev-${crypto.randomUUID().slice(0, 8)}`
     const ratingNum = Math.min(5, Math.max(1, Math.round(Number(body.rating) || 5)))
-    const imageUrl = typeof body.imageUrl === 'string' && body.imageUrl.trim() ? body.imageUrl.trim().slice(0, 1000) : null
+    const rawImageUrl = typeof body.imageUrl === 'string' && body.imageUrl.trim() ? body.imageUrl.trim().slice(0, 1000) : null
+    if (rawImageUrl && !isSafeUrl(rawImageUrl)) {
+      return ctx.json({ error: 'Invalid image URL' }, 400)
+    }
+    const imageUrl = rawImageUrl
     const isHighlight = body.isHighlight ? 1 : 0
     const channel = typeof body.channel === 'string' && body.channel.trim() ? body.channel.trim().slice(0, 60) : null
     const sourceLang = typeof body.sourceLang === 'string' && body.sourceLang.trim() ? body.sourceLang.trim().slice(0, 16) : null
@@ -1378,7 +1382,14 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     const email = normalizeEmail(body?.email)
     const name = String(body?.name || '').trim()
     const password = String(body?.password || '')
-    const role = body?.role && VALID_ROLES.has(body.role) ? body.role : 'staff'
+    const requestedRole = body?.role === undefined ? 'staff' : body.role
+    if (!VALID_ROLES.has(requestedRole as AdminRole)) {
+      return ctx.json({ error: 'Invalid role' }, 400)
+    }
+    const role = requestedRole as AdminRole
+    if (role === 'super_admin' && ctx.user.role !== 'super_admin') {
+      return ctx.json({ error: 'Only super_admin can create another super_admin account' }, 403)
+    }
     if (!email || !isValidEmail(email) || !name) return ctx.json({ error: 'Valid email and name required' }, 400)
     if (password.length < 8) return ctx.json({ error: 'Password must be at least 8 characters' }, 400)
     const exists = await db.prepare('SELECT id FROM users WHERE lower(email) = ?').bind(email).first()
@@ -1427,9 +1438,15 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
       return ctx.json({ error: 'Protected super_admin account can only be modified by its owner' }, 403)
     }
 
-    const nextRole = body.role && VALID_ROLES.has(body.role) ? body.role : target.role
+    if (body.role !== undefined && !VALID_ROLES.has(body.role as AdminRole)) {
+      return ctx.json({ error: 'Invalid role' }, 400)
+    }
+    const nextRole = (body.role !== undefined ? body.role : target.role) as AdminRole
     const nextActive = body.active !== undefined ? (body.active ? 1 : 0) : target.active
 
+    if (nextRole === 'super_admin' && target.role !== 'super_admin' && ctx.user.role !== 'super_admin') {
+      return ctx.json({ error: 'Only super_admin can assign the super_admin role' }, 403)
+    }
     if (isSelf && nextActive === 0) {
       return ctx.json({ error: 'Cannot deactivate your own account' }, 400)
     }
@@ -1457,16 +1474,23 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
       }
     }
 
+    const roleChanged = nextRole !== target.role
     const nextName = body.name && String(body.name).trim() ? String(body.name).trim() : target.name
     await db
       .prepare("UPDATE users SET name = ?, email = ?, role = ?, active = ?, updated_at = datetime('now') WHERE id = ?")
       .bind(nextName, nextEmail, nextRole, nextActive, id)
       .run()
 
-    if (nextActive === 0) {
+    if (nextActive === 0 || (roleChanged && !isSelf)) {
       await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run()
     }
-    await ctx.audit('UPDATE_USER', 'user', nextEmail, { role: nextRole, active: nextActive, resetPassword: Boolean(body.newPassword) })
+    await ctx.audit('UPDATE_USER', 'user', nextEmail, {
+      previousRole: target.role,
+      role: nextRole,
+      roleChanged,
+      active: nextActive,
+      resetPassword: Boolean(body.newPassword),
+    })
     return ctx.json({ ok: true, user: { id, email: nextEmail, name: nextName, role: nextRole, active: nextActive } })
   }
 

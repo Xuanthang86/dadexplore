@@ -186,23 +186,24 @@ export default function App() {
     if (!remoteReviews) return defaultReviews
     const isLegacyDupKosmo = (r: Review) =>
       Boolean(r.imageUrl) &&
+      String(r.imageUrl).includes('ccd0fbc7') &&
       !String(r.id).startsWith('press-kosmo') &&
-      /gia\s*đình|gia dinh/i.test(r.name || '') &&
-      /malaysia/i.test(`${r.country || ''} ${r.name || ''}`)
+      /gia\s*đình|gia dinh/i.test(r.name || '')
 
+    const hasLegacyRows = remoteReviews.some(
+      r => r.isSample || String(r.id).startsWith('sample-') || isLegacyDupKosmo(r)
+    )
     const cleanedRemote = remoteReviews.filter(
       r => !r.isSample && !String(r.id).startsWith('sample-') && !isLegacyDupKosmo(r)
     )
-    const hasSeededReal = cleanedRemote.some(
-      r =>
-        r.id === 'press-kosmo-2025' ||
-        r.id === 'photo-poland-family' ||
-        r.id === 'rev-melbourne-bana'
-    )
-    if (hasSeededReal) return cleanedRemote
+    const defaultIds = new Set(defaultReviews.map(dr => dr.id))
+    const hasSeededReal = cleanedRemote.some(r => defaultIds.has(r.id))
+    if (hasSeededReal || (!hasLegacyRows && cleanedRemote.length > 0)) {
+      return cleanedRemote
+    }
     return [
       ...defaultReviews,
-      ...cleanedRemote.filter(r => !defaultReviews.some(dr => dr.id === r.id)),
+      ...cleanedRemote.filter(r => !defaultIds.has(r.id)),
     ]
   }, [remoteReviews])
 
@@ -237,7 +238,7 @@ export default function App() {
     const normalized = normalizePath(nextPath)
     const nextUrl = cleanUrl(`${window.location.origin}${normalized}`)
     const current = normalizePath(window.location.pathname)
-    if (current !== normalized || (window.location.hash && normalized !== '/admin')) {
+    if (current !== normalized || window.location.hash) {
       window.history.pushState(null, '', nextUrl)
     }
     setPath(normalized)
@@ -257,11 +258,17 @@ export default function App() {
     const syncAndCleanHash = () => {
       const normalizedPath = normalizePath(window.location.pathname)
       const rawHash = window.location.hash
-      if (rawHash && normalizedPath !== '/admin') {
-        const targetId = rawHash.replace(/^#/, '')
+      if (rawHash) {
+        const targetId = rawHash.replace(/^#/, '').trim()
+        if (normalizedPath === '/admin' && targetId && /^[a-z0-9-]+$/i.test(targetId)) {
+          const upgradedPath = targetId === 'dashboard' ? '/admin' : `/admin/${targetId.toLowerCase()}`
+          window.history.replaceState(null, '', `${window.location.origin}${upgradedPath}${window.location.search}`)
+          setPath(upgradedPath)
+          return
+        }
         const cleanNoHash = cleanUrl(`${window.location.origin}${window.location.pathname}${window.location.search}`)
         window.history.replaceState(null, '', cleanNoHash)
-        if (targetId && targetId !== 'top') {
+        if (normalizedPath !== '/admin' && !normalizedPath.startsWith('/admin/') && targetId && targetId !== 'top') {
           window.setTimeout(() => {
             const el = document.getElementById(targetId)
             if (el) el.scrollIntoView({ behavior: 'smooth' })
@@ -297,7 +304,7 @@ export default function App() {
 
   // Dynamic canonical, title, description, robots, OG & Twitter tags (always clean without tracking params)
   useEffect(() => {
-    if (path !== '/admin' && path !== '/login' && path !== '/dang-nhap') {
+    if (path !== '/admin' && !path.startsWith('/admin/') && path !== '/login' && path !== '/dang-nhap') {
       trackSiteEvent('page_view', { path, lang })
     }
     if (activeTour) {
@@ -395,7 +402,7 @@ export default function App() {
 
   const policyKind = POLICY_ROUTES[path]
   const isLoginRoute = path === '/login' || path === '/dang-nhap'
-  const isAdminRoute = path === '/admin'
+  const isAdminRoute = path === '/admin' || path.startsWith('/admin/')
   const showPromoBar =
     !isAdminRoute &&
     liveSettings.promo_bar_enabled === 'true' &&

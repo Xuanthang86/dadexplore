@@ -1,6 +1,6 @@
 import { FormEvent, useMemo, useState } from 'react'
 import { FaqItem } from '../../data/faqs'
-import { Review } from '../../data/reviews'
+import { Review, reviews as defaultReviews } from '../../data/reviews'
 import { getCountryOptions } from '../../data/suggestions'
 import { categories, Category, categoryLabelsVi, Tour } from '../../data/tours'
 import { Vehicle } from '../../data/vehicles'
@@ -16,7 +16,17 @@ import { Pagination, usePagination } from './Pagination'
 const fieldCls =
   'mt-1 block min-h-[2.6rem] w-full rounded-xl border border-sand bg-ivory/70 px-3.5 py-2 text-sm text-ink focus:border-teal focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal/15'
 
-const REVIEW_CHANNELS = ['WhatsApp', 'LINE', 'Facebook', 'Google', 'TripAdvisor', 'Press / Báo chí'] as const
+const REVIEW_CHANNELS = [
+  'WhatsApp',
+  'Messenger',
+  'Facebook',
+  'LINE',
+  'Message',
+  'Google',
+  'TripAdvisor',
+  'Kosmo! Press',
+  'Press / Báo chí',
+] as const
 
 const GENERATED_POOL: {
   name: string
@@ -1007,10 +1017,18 @@ export function ReviewsManager({
   reviews,
   onSave,
   onDelete,
+  onSyncHomepage,
+  onCleanupLegacy,
+  canWrite = true,
+  canDelete = true,
 }: {
   reviews: (Review & { published?: boolean })[]
   onSave: (review: Review & { published?: boolean }) => void
   onDelete: (id: string) => void
+  onSyncHomepage?: (missing: (Review & { published?: boolean })[]) => Promise<void> | void
+  onCleanupLegacy?: (legacyIds: string[]) => Promise<void> | void
+  canWrite?: boolean
+  canDelete?: boolean
 }) {
   const { lang } = useI18n()
   const vi = lang === 'vi'
@@ -1019,6 +1037,10 @@ export function ReviewsManager({
   const [reviewLang, setReviewLang] = useState<'en' | 'vi' | 'other'>('en')
   const [singleText, setSingleText] = useState('')
   const [saving, setSaving] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+  const [cleaning, setCleaning] = useState(false)
+  const [confirmCleanup, setConfirmCleanup] = useState(false)
+  const [filterMode, setFilterMode] = useState<'all' | 'photo' | 'text' | 'highlight'>('all')
   const [showPicker, setShowPicker] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState<(Review & { published?: boolean }) | null>(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
@@ -1026,7 +1048,41 @@ export function ReviewsManager({
   const [genCount, setGenCount] = useState(3)
   const [genLang, setGenLang] = useState<'mix' | 'vi' | 'en'>('mix')
   const [genDrafts, setGenDrafts] = useState<(Review & { published?: boolean })[]>([])
-  const pager = usePagination(reviews, 6)
+
+  const existingIds = useMemo(() => new Set(reviews.map(r => r.id)), [reviews])
+  const missingHomepage = useMemo(
+    () =>
+      defaultReviews
+        .filter(dr => !existingIds.has(dr.id))
+        .map(dr => ({ ...dr, isSample: false, published: true })),
+    [existingIds]
+  )
+  const legacyRows = useMemo(
+    () =>
+      reviews.filter(
+        r =>
+          r.isSample ||
+          String(r.id).startsWith('sample-') ||
+          (Boolean(r.imageUrl) &&
+            String(r.imageUrl).includes('ccd0fbc7') &&
+            !String(r.id).startsWith('press-kosmo') &&
+            /gia\s*đình|gia dinh/i.test(r.name || ''))
+      ),
+    [reviews]
+  )
+
+  const photoCount = useMemo(() => reviews.filter(r => Boolean(r.imageUrl)).length, [reviews])
+  const textCount = useMemo(() => reviews.filter(r => !r.imageUrl).length, [reviews])
+  const highlightCount = useMemo(() => reviews.filter(r => Boolean(r.isHighlight)).length, [reviews])
+
+  const filteredReviews = useMemo(() => {
+    if (filterMode === 'photo') return reviews.filter(r => Boolean(r.imageUrl))
+    if (filterMode === 'text') return reviews.filter(r => !r.imageUrl)
+    if (filterMode === 'highlight') return reviews.filter(r => Boolean(r.isHighlight))
+    return reviews
+  }, [reviews, filterMode])
+
+  const pager = usePagination(filteredReviews, 6)
 
   const currentSnapshot = useMemo(
     () => JSON.stringify({ editing, reviewLang, singleText }),
@@ -1144,44 +1200,133 @@ export function ReviewsManager({
               : 'Enter reviews in one language (auto-translated), attach screenshots or press clippings, and toggle Highlight for featured display.'}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {canWrite && (
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                generateDrafts(genCount, genLang)
+                setShowGenerator(true)
+              }}
+              className="rounded-full border border-teal bg-white px-4 py-2.5 text-sm font-bold text-teal-dark shadow-sm transition hover:bg-teal/5"
+            >
+              {vi ? 'Tạo mẫu tin nhắn khách' : 'Generate messages'}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                openEditor(
+                  {
+                    id: `rev-${Date.now().toString(36)}`,
+                    name: '',
+                    country: '',
+                    category: 'City Tours',
+                    channel: 'WhatsApp',
+                    rating: 5,
+                    text: '',
+                    textVi: '',
+                    imageUrl: '',
+                    isHighlight: false,
+                    sourceLang: vi ? 'vi' : 'en',
+                    isSample: false,
+                    published: true,
+                  },
+                  vi ? 'vi' : 'en'
+                )
+              }
+              className="rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark"
+            >
+              {vi ? 'Thêm đánh giá' : 'Add Review'}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {(missingHomepage.length > 0 || legacyRows.length > 0) && (canWrite || canDelete) && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-amber/60 bg-amber-soft/55 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1 text-sm text-ink">
+            {missingHomepage.length > 0 && (
+              <p className="font-bold">
+                {vi
+                  ? `Phát hiện ${missingHomepage.length}/${defaultReviews.length} đánh giá hình ảnh & văn bản trên trang chủ chưa được đồng bộ vào Admin.`
+                  : `${missingHomepage.length}/${defaultReviews.length} photo & text reviews shown on the homepage are not synced into Admin yet.`}
+              </p>
+            )}
+            <p className="text-xs leading-relaxed text-ink/80">
+              {vi
+                ? 'Trang chủ đang hiển thị bộ đánh giá mặc định tích hợp sẵn vì cơ sở dữ liệu chưa có đầy đủ. Nhấn nút bên cạnh để đưa toàn bộ vào Admin để sửa, ẩn, bật Highlight hoặc xóa trực tiếp.'
+                : 'The homepage falls back to built-in reviews until they are saved in the database. Sync them into Admin to edit, hide, pin, or delete directly.'}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {missingHomepage.length > 0 && canWrite && onSyncHomepage && (
+              <button
+                type="button"
+                disabled={syncing}
+                onClick={async () => {
+                  setSyncing(true)
+                  try {
+                    await onSyncHomepage(missingHomepage)
+                  } finally {
+                    setSyncing(false)
+                  }
+                }}
+                className="rounded-full bg-teal-dark px-4 py-2 text-xs font-bold text-ivory shadow-sm transition hover:bg-teal disabled:opacity-60"
+              >
+                {syncing
+                  ? vi
+                    ? 'Đang đồng bộ...'
+                    : 'Syncing...'
+                  : vi
+                    ? `Đồng bộ ${missingHomepage.length} đánh giá trang chủ`
+                    : `Sync ${missingHomepage.length} homepage reviews`}
+              </button>
+            )}
+            {legacyRows.length > 0 && canDelete && onCleanupLegacy && (
+              <button
+                type="button"
+                disabled={cleaning}
+                onClick={() => setConfirmCleanup(true)}
+                className="rounded-full border border-red-300 bg-white px-4 py-2 text-xs font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+              >
+                {cleaning
+                  ? vi
+                    ? 'Đang xóa...'
+                    : 'Cleaning...'
+                  : vi
+                    ? `Xóa ${legacyRows.length} đánh giá mẫu cũ`
+                    : `Remove ${legacyRows.length} legacy samples`}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            ['all', vi ? `Tất cả (${reviews.length})` : `All (${reviews.length})`],
+            ['photo', vi ? `Hình ảnh / Báo chí (${photoCount})` : `Photos & Press (${photoCount})`],
+            ['text', vi ? `Nhận xét chữ (${textCount})` : `Text reviews (${textCount})`],
+            ['highlight', vi ? `Nổi bật (${highlightCount})` : `Highlight (${highlightCount})`],
+          ] as const
+        ).map(([key, label]) => (
           <button
+            key={key}
             type="button"
             onClick={() => {
-              generateDrafts(genCount, genLang)
-              setShowGenerator(true)
+              setFilterMode(key)
+              pager.setPage(1)
             }}
-            className="rounded-full border border-teal bg-white px-4 py-2.5 text-sm font-bold text-teal-dark shadow-sm transition hover:bg-teal/5"
+            className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
+              filterMode === key
+                ? 'bg-teal-dark text-ivory shadow-sm'
+                : 'border border-sand bg-white text-ink/80 hover:border-teal hover:text-teal-dark'
+            }`}
           >
-            {vi ? 'Tạo mẫu tin nhắn khách' : 'Generate messages'}
+            {label}
           </button>
-          <button
-            type="button"
-            onClick={() =>
-              openEditor(
-                {
-                  id: `rev-${Date.now().toString(36)}`,
-                  name: '',
-                  country: '',
-                  category: 'City Tours',
-                  channel: 'WhatsApp',
-                  rating: 5,
-                  text: '',
-                  textVi: '',
-                  imageUrl: '',
-                  isHighlight: false,
-                  sourceLang: vi ? 'vi' : 'en',
-                  isSample: false,
-                  published: true,
-                },
-                vi ? 'vi' : 'en'
-              )
-            }
-            className="rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark"
-          >
-            {vi ? 'Thêm đánh giá' : 'Add Review'}
-          </button>
-        </div>
+        ))}
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -1225,38 +1370,44 @@ export function ReviewsManager({
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => onSave({ ...r, isHighlight: !r.isHighlight })}
-                  className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
-                    r.isHighlight
-                      ? 'border-amber bg-amber/25 text-ink hover:bg-amber/40'
-                      : 'border-sand bg-ivory text-ink/75 hover:border-amber'
-                  }`}
-                >
-                  {r.isHighlight ? (vi ? 'Bỏ Highlight' : 'Unpin') : 'Highlight'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSave({ ...r, published: r.published === false })}
-                  className="rounded-full border border-sand bg-ivory px-3 py-1 text-xs font-semibold hover:border-teal"
-                >
-                  {r.published === false ? (vi ? 'Hiện' : 'Show') : (vi ? 'Ẩn' : 'Hide')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openEditor(r)}
-                  className="rounded-full border border-teal bg-teal/5 px-3 py-1 text-xs font-semibold text-teal-dark hover:bg-teal hover:text-white"
-                >
-                  {vi ? 'Sửa' : 'Edit'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(r)}
-                  className="rounded-full border border-red-200 bg-red-50/60 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
-                >
-                  {vi ? 'Xóa' : 'Delete'}
-                </button>
+                {canWrite && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onSave({ ...r, isHighlight: !r.isHighlight })}
+                      className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
+                        r.isHighlight
+                          ? 'border-amber bg-amber/25 text-ink hover:bg-amber/40'
+                          : 'border-sand bg-ivory text-ink/75 hover:border-amber'
+                      }`}
+                    >
+                      {r.isHighlight ? (vi ? 'Bỏ Highlight' : 'Unpin') : 'Highlight'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSave({ ...r, published: r.published === false })}
+                      className="rounded-full border border-sand bg-ivory px-3 py-1 text-xs font-semibold hover:border-teal"
+                    >
+                      {r.published === false ? (vi ? 'Hiện' : 'Show') : (vi ? 'Ẩn' : 'Hide')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditor(r)}
+                      className="rounded-full border border-teal bg-teal/5 px-3 py-1 text-xs font-semibold text-teal-dark hover:bg-teal hover:text-white"
+                    >
+                      {vi ? 'Sửa' : 'Edit'}
+                    </button>
+                  </>
+                )}
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(r)}
+                    className="rounded-full border border-red-200 bg-red-50/60 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
+                  >
+                    {vi ? 'Xóa' : 'Delete'}
+                  </button>
+                )}
               </div>
             </div>
             {r.imageUrl && (
@@ -1343,6 +1494,9 @@ export function ReviewsManager({
                   value={editing.channel || 'WhatsApp'}
                   onChange={e => setEditing({ ...editing, channel: e.target.value })}
                 >
+                  {editing.channel && !(REVIEW_CHANNELS as readonly string[]).includes(editing.channel) && (
+                    <option value={editing.channel}>{editing.channel}</option>
+                  )}
                   {REVIEW_CHANNELS.map(ch => (
                     <option key={ch} value={ch}>{ch}</option>
                   ))}
@@ -1595,6 +1749,27 @@ export function ReviewsManager({
         onConfirm={() => {
           if (confirmDelete) onDelete(confirmDelete.id)
           setConfirmDelete(null)
+        }}
+      />
+
+      <ConfirmModal
+        open={confirmCleanup}
+        title={vi ? 'Xóa đánh giá mẫu cũ' : 'Remove legacy sample reviews'}
+        message={
+          vi
+            ? `Xóa ${legacyRows.length} dòng đánh giá mẫu/trùng lặp cũ (Sample guest / bản trùng báo Kosmo)? Thao tác không thể hoàn tác.`
+            : `Delete ${legacyRows.length} legacy sample/duplicate rows? This cannot be undone.`
+        }
+        onCancel={() => setConfirmCleanup(false)}
+        onConfirm={async () => {
+          setConfirmCleanup(false)
+          if (!onCleanupLegacy) return
+          setCleaning(true)
+          try {
+            await onCleanupLegacy(legacyRows.map(r => r.id))
+          } finally {
+            setCleaning(false)
+          }
         }}
       />
 

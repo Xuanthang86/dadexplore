@@ -1,3 +1,4 @@
+import { SITE } from '../config'
 import type { AdAttribution } from './types'
 
 const ATTRIBUTION_KEY = 'dad_explore_ad_attribution'
@@ -177,7 +178,7 @@ export function trackSiteEvent(
       lang: options?.lang ?? (document.documentElement.lang === 'vi' ? 'vi' : 'en'),
     })
 
-    const endpoint = '/api/public/track'
+    const endpoint = `${SITE.apiBase}/public/track`
     if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
       const blob = new Blob([payload], { type: 'application/json' })
       navigator.sendBeacon(endpoint, blob)

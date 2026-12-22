@@ -1183,34 +1183,54 @@ export default {
         // --- DASHBOARD ---
         if (path === '/api/admin/dashboard' && request.method === 'GET') {
           if (!hasPermission(user.role, 'dashboard:read')) return jsonResponse({ error: 'Forbidden' }, 403, cors)
+          const canBookings = hasPermission(user.role, 'bookings:read')
+          const canFinance = hasPermission(user.role, 'finance:read')
+          const canCustomers = hasPermission(user.role, 'customers:read')
+          const canNewsletter = hasPermission(user.role, 'newsletter:read')
+          const canAudit = hasPermission(user.role, 'audit:read')
+
           const [totals, popular, activities, custCnt, subCnt, attrRows, alertRows, trafficTotals, onlineTraffic, visitOffsetRow] = await Promise.all([
-            env.DB.prepare(`
-              SELECT
-                COUNT(*) AS totalBookings,
-                SUM(CASE WHEN status = 'new_inquiry' THEN 1 ELSE 0 END) AS newInquiries,
-                SUM(CASE WHEN status IN ('pending','quotation_sent','awaiting_confirmation') THEN 1 ELSE 0 END) AS pendingBookings,
-                SUM(CASE WHEN status IN ('confirmed','in_progress') THEN 1 ELSE 0 END) AS confirmedBookings,
-                SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completedTours,
-                SUM(CASE WHEN status IN ('cancelled','rejected') THEN 1 ELSE 0 END) AS cancelledBookings,
-                COALESCE(SUM(CASE WHEN status IN ('confirmed','in_progress','completed') THEN COALESCE(quoted_total_usd, estimated_total_usd, 0) ELSE 0 END), 0) AS revenueUsd,
-                COALESCE(SUM(CASE WHEN status IN ('new_inquiry','pending','quotation_sent','awaiting_confirmation') THEN COALESCE(quoted_total_usd, estimated_total_usd, 0) ELSE 0 END), 0) AS pipelineUsd
-              FROM bookings WHERE archived_at IS NULL
-            `).first<Record<string, number>>(),
-            env.DB.prepare(
-              'SELECT tour_name AS tourName, COUNT(*) AS count FROM bookings WHERE archived_at IS NULL GROUP BY tour_name ORDER BY count DESC LIMIT 6'
-            ).all(),
-            env.DB.prepare(
-              'SELECT id, user_id AS userId, user_email AS userEmail, action, entity_type AS entityType, entity_id AS entityId, details, created_at AS createdAt FROM audit_logs ORDER BY id DESC LIMIT 20'
-            ).all(),
-            env.DB.prepare('SELECT COUNT(*) AS cnt FROM customers').first<{ cnt: number }>(),
-            env.DB.prepare("SELECT COUNT(*) AS cnt FROM newsletter_subscribers WHERE status = 'active'").first<{ cnt: number }>(),
-            queryOptional(
-              () => env.DB.prepare('SELECT attribution_json FROM bookings WHERE archived_at IS NULL').all<{ attribution_json: string | null }>(),
-              { results: [] as { attribution_json: string | null }[] }
-            ),
-            env.DB.prepare(
-              "SELECT booking_code AS bookingCode, tour_name AS tourName, status, travel_date AS travelDate, created_at AS createdAt FROM bookings WHERE archived_at IS NULL AND status IN ('new_inquiry','pending','awaiting_confirmation') ORDER BY created_at ASC LIMIT 8"
-            ).all(),
+            canBookings || canFinance
+              ? env.DB.prepare(`
+                  SELECT
+                    COUNT(*) AS totalBookings,
+                    SUM(CASE WHEN status = 'new_inquiry' THEN 1 ELSE 0 END) AS newInquiries,
+                    SUM(CASE WHEN status IN ('pending','quotation_sent','awaiting_confirmation') THEN 1 ELSE 0 END) AS pendingBookings,
+                    SUM(CASE WHEN status IN ('confirmed','in_progress') THEN 1 ELSE 0 END) AS confirmedBookings,
+                    SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completedTours,
+                    SUM(CASE WHEN status IN ('cancelled','rejected') THEN 1 ELSE 0 END) AS cancelledBookings,
+                    COALESCE(SUM(CASE WHEN status IN ('confirmed','in_progress','completed') THEN COALESCE(quoted_total_usd, estimated_total_usd, 0) ELSE 0 END), 0) AS revenueUsd,
+                    COALESCE(SUM(CASE WHEN status IN ('new_inquiry','pending','quotation_sent','awaiting_confirmation') THEN COALESCE(quoted_total_usd, estimated_total_usd, 0) ELSE 0 END), 0) AS pipelineUsd
+                  FROM bookings WHERE archived_at IS NULL
+                `).first<Record<string, number>>()
+              : Promise.resolve(null),
+            canBookings
+              ? env.DB.prepare(
+                  'SELECT tour_name AS tourName, COUNT(*) AS count FROM bookings WHERE archived_at IS NULL GROUP BY tour_name ORDER BY count DESC LIMIT 6'
+                ).all()
+              : Promise.resolve({ results: [] }),
+            canAudit
+              ? env.DB.prepare(
+                  'SELECT id, user_id AS userId, user_email AS userEmail, action, entity_type AS entityType, entity_id AS entityId, details, created_at AS createdAt FROM audit_logs ORDER BY id DESC LIMIT 20'
+                ).all()
+              : Promise.resolve({ results: [] }),
+            canCustomers
+              ? env.DB.prepare('SELECT COUNT(*) AS cnt FROM customers').first<{ cnt: number }>()
+              : Promise.resolve({ cnt: 0 }),
+            canNewsletter
+              ? env.DB.prepare("SELECT COUNT(*) AS cnt FROM newsletter_subscribers WHERE status = 'active'").first<{ cnt: number }>()
+              : Promise.resolve({ cnt: 0 }),
+            canBookings
+              ? queryOptional(
+                  () => env.DB.prepare('SELECT attribution_json FROM bookings WHERE archived_at IS NULL').all<{ attribution_json: string | null }>(),
+                  { results: [] as { attribution_json: string | null }[] }
+                )
+              : Promise.resolve({ results: [] as { attribution_json: string | null }[] }),
+            canBookings
+              ? env.DB.prepare(
+                  "SELECT booking_code AS bookingCode, tour_name AS tourName, status, travel_date AS travelDate, created_at AS createdAt FROM bookings WHERE archived_at IS NULL AND status IN ('new_inquiry','pending','awaiting_confirmation') ORDER BY created_at ASC LIMIT 8"
+                ).all()
+              : Promise.resolve({ results: [] }),
             queryOptional(
               () =>
                 env.DB.prepare(`
@@ -1250,30 +1270,35 @@ export default {
             sourceMap.set(source, (sourceMap.get(source) ?? 0) + 1)
           }
 
-          const totalBookings = Number(totals?.totalBookings ?? 0)
-          const confirmedBookings = Number(totals?.confirmedBookings ?? 0)
-          const completedTours = Number(totals?.completedTours ?? 0)
+          const totalBookings = canBookings ? Number(totals?.totalBookings ?? 0) : 0
+          const confirmedBookings = canBookings ? Number(totals?.confirmedBookings ?? 0) : 0
+          const completedTours = canBookings ? Number(totals?.completedTours ?? 0) : 0
           const visitOffset = Math.max(0, Math.floor(Number(visitOffsetRow?.value || 0) || 0))
 
           return jsonResponse(
             {
               totalBookings,
-              newInquiries: Number(totals?.newInquiries ?? 0),
-              pendingBookings: Number(totals?.pendingBookings ?? 0),
+              newInquiries: canBookings ? Number(totals?.newInquiries ?? 0) : 0,
+              pendingBookings: canBookings ? Number(totals?.pendingBookings ?? 0) : 0,
               confirmedBookings,
               completedTours,
-              cancelledBookings: Number(totals?.cancelledBookings ?? 0),
-              revenueUsd: Number(totals?.revenueUsd ?? 0),
-              pipelineUsd: Number(totals?.pipelineUsd ?? 0),
-              customerCount: Number(custCnt?.cnt ?? 0),
-              subscriberCount: Number(subCnt?.cnt ?? 0),
-              conversionRate: totalBookings > 0 ? Math.round(((confirmedBookings + completedTours) / totalBookings) * 100) : 0,
-              popularTours: popular.results ?? [],
-              sourceBreakdown: Array.from(sourceMap.entries())
-                .map(([source, count]) => ({ source, count }))
-                .sort((a, b) => b.count - a.count),
-              alerts: alertRows.results ?? [],
-              recentActivities: activities.results ?? [],
+              cancelledBookings: canBookings ? Number(totals?.cancelledBookings ?? 0) : 0,
+              revenueUsd: canFinance ? Number(totals?.revenueUsd ?? 0) : 0,
+              pipelineUsd: canFinance ? Number(totals?.pipelineUsd ?? 0) : 0,
+              customerCount: canCustomers ? Number(custCnt?.cnt ?? 0) : 0,
+              subscriberCount: canNewsletter ? Number(subCnt?.cnt ?? 0) : 0,
+              conversionRate:
+                canBookings && totalBookings > 0
+                  ? Math.round(((confirmedBookings + completedTours) / totalBookings) * 100)
+                  : 0,
+              popularTours: canBookings ? popular.results ?? [] : [],
+              sourceBreakdown: canBookings
+                ? Array.from(sourceMap.entries())
+                    .map(([source, count]) => ({ source, count }))
+                    .sort((a, b) => b.count - a.count)
+                : [],
+              alerts: canBookings ? alertRows.results ?? [] : [],
+              recentActivities: canAudit ? activities.results ?? [] : [],
               siteTraffic: {
                 totalVisits: Number(trafficTotals?.totalVisits ?? 0) + visitOffset,
                 todayVisits: Number(trafficTotals?.todayVisits ?? 0),

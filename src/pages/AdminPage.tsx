@@ -91,6 +91,7 @@ import {
 import { useI18n } from '../lib/i18n'
 import { readLocalStore } from '../lib/localStore'
 import { PriceMode, PriceUnit, ServicePrice } from '../lib/pricing'
+import { canAccessTab, hasPermission, roleSummary } from '../lib/rbac'
 import {
   AdminUser,
   AuditLogRecord,
@@ -210,10 +211,29 @@ function clearLastActivity() {
 
 const ADMIN_TAB_KEY = 'dad_admin_active_tab'
 
-function readInitialAdminTab(): AdminTab {
+function parseTabFromLocation(): AdminTab | null {
   try {
+    const pathname = window.location.pathname.replace(/\/+$/, '') || '/'
+    if (pathname.startsWith('/admin/')) {
+      const seg = pathname.slice('/admin/'.length).split('/')[0] as AdminTab
+      if (NAV_IDS.includes(seg)) return seg
+    }
     const hash = window.location.hash.replace(/^#/, '') as AdminTab
     if (NAV_IDS.includes(hash)) return hash
+  } catch {
+    // ignore location errors
+  }
+  return null
+}
+
+function adminTabToPath(next: AdminTab): string {
+  return next === 'dashboard' ? '/admin' : `/admin/${next}`
+}
+
+function readInitialAdminTab(): AdminTab {
+  try {
+    const fromUrl = parseTabFromLocation()
+    if (fromUrl) return fromUrl
     const saved = window.sessionStorage.getItem(ADMIN_TAB_KEY) as AdminTab | null
     if (saved && NAV_IDS.includes(saved)) return saved
   } catch {
@@ -241,13 +261,29 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
     setTabState(next)
     try {
       window.sessionStorage.setItem(ADMIN_TAB_KEY, next)
-      const nextUrl = `${window.location.pathname}#${next}`
-      if (window.location.hash !== `#${next}`) {
-        window.history.replaceState(null, '', nextUrl)
+      const nextPath = adminTabToPath(next)
+      if (window.location.pathname !== nextPath || window.location.hash) {
+        window.history.replaceState(null, '', `${nextPath}${window.location.search}`)
       }
     } catch {
       // ignore storage errors
     }
+  }, [])
+
+  useEffect(() => {
+    const syncUrlTab = () => {
+      const parsed = parseTabFromLocation()
+      if (parsed) {
+        const cleanPath = adminTabToPath(parsed)
+        if (window.location.pathname !== cleanPath || window.location.hash) {
+          window.history.replaceState(null, '', `${cleanPath}${window.location.search}`)
+        }
+        setTabState(parsed)
+      }
+    }
+    syncUrlTab()
+    window.addEventListener('popstate', syncUrlTab)
+    return () => window.removeEventListener('popstate', syncUrlTab)
   }, [])
   const [showLogoPicker, setShowLogoPicker] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<{
@@ -427,13 +463,17 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
 
   const loadTabData = useCallback(
     async (activeTab: AdminTab) => {
+      const role = user?.role
+      if (role && !canAccessTab(role, activeTab)) return
       if (activeTab === 'dashboard') {
         const [dRes, bRes] = await Promise.all([
           fetchDashboard(),
-          fetchAdminBookings({ page: 1, pageSize: 200, includeArchived: true }),
+          hasPermission(role, 'bookings:read')
+            ? fetchAdminBookings({ page: 1, pageSize: 200, includeArchived: true })
+            : Promise.resolve(null),
         ])
         if (dRes.ok && dRes.data) setDashboard(dRes.data)
-        if (bRes.ok && bRes.data) {
+        if (bRes && bRes.ok && bRes.data) {
           setBookings(bRes.data.bookings)
           setBookingsTotal(bRes.data.total ?? bRes.data.bookings.length)
         }
@@ -447,8 +487,10 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
         if (res.ok && res.data) setReports(res.data)
       } else if (activeTab === 'bookings') {
         await loadBookings()
-        const uRes = await fetchAdminUsers()
-        if (uRes.ok && uRes.data) setStaff(uRes.data.users)
+        if (hasPermission(role, 'users:read')) {
+          const uRes = await fetchAdminUsers()
+          if (uRes.ok && uRes.data) setStaff(uRes.data.users)
+        }
       } else if (activeTab === 'customers') {
         const res = await fetchAdminCustomers()
         if (res.ok && res.data) setCustomers(res.data.customers)
@@ -526,7 +568,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
         if (res.ok && res.data) setAuditLogs(res.data.logs)
       }
     },
-    [loadBookings, tours, vehicles, analyticsRange]
+    [loadBookings, tours, vehicles, analyticsRange, user?.role]
   )
 
   useEffect(() => {
@@ -569,10 +611,14 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
   }, [initialUser, forceIdleLogout, vi])
 
   useEffect(() => {
-    if (user) {
-      loadTabData(tab)
+    if (!user) return
+    if (!canAccessTab(user.role, tab)) {
+      const allowed = NAV_IDS.find(id => canAccessTab(user.role, id)) ?? 'dashboard'
+      setTab(allowed)
+      return
     }
-  }, [user, tab, loadTabData])
+    loadTabData(tab)
+  }, [user, tab, loadTabData, setTab])
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault()
@@ -750,24 +796,26 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
 
   return (
     <div className="flex min-h-screen flex-col bg-ivory">
-      {/* Full-width sticky Admin Header: Logo + Title (left, above menu) | Language, Account Icon Menu, Home (right) */}
-      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-sand bg-white/95 px-3 backdrop-blur sm:gap-3 sm:px-6 lg:px-6">
+      {/* Full-width sticky Admin Header: Logo + Title (shifted 20% right) | Language, Account Icon Menu, Home (right) */}
+      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b-2 border-amber/60 bg-teal-dark px-3 text-ivory shadow-md sm:gap-3 sm:px-6 lg:px-6">
         <div className="flex h-full min-w-0 flex-1 items-center">
           <button
             type="button"
             onClick={() => setTab('dashboard')}
-            className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg py-1 transition hover:opacity-90 sm:gap-3"
+            className="inline-flex min-w-0 max-w-full translate-x-[20%] items-center gap-2 rounded-lg py-1 transition hover:opacity-95 sm:gap-3"
             title="DAD Explore"
           >
-            <img
-              src={settings.logo_url || logoUrl || '/images/dad-logo.png'}
-              alt="DAD Explore"
-              width={480}
-              height={406}
-              referrerPolicy="no-referrer"
-              className="h-9 w-auto shrink-0 object-contain sm:h-11"
-            />
-            <span className="truncate font-serif text-base font-bold tracking-tight text-teal-dark sm:text-xl">
+            <span className="flex shrink-0 items-center rounded-xl bg-ivory px-2 py-0.5 shadow-sm ring-1 ring-amber/30 sm:px-2.5 sm:py-1">
+              <img
+                src={settings.logo_url || logoUrl || '/images/dad-logo.png'}
+                alt="DAD Explore"
+                width={480}
+                height={406}
+                referrerPolicy="no-referrer"
+                className="h-8 w-auto shrink-0 object-contain sm:h-9"
+              />
+            </span>
+            <span className="truncate font-serif text-base font-bold tracking-tight text-ivory sm:text-xl">
               <span className="sm:hidden">{vi ? 'Quản trị' : 'Admin'}</span>
               <span className="hidden sm:inline">{vi ? 'Trang Quản trị' : 'Admin Portal'}</span>
             </span>
@@ -777,7 +825,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           {/* Language Switcher */}
           <div
-            className="inline-flex overflow-hidden rounded-full border border-sand bg-ivory p-0.5 text-xs font-bold"
+            className="inline-flex overflow-hidden rounded-full border border-white/25 bg-white/10 p-0.5 text-xs font-bold"
             role="group"
             aria-label={vi ? 'Ngôn ngữ' : 'Language'}
           >
@@ -785,7 +833,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               type="button"
               onClick={() => setLang('vi')}
               className={`rounded-full px-2.5 py-1 transition ${
-                lang === 'vi' ? 'bg-teal-dark text-ivory shadow-sm' : 'text-ink/70 hover:text-teal-dark'
+                lang === 'vi' ? 'bg-amber text-ink shadow-sm' : 'text-ivory/85 hover:text-white'
               }`}
             >
               VI
@@ -794,14 +842,14 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               type="button"
               onClick={() => setLang('en')}
               className={`rounded-full px-2.5 py-1 transition ${
-                lang === 'en' ? 'bg-teal-dark text-ivory shadow-sm' : 'text-ink/70 hover:text-teal-dark'
+                lang === 'en' ? 'bg-amber text-ink shadow-sm' : 'text-ivory/85 hover:text-white'
               }`}
             >
               EN
             </button>
           </div>
 
-          {/* Account Icon Dropdown (Account info & Sign out) */}
+          {/* Account Icon Dropdown (Account info, Role & Sign out) */}
           <div className="relative" ref={accountMenuRef}>
             <button
               type="button"
@@ -809,11 +857,11 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               aria-haspopup="menu"
               aria-expanded={accountMenuOpen}
               aria-label={vi ? 'Tài khoản' : 'Account'}
-              title={user.name}
+              title={`${user.name} · ${roleLabel(user.role, lang)}`}
               className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
                 accountMenuOpen
-                  ? 'border-teal bg-teal text-white shadow-sm'
-                  : 'border-sand bg-ivory text-teal-dark hover:border-teal hover:bg-teal/10'
+                  ? 'border-amber bg-amber text-ink shadow-sm'
+                  : 'border-white/35 bg-white/10 text-ivory hover:border-amber-soft hover:bg-white/20'
               }`}
             >
               <svg
@@ -834,11 +882,22 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
             {accountMenuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 mt-2 w-64 origin-top-right overflow-hidden rounded-2xl border border-sand bg-white shadow-xl"
+                className="absolute right-0 mt-2 w-72 origin-top-right overflow-hidden rounded-2xl border border-sand bg-white text-ink shadow-xl"
               >
                 <div className="border-b border-sand bg-ivory/80 px-4 py-3">
                   <p className="truncate font-serif text-sm font-bold text-teal-dark">{user.name}</p>
                   <p className="mt-0.5 truncate text-xs text-ink/65">{user.email}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-ink/55">
+                      {vi ? 'Vai trò:' : 'Role:'}
+                    </span>
+                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${roleBadgeClass(user.role)}`}>
+                      {roleLabel(user.role, lang)}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-[11px] leading-snug text-ink/65">
+                    {roleSummary(user.role, lang)}
+                  </p>
                 </div>
 
                 <div className="p-1.5">
@@ -901,7 +960,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-full border border-sand bg-ivory px-3.5 py-1.5 text-xs font-semibold text-teal-dark transition hover:border-teal hover:bg-teal/5 sm:text-sm"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-ivory transition hover:border-amber-soft hover:bg-white hover:text-teal-dark sm:text-sm"
           >
             <svg
               className="h-4 w-4 shrink-0"
@@ -922,10 +981,10 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
       </header>
 
       <div className="flex flex-1 flex-col lg:flex-row">
-        {/* Sidebar Navigation (directly underneath logo) */}
+        {/* Sidebar Navigation filtered strictly by account role */}
         <aside className="border-b border-sand bg-teal-dark text-ivory lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:border-teal-dark/15">
           <nav className="flex gap-1 overflow-x-auto px-3 py-3 lg:flex-col lg:gap-1 lg:px-3 lg:py-4">
-            {NAV_IDS.map(id => (
+            {NAV_IDS.filter(id => canAccessTab(user.role, id)).map(id => (
               <button
                 key={id}
                 type="button"
@@ -1511,6 +1570,8 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
         {tab === 'reviews' && (
           <ReviewsManager
             reviews={reviews}
+            canWrite={hasPermission(user.role, 'cms:write')}
+            canDelete={hasPermission(user.role, 'cms:delete')}
             onSave={async review => {
               const res = await saveAdminReview(review)
               if (!res.ok) return flash(vi ? `Lỗi lưu đánh giá: ${res.error}` : `Save failed: ${res.error}`, true)
@@ -1521,6 +1582,39 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
             onDelete={async id => {
               const res = await deleteAdminReview(id)
               if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`, true)
+              onDataChanged()
+              loadTabData('reviews')
+            }}
+            onSyncHomepage={async missing => {
+              let okCount = 0
+              let failMsg = ''
+              for (const item of missing) {
+                const res = await saveAdminReview(item)
+                if (res.ok) okCount += 1
+                else if (!failMsg) failMsg = res.error || 'Error'
+              }
+              if (failMsg && okCount === 0) {
+                return flash(vi ? `Lỗi đồng bộ: ${failMsg}` : `Sync failed: ${failMsg}`, true)
+              }
+              flash(
+                vi
+                  ? `Đã đồng bộ ${okCount}/${missing.length} đánh giá trang chủ vào Admin.`
+                  : `Synced ${okCount}/${missing.length} homepage reviews into Admin.`
+              )
+              onDataChanged()
+              loadTabData('reviews')
+            }}
+            onCleanupLegacy={async ids => {
+              let okCount = 0
+              for (const id of ids) {
+                const res = await deleteAdminReview(id)
+                if (res.ok) okCount += 1
+              }
+              flash(
+                vi
+                  ? `Đã xóa ${okCount} dòng đánh giá mẫu/trùng lặp cũ.`
+                  : `Removed ${okCount} legacy sample/duplicate reviews.`
+              )
               onDataChanged()
               loadTabData('reviews')
             }}
@@ -1786,12 +1880,20 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                 </span>
               </label>
               <div className="flex flex-wrap gap-3 pt-2 sm:col-span-2">
-                <button type="submit" className={btnPrimary}>
-                  {vi ? 'Lưu cài đặt' : 'Save settings'}
-                </button>
-                <button type="button" onClick={exportLegacyLocalJson} className={btnSecondary}>
-                  {vi ? 'Xuất tệp JSON sao lưu' : 'Export legacy backup JSON'}
-                </button>
+                {hasPermission(user.role, 'settings:write') ? (
+                  <button type="submit" className={btnPrimary}>
+                    {vi ? 'Lưu cài đặt' : 'Save settings'}
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center rounded-full border border-sand bg-ivory px-4 py-2 text-xs font-semibold text-ink/70">
+                    {vi ? 'Chế độ chỉ xem (không có quyền sửa cài đặt)' : 'Read-only access'}
+                  </span>
+                )}
+                {hasPermission(user.role, 'settings:write') && (
+                  <button type="button" onClick={exportLegacyLocalJson} className={btnSecondary}>
+                    {vi ? 'Xuất tệp JSON sao lưu' : 'Export legacy backup JSON'}
+                  </button>
+                )}
               </div>
             </form>
           </div>
@@ -1820,7 +1922,8 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               </button>
             </div>
 
-            {/* Autofill-proof staff creation form */}
+            {/* Autofill-proof staff creation form (super_admin / users:write only) */}
+            {hasPermission(user.role, 'users:write') && (
             <form
               autoComplete="off"
               onSubmit={async e => {
@@ -1886,6 +1989,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                 {vi ? 'Thêm nhân sự' : 'Add staff'}
               </button>
             </form>
+            )}
 
             <div className="overflow-x-auto rounded-2xl border border-sand bg-white shadow-sm">
               <table className="w-full min-w-[740px] text-left text-sm">
@@ -2098,6 +2202,15 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
             <h3 className="font-serif text-xl font-bold text-teal-dark">
               {vi ? 'Thông tin tài khoản của tôi' : 'My Account Profile'}
             </h3>
+            <div className="rounded-xl border border-sand bg-ivory/75 px-3.5 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-ink/70">{vi ? 'Vai trò hiện tại:' : 'Current role:'}</span>
+                <span className={`inline-block rounded-full px-2.5 py-0.5 font-bold ${roleBadgeClass(user.role)}`}>
+                  {roleLabel(user.role, lang)}
+                </span>
+              </div>
+              <p className="mt-1 text-ink/65">{roleSummary(user.role, lang)}</p>
+            </div>
             <label className="block text-sm font-semibold text-ink">
               {vi ? 'Họ tên *' : 'Full name *'}
               <input
