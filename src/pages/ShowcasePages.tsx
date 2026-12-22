@@ -472,20 +472,24 @@ export function ReviewsPage({
                         <button
                           type="button"
                           onClick={() => setLightbox({ src: zoomSrc, caption: displayCaption, imageOnly: true })}
-                          className="group relative block w-full cursor-zoom-in overflow-hidden bg-[#0b1f3f]"
+                          className="group block w-full cursor-zoom-in overflow-hidden bg-[#0b1f3f] text-left"
                         >
+                          <div className="flex justify-end px-3 pb-1 pt-2.5 sm:px-4 sm:pt-3">
+                            <span className="inline-flex items-center rounded-md bg-amber px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink shadow-sm sm:text-[11px]">
+                              {lang === 'vi' ? 'Nổi bật' : 'Highlight'}
+                            </span>
+                          </div>
                           <img
                             src={r.imageUrl}
                             alt={displayCaption}
                             loading="lazy"
                             className="mx-auto block h-auto max-h-[440px] w-full object-contain transition duration-300 group-hover:scale-[1.01]"
                           />
-                          <span className="absolute right-3 top-3 rounded-md bg-amber px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ink shadow-sm">
-                            {lang === 'vi' ? 'Nổi bật' : 'Highlight'}
-                          </span>
-                          <span className="absolute bottom-3 right-3 rounded-full bg-ink/80 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
-                            {lang === 'vi' ? 'Nhấn để phóng to' : 'Click to zoom'}
-                          </span>
+                          <div className="flex justify-end px-3 pb-2.5 pt-1 sm:px-4 sm:pb-3">
+                            <span className="inline-flex items-center rounded-full bg-ink/80 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                              {lang === 'vi' ? 'Phóng to' : 'Zoom'}
+                            </span>
+                          </div>
                         </button>
                       </figure>
                     )
