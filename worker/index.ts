@@ -419,15 +419,6 @@ export default {
         let rewritten = html
           .replaceAll('https://dadexplore.xuanthang.io.vn', url.origin)
           .replaceAll('https://dadexplore.com/', `${url.origin}/`)
-        const customLogoRow = await queryOptional(
-          () => env.DB.prepare("SELECT value FROM site_settings WHERE key = 'logo_url'").first<{ value: string }>(),
-          null
-        )
-        const customLogo = customLogoRow?.value?.trim()
-        if (customLogo && isSafeImageUrl(customLogo)) {
-          const absLogo = customLogo.startsWith('/') ? `${url.origin}${customLogo}` : customLogo
-          rewritten = rewritten.replaceAll(`${url.origin}/images/dad-logo.png`, absLogo)
-        }
         const headers = new Headers(assetRes.headers)
         headers.set('content-type', 'text/html; charset=utf-8')
         headers.set('cache-control', 'public, max-age=0, must-revalidate')

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { categories, Category, categoryLabelsVi } from '../data/tours'
 import { LANGUAGE_CONFIG, SUPPORTED_LANGUAGES, useI18n } from '../lib/i18n'
 import { wa } from '../lib/share'
-import { DEFAULT_LOGO_URL, resolveBrandLogo } from '../config'
+import { DEFAULT_LOGO_URL } from '../config'
 import { DropdownIcon } from './DropdownIcon'
 
 export type AppRoute = string
@@ -64,15 +64,10 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
           aria-label="DAD Explore"
         >
           <img
-            src={resolveBrandLogo(logoUrl)}
+            src={DEFAULT_LOGO_URL}
             alt="DAD Explore"
             width={480}
             height={406}
-            referrerPolicy="no-referrer"
-            onError={e => {
-              if (e.currentTarget.src.endsWith(DEFAULT_LOGO_URL)) return
-              e.currentTarget.src = DEFAULT_LOGO_URL
-            }}
             className="h-12 w-auto object-contain sm:h-14"
           />
           <span className="sr-only">DAD Explore</span>

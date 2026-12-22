@@ -6,7 +6,7 @@ export const DEFAULT_LOGO_URL = '/images/dad-logo.png'
 export function resolveBrandLogo(raw?: string | null): string {
   const url = String(raw ?? '').trim()
   if (!url) return DEFAULT_LOGO_URL
-  if (/dadlogo_6216b8b7/i.test(url)) return DEFAULT_LOGO_URL
+  if (/dadlogo/i.test(url)) return DEFAULT_LOGO_URL
   return url
 }
 

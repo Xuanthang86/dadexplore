@@ -89,7 +89,7 @@ import {
   updateAdminSubscriber,
   updateAdminUser,
 } from '../lib/api'
-import { DEFAULT_LOGO_URL, resolveBrandLogo } from '../config'
+import { DEFAULT_LOGO_URL } from '../config'
 import { useI18n } from '../lib/i18n'
 import { getDefaultSettings, readLocalStore } from '../lib/localStore'
 import { PriceMode, PriceUnit, ServicePrice } from '../lib/pricing'
@@ -576,7 +576,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
           }
           if (!next.promo_bar_vi?.trim()) next.promo_bar_vi = defaults.promo_bar_vi
           if (!next.promo_bar_en?.trim()) next.promo_bar_en = defaults.promo_bar_en
-          if (next.logo_url && /dadlogo_6216b8b7/i.test(next.logo_url)) next.logo_url = ''
+          if (next.logo_url && /dadlogo/i.test(next.logo_url)) next.logo_url = ''
           setSettings(next)
         }
       } else if (activeTab === 'staff') {
@@ -731,15 +731,10 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
           </button>
           <div className="mb-4">
             <img
-              src={resolveBrandLogo(settings.logo_url || logoUrl)}
+              src={DEFAULT_LOGO_URL}
               alt="DAD Explore"
               width={480}
               height={406}
-              referrerPolicy="no-referrer"
-              onError={e => {
-                if (e.currentTarget.src.endsWith(DEFAULT_LOGO_URL)) return
-                e.currentTarget.src = DEFAULT_LOGO_URL
-              }}
               className="h-12 w-auto object-contain"
             />
           </div>
@@ -825,15 +820,10 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
             title="DAD Explore"
           >
             <img
-              src={resolveBrandLogo(settings.logo_url || logoUrl)}
+              src={DEFAULT_LOGO_URL}
               alt="DAD Explore"
               width={480}
               height={406}
-              referrerPolicy="no-referrer"
-              onError={e => {
-                if (e.currentTarget.src.endsWith(DEFAULT_LOGO_URL)) return
-                e.currentTarget.src = DEFAULT_LOGO_URL
-              }}
               className="h-9 w-auto shrink-0 object-contain sm:h-11"
             />
             <span className="truncate font-serif text-base font-bold tracking-tight text-teal-dark sm:text-xl">
@@ -1789,13 +1779,8 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                 <div className="mt-3 flex flex-wrap items-center gap-4">
                   <div className="flex h-20 w-36 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-sand bg-white p-2 shadow-sm">
                     <img
-                      src={resolveBrandLogo(settings.logo_url || logoUrl)}
+                      src={DEFAULT_LOGO_URL}
                       alt="Logo preview"
-                      referrerPolicy="no-referrer"
-                      onError={e => {
-                        if (e.currentTarget.src.endsWith(DEFAULT_LOGO_URL)) return
-                        e.currentTarget.src = DEFAULT_LOGO_URL
-                      }}
                       className="max-h-full max-w-full object-contain"
                     />
                   </div>

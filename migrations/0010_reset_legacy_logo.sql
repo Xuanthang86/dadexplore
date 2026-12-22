@@ -1,7 +1,6 @@
--- Migration 0010: Remove legacy dark-square logo URL and clean up duplicate Kosmo press review rows.
+-- Migration 0010: Reset logo_url to default transparent /images/dad-logo.png and clean up duplicate Kosmo press review rows.
 DELETE FROM site_settings
-WHERE key = 'logo_url'
-  AND LOWER(value) LIKE '%dadlogo_6216b8b7%';
+WHERE key = 'logo_url';
 
 UPDATE reviews
 SET image_url = '/assets/aistudio/b_o_malaysia_b04f872b.jfif'

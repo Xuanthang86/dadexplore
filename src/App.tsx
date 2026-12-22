@@ -3,7 +3,7 @@ import ConsentBanner from './components/ConsentBanner'
 import Header from './components/Header'
 import { ContactPage, PolicyPage } from './components/LegalPages'
 import PromoBar from './components/PromoBar'
-import { resolveBrandLogo, SITE } from './config'
+import { DEFAULT_LOGO_URL, SITE } from './config'
 import { DestinationRegion, destinations as defaultDestinations } from './data/destinations'
 import { faqs as defaultFaqs, FaqItem } from './data/faqs'
 import { defaultGuides } from './data/guides'
@@ -413,7 +413,7 @@ export default function App() {
           : activeTour?.image && activeTour.image.startsWith('/')
             ? `${shareOrigin}${activeTour.image}`
             : `${shareOrigin}/og-dadexplore.jpg`
-    const rawLogo = resolveBrandLogo(liveSettings.logo_url)
+    const rawLogo = DEFAULT_LOGO_URL
     const absLogoUrl = rawLogo.startsWith('/') ? `${shareOrigin}${rawLogo}` : rawLogo
     setMeta('link[rel="canonical"]', 'href', cleanCanonical)
     setMeta('link[rel="image_src"]', 'href', ogImageUrl)
@@ -521,7 +521,7 @@ export default function App() {
           onNavigate={navigate}
           onPick={pickCategory}
           whatsappNumber={whatsappNumber}
-          logoUrl={resolveBrandLogo(liveSettings.logo_url)}
+          logoUrl={DEFAULT_LOGO_URL}
         />
       )}
 
@@ -534,7 +534,7 @@ export default function App() {
           <Suspense fallback={<RouteFallback />}>
             <AdminPage
               initialUser={adminUser}
-              logoUrl={resolveBrandLogo(liveSettings.logo_url)}
+              logoUrl={DEFAULT_LOGO_URL}
               onBack={() => navigate('/')}
               onDataChanged={refreshBootstrap}
               onLoggedOut={() => setAdminUser(null)}
