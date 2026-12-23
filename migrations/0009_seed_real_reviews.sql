@@ -43,8 +43,8 @@ Giao tiếp suôn sẻ ngay cả khi không nói tiếng Anh trôi chảy và ng
     'Anka, Jakub & Bartek',
     'Poland',
     'Ba Na Hills',
-    'Thank you so much to the driver for taking us safely today! It was really fun and wonderful. (translated)',
-    'Cảm ơn bác tài xế rất nhiều vì đã đưa chúng tôi đi an toàn hôm nay! Thật sự rất vui và tuyệt vời. (dịch)',
+    'Thank you so much to the driver for taking us safely today! It was really fun and wonderful.',
+    'Cảm ơn bác tài xế rất nhiều vì đã đưa chúng tôi đi an toàn hôm nay! Thật sự rất vui và tuyệt vời.',
     0, 1, 5,
     '/assets/aistudio/image_35d252fd.png',
     0, 'Messenger', 'vi'
@@ -54,8 +54,8 @@ Giao tiếp suôn sẻ ngay cả khi không nói tiếng Anh trôi chảy và ng
     'Diana Gomez & Samuel Torres',
     'Spanish-speaking guests',
     'Ba Na Hills',
-    'Happy, safe and super fun trip... an amazing guide for your travels to Da Nang and all across Vietnam. (translated)',
-    'Chúc bạn có một chuyến đi vui vẻ, an toàn và cực kỳ thú vị... một hướng dẫn viên tuyệt vời cho các chuyến đi đến Đà Nẵng và khắp Việt Nam. (đã dịch)',
+    'Happy, safe and super fun trip... an amazing guide for your travels to Da Nang and all across Vietnam.',
+    'Chúc bạn có một chuyến đi vui vẻ, an toàn và cực kỳ thú vị... một hướng dẫn viên tuyệt vời cho các chuyến đi đến Đà Nẵng và khắp Việt Nam.',
     0, 1, 5,
     '/assets/aistudio/image_cf23798b.png',
     0, 'Facebook', 'es'
@@ -65,8 +65,8 @@ Giao tiếp suôn sẻ ngay cả khi không nói tiếng Anh trôi chảy và ng
     'Private 4-Day Family Group',
     'Chinese-speaking family',
     'Central Regions',
-    'We had a great time and are already planning to come back. We are very satisfied with your advice and service. (translated)',
-    'Chúng tôi đã có khoảng thời gian rất vui vẻ và đã lên kế hoạch quay lại. Chúng tôi rất hài lòng với sự tư vấn và dịch vụ của các bạn. (dịch)',
+    'We had a great time and are already planning to come back. We are very satisfied with your advice and service.',
+    'Chúng tôi đã có khoảng thời gian rất vui vẻ và đã lên kế hoạch quay lại. Chúng tôi rất hài lòng với sự tư vấn và dịch vụ của các bạn.',
     0, 1, 5,
     '/assets/aistudio/image_3f0a6fa1.png',
     0, 'LINE', 'zh'
@@ -76,8 +76,8 @@ Giao tiếp suôn sẻ ngay cả khi không nói tiếng Anh trôi chảy và ng
     'After-trip Message',
     'Japan',
     'Customized',
-    'Thank you for your flexibility even when our schedule changed suddenly. The trip became a wonderful memory! (translated)',
-    'Cảm ơn vì sự linh hoạt của bạn ngay cả khi lịch trình thay đổi đột ngột. Chuyến đi đã trở thành một kỷ niệm tuyệt vời! (dịch)',
+    'Thank you for your flexibility even when our schedule changed suddenly. The trip became a wonderful memory!',
+    'Cảm ơn vì sự linh hoạt của bạn ngay cả khi lịch trình thay đổi đột ngột. Chuyến đi đã trở thành một kỷ niệm tuyệt vời!',
     0, 1, 5,
     '/assets/aistudio/image_928a9f9c.png',
     0, 'Message', 'ja'
@@ -164,7 +164,7 @@ Giao tiếp suôn sẻ ngay cả khi không nói tiếng Anh trôi chảy và ng
     'rev-france-myson',
     'Camille Laurent',
     'France',
-    'Hoi An',
+    'My Son Sanctuary',
     'Left at 6:30 AM for My Son Sanctuary and arrived while the valley was still misty and quiet. Driving back toward Hoi An took a bit longer because of a sudden tropical downpour, yet our driver handled the traffic calmly and gave us umbrellas at every stop. Glad we chose a private car instead of a big bus.',
     'Xuất phát từ 6h30 sáng đi Thánh địa Mỹ Sơn nên lúc tới nơi trời còn dịu mát và rất vắng. Đường quay về Hội An hơi kẹt vì mưa rào bất chợt nhưng anh tài xế xử lý điềm tĩnh và chuẩn bị sẵn ô cho hai vợ chồng ở mỗi điểm dừng. Rất hài lòng khi chọn xe riêng thay vì đi xe buýt lớn.',
     0, 1, 4, NULL, 0, 'Google', NULL

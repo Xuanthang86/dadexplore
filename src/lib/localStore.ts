@@ -139,8 +139,13 @@ export function readLocalStore(): LocalStoreState {
       t => t.id === 'my-son-sanctuary' || t.slug === 'my-son-sanctuary-tour'
     )
     const mySonDefault = base.tours.find(t => t.id === 'my-son-sanctuary')
-    const mergedTours =
+    const mergedTours = (
       hasMySonTour || !mySonDefault ? storedTours : [...storedTours, mySonDefault]
+    ).map(t =>
+      (t.id === 'my-son-sanctuary' || t.slug === 'my-son-sanctuary-tour') && t.category === 'Hoi An'
+        ? { ...t, category: 'My Son Sanctuary' as const }
+        : t
+    )
 
     return {
       ...base,

@@ -5,6 +5,7 @@ export type Category =
   | 'Ba Na Hills'
   | 'Da Nang - Hue'
   | 'Hoi An'
+  | 'My Son Sanctuary'
   | 'Central Regions'
   | 'Customized'
 
@@ -13,6 +14,7 @@ export const categories: Category[] = [
   'Ba Na Hills',
   'Da Nang - Hue',
   'Hoi An',
+  'My Son Sanctuary',
   'Central Regions',
   'Customized',
 ]
@@ -22,6 +24,7 @@ export const categoryLabelsVi: Record<Category, string> = {
   'Ba Na Hills': 'Bà Nà Hills',
   'Da Nang - Hue': 'Đà Nẵng - Huế',
   'Hoi An': 'Hội An',
+  'My Son Sanctuary': 'Thánh địa Mỹ Sơn',
   'Central Regions': 'Miền Trung',
   Customized: 'Tùy chỉnh',
 }
@@ -970,7 +973,7 @@ export const tours: Tour[] = [
     slug: 'my-son-sanctuary-tour',
     name: 'My Son Sanctuary Half-Day Tour',
     nameVi: 'Tour Thánh địa Mỹ Sơn',
-    category: 'Hoi An',
+    category: 'My Son Sanctuary',
     pricing: {
       mode: 'fixed',
       unit: 'per_person',

@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom'
 import type { Review } from '../data/reviews'
 import { categoryLabelsVi } from '../data/tours'
 import type { Lang } from '../lib/i18n'
+import { cleanReviewText, formatReviewAuthor } from '../lib/reviewHelpers'
 
 export interface LightboxPayload {
   src: string
@@ -37,10 +38,11 @@ export function ReviewPhotoCard({
   lang: Lang
   onZoom: (payload: LightboxPayload) => void
 }) {
-  const enText = (review.text || '').trim()
-  const viText = (review.textVi || '').trim()
+  const enText = cleanReviewText(review.text || '', 'en')
+  const viText = cleanReviewText(review.textVi || '', 'vi')
   const primaryText = lang === 'vi' ? viText || enText : enText || viText
-  const displayCaption = `${review.name}${review.country ? `, ${review.country}` : ''}`
+  const authorLabel = formatReviewAuthor(review, lang)
+  const displayCaption = authorLabel
 
   return (
     <figure
@@ -86,9 +88,7 @@ export function ReviewPhotoCard({
           )}
         </div>
         <p className="text-xs font-semibold text-teal-dark">
-          {review.name}
-          {review.country ? `, ${review.country}` : ''} -{' '}
-          {lang === 'vi' ? categoryLabelsVi[review.category] : review.category}
+          {authorLabel} - {lang === 'vi' ? categoryLabelsVi[review.category] : review.category}
         </p>
       </figcaption>
     </figure>
@@ -96,9 +96,10 @@ export function ReviewPhotoCard({
 }
 
 export function ReviewTextCard({ review, lang }: { review: Review; lang: Lang }) {
-  const enText = (review.text || '').trim()
-  const viText = (review.textVi || '').trim()
+  const enText = cleanReviewText(review.text || '', 'en')
+  const viText = cleanReviewText(review.textVi || '', 'vi')
   const primaryText = lang === 'vi' ? viText || enText : enText || viText
+  const authorLabel = formatReviewAuthor(review, lang)
 
   return (
     <figure
@@ -122,14 +123,12 @@ export function ReviewTextCard({ review, lang }: { review: Review; lang: Lang })
             </span>
           )}
         </div>
-        <blockquote className="mt-3 text-justify text-sm leading-relaxed text-ink/90">
+        <blockquote className="mt-3 whitespace-pre-line text-justify text-sm leading-relaxed text-ink/90">
           “{primaryText}”
         </blockquote>
       </div>
       <figcaption className="mt-4 border-t border-sand/80 pt-3 text-xs font-semibold text-teal-dark">
-        {review.name}
-        {review.country ? `, ${review.country}` : ''} -{' '}
-        {lang === 'vi' ? categoryLabelsVi[review.category] : review.category}
+        {authorLabel} - {lang === 'vi' ? categoryLabelsVi[review.category] : review.category}
       </figcaption>
     </figure>
   )

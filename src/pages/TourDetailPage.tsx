@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Breadcrumb } from '../components/Breadcrumb'
 import PriceDisplay from '../components/PriceDisplay'
+import { ReviewTextCard } from '../components/ReviewParts'
 import { SITE } from '../config'
 import { Review } from '../data/reviews'
 import { categoryLabelsVi, getLocalizedStops, Tour } from '../data/tours'
 import { useI18n } from '../lib/i18n'
 import { getPriceDisplay } from '../lib/pricing'
+import { sortHighlightFirst } from '../lib/reviewHelpers'
 import { shareUrl, wa } from '../lib/share'
 
 interface TourDetailPageProps {
@@ -55,7 +57,7 @@ export default function TourDetailPage({
       : `Hi DAD Explore, I'd like to inquire about ${name}${priceDisplay.isContact ? ' (please quote)' : ` (${priceDisplay.label})`}.`
 
   const related = allTours.filter(item => item.id !== tour.id).slice(0, 3)
-  const matchingReviews = reviews.filter(r => r.category === tour.category)
+  const matchingReviews = sortHighlightFirst(reviews.filter(r => r.category === tour.category))
 
   const copyClean = async () => {
     try {
@@ -175,109 +177,28 @@ export default function TourDetailPage({
         </div>
 
         <div className="mt-8 grid gap-6 md:mt-10 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-8">
-            <section>
-              <h2 className="text-xl font-bold text-ink sm:text-2xl">
-                {lang === 'vi' ? 'Lịch trình chi tiết' : 'Detailed Itinerary'}
-              </h2>
-              <ol className="mt-4 space-y-3 border-l-2 border-teal/40 pl-5">
-                {tour.itinerary.map(item => (
-                  <li key={`${item.time}-${item.titleEn}`} className="relative rounded-xl border border-sand bg-white p-4">
-                    <span className="inline-block rounded bg-teal/10 px-2 py-0.5 text-xs font-bold text-teal-dark">
-                      {item.time}
-                    </span>
-                    <h3 className="mt-1.5 font-serif text-lg font-bold text-ink">
-                      {lang === 'vi' ? item.titleVi : item.titleEn}
-                    </h3>
-                    <p className="mt-1 text-justify text-sm leading-relaxed text-ink/80">
-                      {lang === 'vi' ? item.detailVi : item.detailEn}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            </section>
+          <section className="lg:col-span-8">
+            <h2 className="text-xl font-bold text-ink sm:text-2xl">
+              {lang === 'vi' ? 'Lịch trình chi tiết' : 'Detailed Itinerary'}
+            </h2>
+            <ol className="mt-4 space-y-3 border-l-2 border-teal/40 pl-5">
+              {tour.itinerary.map(item => (
+                <li key={`${item.time}-${item.titleEn}`} className="relative rounded-xl border border-sand bg-white p-4">
+                  <span className="inline-block rounded bg-teal/10 px-2 py-0.5 text-xs font-bold text-teal-dark">
+                    {item.time}
+                  </span>
+                  <h3 className="mt-1.5 font-serif text-lg font-bold text-ink">
+                    {lang === 'vi' ? item.titleVi : item.titleEn}
+                  </h3>
+                  <p className="mt-1 text-justify text-sm leading-relaxed text-ink/80">
+                    {lang === 'vi' ? item.detailVi : item.detailEn}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </section>
 
-            <section className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-sand bg-white p-5">
-                <h2 className="text-lg font-bold text-teal-dark">{t('included')}</h2>
-                <ul className="mt-3 space-y-2 text-sm text-ink/85">
-                  {included.map(item => (
-                    <li key={item} className="flex gap-2">
-                      <span className="font-bold text-teal">✓</span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="rounded-2xl border border-sand bg-white p-5">
-                <h2 className="text-lg font-bold text-ink">{t('excluded')}</h2>
-                <ul className="mt-3 space-y-2 text-sm text-ink/85">
-                  {excluded.map(item => (
-                    <li key={item} className="flex gap-2">
-                      <span className="font-bold text-ink/45">-</span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </section>
-
-            {tour.optionalServices.length > 0 && (
-              <section className="rounded-2xl border border-sand bg-white p-5">
-                <h2 className="text-lg font-bold text-ink">
-                  {lang === 'vi' ? 'Dịch vụ tùy chọn' : 'Optional Add-ons'}
-                </h2>
-                <ul className="mt-3 divide-y divide-sand text-sm">
-                  {tour.optionalServices.map(opt => (
-                    <li key={opt.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                      <span className="font-medium text-ink">
-                        {lang === 'vi' ? opt.nameVi : opt.nameEn}
-                      </span>
-                      <PriceDisplay price={opt.price} variant="inline" usdToVnd={activeRate} />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {tour.faqs.length > 0 && (
-              <section>
-                <h2 className="text-2xl font-bold text-ink">{t('faq')}</h2>
-                <div className="mt-4 space-y-3">
-                  {tour.faqs.map(faq => (
-                    <details key={faq.qEn} className="rounded-xl border border-sand bg-white p-4">
-                      <summary className="cursor-pointer font-semibold text-ink">
-                        {lang === 'vi' ? faq.qVi : faq.qEn}
-                      </summary>
-                      <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80">
-                        {lang === 'vi' ? faq.aVi : faq.aEn}
-                      </p>
-                    </details>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {matchingReviews.length > 0 && (
-              <section>
-                <h2 className="text-2xl font-bold text-ink">{t('reviews')}</h2>
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  {matchingReviews.map(r => (
-                    <figure key={r.id} className="rounded-xl border border-sand bg-white p-4">
-                      <blockquote className="text-justify text-sm leading-relaxed text-ink/90">
-                        “{lang === 'vi' ? r.textVi : r.text}”
-                      </blockquote>
-                      <figcaption className="mt-2 text-xs text-ink/65">
-                        {r.name}, {r.country}
-                      </figcaption>
-                    </figure>
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
-
-          <aside className="space-y-4 lg:col-span-4">
+          <aside className="space-y-4 lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
             <div className="rounded-2xl border border-sand bg-sand/50 p-5 text-sm">
               <h2 className="font-serif text-lg font-bold text-ink">{t('pickup')}</h2>
               <p className="mt-2 text-justify leading-relaxed text-ink/85">{pickup}</p>
@@ -298,6 +219,97 @@ export default function TourDetailPage({
             </div>
           </aside>
         </div>
+
+        <section
+          className={`mt-8 grid gap-4 md:mt-10 ${
+            tour.optionalServices.length > 0 ? 'md:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2'
+          }`}
+        >
+          <div className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-bold text-teal-dark">{t('included')}</h2>
+            <ul className="mt-3 space-y-2 text-sm text-ink/85">
+              {included.map(item => (
+                <li key={item} className="flex gap-2">
+                  <span className="shrink-0 font-bold text-teal">✓</span>
+                  <span className="text-justify">{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-bold text-ink">{t('excluded')}</h2>
+            <ul className="mt-3 space-y-2 text-sm text-ink/85">
+              {excluded.map(item => (
+                <li key={item} className="flex gap-2">
+                  <span className="shrink-0 font-bold text-ink/45">-</span>
+                  <span className="text-justify">{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {tour.optionalServices.length > 0 && (
+            <div className="rounded-2xl border border-sand bg-white p-5 shadow-sm md:col-span-2 lg:col-span-1">
+              <h2 className="text-lg font-bold text-ink">
+                {lang === 'vi' ? 'Dịch vụ tùy chọn' : 'Optional Add-ons'}
+              </h2>
+              <ul className="mt-3 divide-y divide-sand text-sm">
+                {tour.optionalServices.map(opt => (
+                  <li key={opt.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                    <span className="font-medium text-ink">
+                      {lang === 'vi' ? opt.nameVi : opt.nameEn}
+                    </span>
+                    <PriceDisplay price={opt.price} variant="inline" usdToVnd={activeRate} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+
+        {tour.faqs.length > 0 && (
+          <section className="mt-8 md:mt-10">
+            <h2 className="text-2xl font-bold text-ink">{t('faq')}</h2>
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+              {tour.faqs.map(faq => (
+                <details key={faq.qEn} className="rounded-xl border border-sand bg-white p-4 shadow-sm">
+                  <summary className="cursor-pointer font-semibold text-ink">
+                    {lang === 'vi' ? faq.qVi : faq.qEn}
+                  </summary>
+                  <p className="mt-2 text-justify text-sm leading-relaxed text-ink/80">
+                    {lang === 'vi' ? faq.aVi : faq.aEn}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {matchingReviews.length > 0 && (
+          <section className="mt-8 md:mt-10">
+            <h2 className="text-2xl font-bold text-ink">{t('reviews')}</h2>
+            <div
+              className={`mt-4 grid gap-4 ${
+                matchingReviews.length === 1
+                  ? 'max-w-2xl grid-cols-1'
+                  : matchingReviews.length === 2 || matchingReviews.length === 4
+                    ? 'sm:grid-cols-2'
+                    : 'sm:grid-cols-2 lg:grid-cols-3'
+              }`}
+            >
+              {matchingReviews.map((r, idx) => {
+                const spanTwo =
+                  matchingReviews.length >= 5 &&
+                  matchingReviews.length % 3 === 2 &&
+                  idx === 0
+                return (
+                  <div key={r.id} className={spanTwo ? 'sm:col-span-2 lg:col-span-2' : ''}>
+                    <ReviewTextCard review={r} lang={lang} />
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+        )}
 
         <section className="mt-8 border-t border-sand py-8 md:mt-10 md:py-10">
           <h2 className="text-2xl font-bold text-ink">

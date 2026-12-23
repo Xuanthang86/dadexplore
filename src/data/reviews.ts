@@ -50,9 +50,9 @@ export const reviews: Review[] = [
     channel: 'Messenger',
     sourceLang: 'vi',
     imageUrl: '/assets/aistudio/image_35d252fd.png',
-    text: 'Thank you so much to the driver for taking us safely today! It was really fun and wonderful. (translated)',
+    text: 'Thank you so much to the driver for taking us safely today! It was really fun and wonderful.',
     textVi:
-      'Cảm ơn bác tài xế rất nhiều vì đã đưa chúng tôi đi an toàn hôm nay! Thật sự rất vui và tuyệt vời. (dịch)',
+      'Cảm ơn bác tài xế rất nhiều vì đã đưa chúng tôi đi an toàn hôm nay! Thật sự rất vui và tuyệt vời.',
   },
   {
     id: 'photo-spain-fb',
@@ -63,9 +63,9 @@ export const reviews: Review[] = [
     channel: 'Facebook',
     sourceLang: 'es',
     imageUrl: '/assets/aistudio/image_cf23798b.png',
-    text: 'Happy, safe and super fun trip... an amazing guide for your travels to Da Nang and all across Vietnam. (translated)',
+    text: 'Happy, safe and super fun trip... an amazing guide for your travels to Da Nang and all across Vietnam.',
     textVi:
-      'Chúc bạn có một chuyến đi vui vẻ, an toàn và cực kỳ thú vị... một hướng dẫn viên tuyệt vời cho các chuyến đi đến Đà Nẵng và khắp Việt Nam. (đã dịch)',
+      'Chúc bạn có một chuyến đi vui vẻ, an toàn và cực kỳ thú vị... một hướng dẫn viên tuyệt vời cho các chuyến đi đến Đà Nẵng và khắp Việt Nam.',
   },
   {
     id: 'photo-chinese-line',
@@ -76,9 +76,9 @@ export const reviews: Review[] = [
     channel: 'LINE',
     sourceLang: 'zh',
     imageUrl: '/assets/aistudio/image_3f0a6fa1.png',
-    text: 'We had a great time and are already planning to come back. We are very satisfied with your advice and service. (translated)',
+    text: 'We had a great time and are already planning to come back. We are very satisfied with your advice and service.',
     textVi:
-      'Chúng tôi đã có khoảng thời gian rất vui vẻ và đã lên kế hoạch quay lại. Chúng tôi rất hài lòng với sự tư vấn và dịch vụ của các bạn. (dịch)',
+      'Chúng tôi đã có khoảng thời gian rất vui vẻ và đã lên kế hoạch quay lại. Chúng tôi rất hài lòng với sự tư vấn và dịch vụ của các bạn.',
   },
   {
     id: 'photo-japan-note',
@@ -89,9 +89,9 @@ export const reviews: Review[] = [
     channel: 'Message',
     sourceLang: 'ja',
     imageUrl: '/assets/aistudio/image_928a9f9c.png',
-    text: 'Thank you for your flexibility even when our schedule changed suddenly. The trip became a wonderful memory! (translated)',
+    text: 'Thank you for your flexibility even when our schedule changed suddenly. The trip became a wonderful memory!',
     textVi:
-      'Cảm ơn vì sự linh hoạt của bạn ngay cả khi lịch trình thay đổi đột ngột. Chuyến đi đã trở thành một kỷ niệm tuyệt vời! (dịch)',
+      'Cảm ơn vì sự linh hoạt của bạn ngay cả khi lịch trình thay đổi đột ngột. Chuyến đi đã trở thành một kỷ niệm tuyệt vời!',
   },
   {
     id: 'photo-poland-marcin',
@@ -188,7 +188,7 @@ export const reviews: Review[] = [
     id: 'rev-france-myson',
     name: 'Camille Laurent',
     country: 'France',
-    category: 'Hoi An',
+    category: 'My Son Sanctuary',
     rating: 4,
     channel: 'Google',
     text: 'Left at 6:30 AM for My Son Sanctuary and arrived while the valley was still misty and quiet. Driving back toward Hoi An took a bit longer because of a sudden tropical downpour, yet our driver handled the traffic calmly and gave us umbrellas at every stop. Glad we chose a private car instead of a big bus.',

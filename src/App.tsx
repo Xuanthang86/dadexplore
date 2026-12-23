@@ -211,8 +211,14 @@ export default function App() {
     return base
       .filter(tour => tour.active !== false)
       .map(tour => {
+        const normalizedCategory: Category =
+          (tour.id === 'my-son-sanctuary' || tour.slug === 'my-son-sanctuary-tour') &&
+          tour.category === 'Hoi An'
+            ? 'My Son Sanctuary'
+            : tour.category
         const override = pricingOverrides[`tour:${tour.id}`]
-        return override ? { ...tour, pricing: override } : tour
+        const next = override ? { ...tour, pricing: override } : tour
+        return next.category === normalizedCategory ? next : { ...next, category: normalizedCategory }
       })
   }, [remoteTours, pricingOverrides])
 

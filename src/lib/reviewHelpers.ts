@@ -1,4 +1,57 @@
 import type { Review } from '../data/reviews'
+import type { Lang } from './i18n'
+
+const COUNTRY_LABELS_VI: Record<string, string> = {
+  vietnam: 'Việt Nam',
+  'united states': 'Mỹ',
+  usa: 'Mỹ',
+  poland: 'Ba Lan',
+  malaysia: 'Malaysia',
+  singapore: 'Singapore',
+  australia: 'Úc',
+  'united kingdom': 'Anh',
+  uk: 'Anh',
+  'south korea': 'Hàn Quốc',
+  korea: 'Hàn Quốc',
+  japan: 'Nhật Bản',
+  canada: 'Canada',
+  france: 'Pháp',
+  germany: 'Đức',
+  spain: 'Tây Ban Nha',
+  'spanish-speaking guests': 'Du khách Tây Ban Nha',
+  'chinese-speaking family': 'Gia đình nói tiếng Trung',
+  'after-tour message': 'Tin nhắn sau chuyến đi',
+}
+
+const AUTHOR_LABELS_VI: Record<string, string> = {
+  'private 4-day family group': 'Nhóm gia đình (Tour riêng 4 ngày)',
+  'after-trip message': 'Tin nhắn sau chuyến đi',
+  'couple (2 guests)': 'Cặp đôi (2 khách)',
+  'marcin (group of 4)': 'Marcin (Nhóm 4 khách)',
+}
+
+export function cleanReviewText(raw: string, lang: Lang): string {
+  if (!raw) return ''
+  let text = raw
+    .trim()
+    .replace(/\s*\((?:đã dịch|dịch|translated)\)\s*$/i, '')
+    .trim()
+  if (lang === 'vi') {
+    text = text.replace(/,\s*và(?=$|[^a-zA-ZÀ-ỹ])/gi, ' và')
+  }
+  return text
+}
+
+export function formatReviewAuthor(review: Pick<Review, 'name' | 'country'>, lang: Lang): string {
+  const rawName = (review.name || '').trim()
+  const rawCountry = (review.country || '').trim()
+  if (lang !== 'vi') {
+    return `${rawName}${rawCountry ? `, ${rawCountry}` : ''}`
+  }
+  const name = AUTHOR_LABELS_VI[rawName.toLowerCase()] ?? rawName
+  const country = rawCountry ? COUNTRY_LABELS_VI[rawCountry.toLowerCase()] ?? rawCountry : ''
+  return `${name}${country ? `, ${country}` : ''}`
+}
 
 /**
  * Checks whether a review is the canonical Kosmo! Malaysia newspaper feature.
@@ -78,11 +131,18 @@ export function cleanReviewsList(items: Review[]): Review[] {
   }
 
   // Preserve original display order (highlight first is handled by callers)
-  return filtered.filter(r => {
-    if (!keptIds.has(r.id)) return false
-    keptIds.delete(r.id)
-    return true
-  })
+  // Normalize legacy My Son review category when loaded from older databases.
+  return filtered
+    .filter(r => {
+      if (!keptIds.has(r.id)) return false
+      keptIds.delete(r.id)
+      return true
+    })
+    .map(r =>
+      r.id === 'rev-france-myson' && r.category === 'Hoi An'
+        ? { ...r, category: 'My Son Sanctuary' }
+        : r
+    )
 }
 
 export function sortHighlightFirst(items: Review[]): Review[] {
