@@ -217,10 +217,10 @@ export function getPublicContent() {
 }
 
 // --- AUTH ---
-export function adminLogin(email: string, password: string) {
+export function adminLogin(email: string, password: string, rememberMe = false) {
   return request<{ user: AdminUser }>('/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, rememberMe }),
   })
 }
 

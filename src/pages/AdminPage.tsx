@@ -38,6 +38,20 @@ import {
   todayIsoLocal,
 } from '../lib/adminI18n'
 import {
+  clearAdminSessionExpired,
+  clearLastActivity,
+  consumeAdminSessionExpired,
+  getBrowserCredential,
+  IDLE_TIMEOUT_MS,
+  isAdminSessionExpired,
+  markAdminSessionExpired,
+  readLastActivity,
+  readRememberedAccount,
+  saveRememberedAccount,
+  storeBrowserCredential,
+  writeLastActivity,
+} from '../lib/adminSession'
+import {
   addAdminSubscriber,
   adminLogin,
   adminLogout,
@@ -174,9 +188,6 @@ const NAV_IDS: AdminTab[] = [
   'audit',
 ]
 
-const IDLE_TIMEOUT_MS = 30 * 60 * 1000
-const LAST_ACTIVITY_KEY = 'dad_admin_last_activity'
-
 const fieldCls =
   'mt-1.5 block min-h-[2.6rem] w-full rounded-xl border border-sand bg-ivory px-3.5 py-2 text-sm text-ink focus:border-teal focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal/15'
 
@@ -185,32 +196,6 @@ const btnPrimary =
 
 const btnSecondary =
   'inline-flex items-center justify-center rounded-full border border-teal/40 bg-white px-4 py-2 text-sm font-semibold text-teal-dark transition hover:border-teal hover:bg-teal/5'
-
-function readLastActivity(): number {
-  try {
-    const raw = window.localStorage.getItem(LAST_ACTIVITY_KEY)
-    const num = raw ? Number(raw) : 0
-    return Number.isFinite(num) ? num : 0
-  } catch {
-    return 0
-  }
-}
-
-function writeLastActivity(ts = Date.now()) {
-  try {
-    window.localStorage.setItem(LAST_ACTIVITY_KEY, String(ts))
-  } catch {
-    // ignore storage errors
-  }
-}
-
-function clearLastActivity() {
-  try {
-    window.localStorage.removeItem(LAST_ACTIVITY_KEY)
-  } catch {
-    // ignore storage errors
-  }
-}
 
 const ADMIN_TAB_KEY = 'dad_admin_active_tab'
 
@@ -256,6 +241,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [rememberMe, setRememberMe] = useState(() => readRememberedAccount().remember)
   const [authError, setAuthError] = useState('')
   const [authErrorStatus, setAuthErrorStatus] = useState<number | undefined>(undefined)
   const [loggingIn, setLoggingIn] = useState(false)
@@ -407,13 +393,16 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
 
   const forceIdleLogout = useCallback(async () => {
     clearLastActivity()
+    markAdminSessionExpired()
     await adminLogout().catch(() => undefined)
     setUser(null)
+    setEmail('')
+    setPassword('')
     setAuthError('session_expired')
     setAuthErrorStatus(401)
     onLoggedOut?.()
     setTab('dashboard')
-  }, [onLoggedOut, vi, setTab])
+  }, [onLoggedOut, setTab])
 
   // Track user activity & auto-logout ONLY after 30 minutes of inactivity
   useEffect(() => {
@@ -593,10 +582,10 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
 
   useEffect(() => {
     if (initialUser) {
-      const last = readLastActivity()
-      if (last > 0 && Date.now() - last > IDLE_TIMEOUT_MS) {
+      if (isAdminSessionExpired()) {
         forceIdleLogout()
       } else {
+        clearAdminSessionExpired()
         writeLastActivity()
         setUser(initialUser)
       }
@@ -604,28 +593,56 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
       return
     }
     let active = true
-    adminMe().then(res => {
+
+    const prefillRemembered = async () => {
+      const remembered = readRememberedAccount()
+      if (!remembered.remember) return
+      setEmail(remembered.email)
+      const cred = await getBrowserCredential()
+      if (!active || !cred) return
+      setEmail(cred.email)
+      if (cred.password) setPassword(cred.password)
+    }
+
+    if (isAdminSessionExpired()) {
+      clearLastActivity()
+      clearAdminSessionExpired()
+      setEmail('')
+      setPassword('')
+      setAuthError('session_expired')
+      setAuthErrorStatus(401)
+      setCheckingAuth(false)
+      adminLogout().catch(() => undefined)
+      return () => {
+        active = false
+      }
+    }
+
+    adminMe().then(async res => {
       if (!active) return
       if (res.backendUnavailable) {
         setApiOffline(true)
       } else if (res.ok && res.data) {
-        const last = readLastActivity()
-        if (last > 0 && Date.now() - last > IDLE_TIMEOUT_MS) {
-          adminLogout().catch(() => undefined)
-          clearLastActivity()
-          setAuthError('session_expired')
-          setAuthErrorStatus(401)
-        } else {
-          writeLastActivity()
-          setUser(res.data.user)
-        }
+        clearAdminSessionExpired()
+        writeLastActivity()
+        setUser(res.data.user)
+        setCheckingAuth(false)
+        return
+      } else if (consumeAdminSessionExpired()) {
+        setEmail('')
+        setPassword('')
+        setAuthError('session_expired')
+        setAuthErrorStatus(401)
+        setCheckingAuth(false)
+        return
       }
       setCheckingAuth(false)
+      await prefillRemembered()
     })
     return () => {
       active = false
     }
-  }, [initialUser, forceIdleLogout, vi])
+  }, [initialUser, forceIdleLogout])
 
   useEffect(() => {
     if (!user) return
@@ -642,7 +659,8 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
     setAuthError('')
     setAuthErrorStatus(undefined)
     setLoggingIn(true)
-    const res = await adminLogin(email.trim(), password)
+    const cleanEmail = email.trim()
+    const res = await adminLogin(cleanEmail, password, rememberMe)
     setLoggingIn(false)
     if (res.backendUnavailable) {
       setApiOffline(true)
@@ -655,6 +673,13 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
       setAuthErrorStatus(res.status)
       return
     }
+    if (rememberMe) {
+      saveRememberedAccount(cleanEmail, true)
+      await storeBrowserCredential(cleanEmail, password, res.data.user.name)
+    } else {
+      saveRememberedAccount('', false)
+    }
+    clearAdminSessionExpired()
     setPassword('')
     setApiOffline(false)
     writeLastActivity()
@@ -663,8 +688,12 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
 
   const handleLogout = async () => {
     clearLastActivity()
+    clearAdminSessionExpired()
     await adminLogout()
     setUser(null)
+    setPassword('')
+    const remembered = readRememberedAccount()
+    setEmail(remembered.remember ? remembered.email : '')
     onLoggedOut?.()
     try {
       window.sessionStorage.removeItem(ADMIN_TAB_KEY)
@@ -759,13 +788,14 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
             </>
           )}
 
-          <form onSubmit={handleLogin} className="mt-5 space-y-4">
+          <form method="post" autoComplete="on" onSubmit={handleLogin} className="mt-5 space-y-4">
             <label className="block text-sm font-semibold text-ink">
               {vi ? 'Email quản trị' : 'Admin email'}
               <input
                 type="email"
+                name="username"
                 required
-                autoComplete="email"
+                autoComplete="username"
                 className="mt-1 block min-h-[2.65rem] w-full rounded-xl border border-sand bg-ivory/60 px-3.5 py-2 text-sm font-normal text-ink transition focus:border-teal focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal/20"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
@@ -774,10 +804,30 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
             </label>
             <PasswordField
               label={vi ? 'Mật khẩu' : 'Password'}
+              name="password"
+              autoComplete="current-password"
               value={password}
               onChange={setPassword}
               placeholder={vi ? 'Nhập mật khẩu' : 'Enter password'}
             />
+            <div>
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink/85 select-none">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={e => setRememberMe(e.target.checked)}
+                  className="h-4 w-4 rounded border-sand accent-teal"
+                />
+                <span>{vi ? 'Ghi nhớ tài khoản' : 'Remember account'}</span>
+              </label>
+              {rememberMe && (
+                <p className="mt-1 pl-6 text-[11px] leading-relaxed text-ink/55">
+                  {vi
+                    ? 'Trình duyệt sẽ lưu an toàn email và mật khẩu để tự động điền ở lần đăng nhập sau.'
+                    : 'Your browser will securely save your email and password for autofill next time.'}
+                </p>
+              )}
+            </div>
             {authError && (
               <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-800">
                 {localizeAuthError(authError, lang, authErrorStatus)}

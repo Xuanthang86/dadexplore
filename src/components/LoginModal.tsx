@@ -1,5 +1,16 @@
 import { FormEvent, useEffect, useState } from 'react'
-import { adminLogin, adminMe, localizeAuthError } from '../lib/api'
+import {
+  clearAdminSessionExpired,
+  clearLastActivity,
+  consumeAdminSessionExpired,
+  getBrowserCredential,
+  isAdminSessionExpired,
+  readRememberedAccount,
+  saveRememberedAccount,
+  storeBrowserCredential,
+  writeLastActivity,
+} from '../lib/adminSession'
+import { adminLogin, adminLogout, adminMe, localizeAuthError } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import type { AdminUser } from '../lib/types'
 
@@ -92,6 +103,7 @@ export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
   const { lang } = useI18n()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [rememberMe, setRememberMe] = useState(() => readRememberedAccount().remember)
   const [authError, setAuthError] = useState('')
   const [authErrorStatus, setAuthErrorStatus] = useState<number | undefined>(undefined)
   const [loggingIn, setLoggingIn] = useState(false)
@@ -100,16 +112,52 @@ export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
 
   useEffect(() => {
     let active = true
-    adminMe().then(res => {
+
+    const prefillRemembered = async () => {
+      const remembered = readRememberedAccount()
+      if (!remembered.remember) return
+      setEmail(remembered.email)
+      const cred = await getBrowserCredential()
+      if (!active || !cred) return
+      setEmail(cred.email)
+      if (cred.password) setPassword(cred.password)
+    }
+
+    if (isAdminSessionExpired()) {
+      clearLastActivity()
+      clearAdminSessionExpired()
+      setEmail('')
+      setPassword('')
+      setAuthError('session_expired')
+      setAuthErrorStatus(401)
+      setChecking(false)
+      adminLogout().catch(() => undefined)
+      return () => {
+        active = false
+      }
+    }
+
+    adminMe().then(async res => {
       if (!active) return
       if (res.backendUnavailable) {
         setApiOffline(true)
       } else if (res.ok && res.data?.user) {
+        clearAdminSessionExpired()
+        writeLastActivity()
         onSuccess(res.data.user)
+        return
+      } else if (consumeAdminSessionExpired()) {
+        setEmail('')
+        setPassword('')
+        setAuthError('session_expired')
+        setAuthErrorStatus(401)
+        setChecking(false)
         return
       }
       setChecking(false)
+      await prefillRemembered()
     })
+
     return () => {
       active = false
     }
@@ -133,7 +181,8 @@ export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
     setAuthError('')
     setAuthErrorStatus(undefined)
     setLoggingIn(true)
-    const res = await adminLogin(email.trim(), password)
+    const cleanEmail = email.trim()
+    const res = await adminLogin(cleanEmail, password, rememberMe)
     setLoggingIn(false)
     if (res.backendUnavailable) {
       setApiOffline(true)
@@ -146,6 +195,14 @@ export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
       setAuthErrorStatus(res.status)
       return
     }
+    if (rememberMe) {
+      saveRememberedAccount(cleanEmail, true)
+      await storeBrowserCredential(cleanEmail, password, res.data.user.name)
+    } else {
+      saveRememberedAccount('', false)
+    }
+    clearAdminSessionExpired()
+    writeLastActivity()
     setPassword('')
     setApiOffline(false)
     onSuccess(res.data.user)
@@ -206,13 +263,14 @@ export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
             {lang === 'vi' ? 'Đang kiểm tra phiên đăng nhập...' : 'Checking session...'}
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <form method="post" autoComplete="on" onSubmit={handleSubmit} className="mt-5 space-y-4">
             <label className="block text-xs font-semibold text-ink">
               {lang === 'vi' ? 'Email quản trị' : 'Admin email'} <span className="text-red-600">*</span>
               <input
                 type="email"
+                name="username"
                 required
-                autoComplete="email"
+                autoComplete="username"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 placeholder="admin@dadexplore.com"
@@ -222,10 +280,31 @@ export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
 
             <PasswordField
               label={lang === 'vi' ? 'Mật khẩu *' : 'Password *'}
+              name="password"
+              autoComplete="current-password"
               value={password}
               onChange={setPassword}
               placeholder={lang === 'vi' ? 'Nhập mật khẩu' : 'Enter password'}
             />
+
+            <div>
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink/85 select-none">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={e => setRememberMe(e.target.checked)}
+                  className="h-4 w-4 rounded border-sand accent-teal"
+                />
+                <span>{lang === 'vi' ? 'Ghi nhớ tài khoản' : 'Remember account'}</span>
+              </label>
+              {rememberMe && (
+                <p className="mt-1 pl-6 text-[11px] leading-relaxed text-ink/55">
+                  {lang === 'vi'
+                    ? 'Trình duyệt sẽ lưu an toàn email và mật khẩu để tự động điền ở lần đăng nhập sau.'
+                    : 'Your browser will securely save your email and password for autofill next time.'}
+                </p>
+              )}
+            </div>
 
             {authError && (
               <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs text-red-800">

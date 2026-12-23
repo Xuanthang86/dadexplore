@@ -55,6 +55,7 @@ interface SessionUser {
 
 const SESSION_COOKIE = 'dad_session'
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7
+const SESSION_REMEMBER_TTL_SECONDS = 60 * 60 * 24 * 30
 
 const VALID_STATUSES = new Set([
   'new_inquiry',
@@ -1090,9 +1091,10 @@ export default {
         const ok = await checkRateLimit(env.DB, `login:${clientIp}`, 10, 600)
         if (!ok) return jsonResponse({ error: 'Too many login attempts. Wait 10 minutes.' }, 429, cors)
 
-        const body = await readJsonLimited<{ email?: string; password?: string }>(request, 10_000)
+        const body = await readJsonLimited<{ email?: string; password?: string; rememberMe?: boolean }>(request, 10_000)
         const email = normalizeEmail(body?.email)
         const password = String(body?.password || '')
+        const ttlSeconds = body?.rememberMe === true ? SESSION_REMEMBER_TTL_SECONDS : SESSION_TTL_SECONDS
         if (!email || !password) return jsonResponse({ error: 'Email and password required' }, 400, cors)
 
         const user = await env.DB.prepare(
@@ -1108,7 +1110,7 @@ export default {
 
         const rawToken = randomToken(32)
         const tokenHash = await sha256Hex(rawToken)
-        const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000).toISOString().replace('T', ' ').slice(0, 19)
+        const expiresAt = new Date(Date.now() + ttlSeconds * 1000).toISOString().replace('T', ' ').slice(0, 19)
 
         await env.DB.prepare('INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, ?)')
           .bind(crypto.randomUUID(), user.id, tokenHash, expiresAt)
@@ -1119,7 +1121,7 @@ export default {
         return jsonResponse(
           { user: { id: user.id, email: user.email, name: user.name, role: user.role, active: user.active } },
           200,
-          { ...cors, 'Set-Cookie': buildCookieString(rawToken, SESSION_TTL_SECONDS, request.url) }
+          { ...cors, 'Set-Cookie': buildCookieString(rawToken, ttlSeconds, request.url) }
         )
       }
 
