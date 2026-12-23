@@ -124,17 +124,18 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
         <p className="mt-2 text-justify text-sm leading-relaxed text-ink/75">{t('reviewsIntro')}</p>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <div className="flex w-full items-center gap-2 sm:w-auto">
-          <label htmlFor="reviews-category-select" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-teal-dark">
-            {lang === 'vi' ? 'Danh mục:' : 'Category:'}
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
+        <div className="flex min-w-0 flex-col gap-1.5 sm:w-auto sm:flex-row sm:items-center sm:gap-2">
+          <label htmlFor="reviews-category-select" className="shrink-0 truncate text-xs font-semibold uppercase tracking-wide text-teal-dark">
+            {lang === 'vi' ? 'Danh mục' : 'Category'}
+            <span className="hidden sm:inline">:</span>
           </label>
-          <div className="relative flex-1 sm:w-56">
+          <div className="relative min-w-0 w-full sm:w-56">
             <select
               id="reviews-category-select"
               value={f}
               onChange={e => setF(e.target.value as 'All' | Category)}
-              className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2.5 pr-10 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
+              className="w-full appearance-none truncate rounded-xl border border-teal/25 bg-white px-3 py-2.5 pr-9 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20 sm:px-4 sm:pr-10"
             >
               {(['All', ...categories] as const).map(c => {
                 const label = c === 'All' ? t('all') : lang === 'vi' ? categoryLabelsVi[c] : c
@@ -146,20 +147,21 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
                 )
               })}
             </select>
-            <DropdownIcon className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
+            <DropdownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark sm:right-3" />
           </div>
         </div>
 
-        <div className="flex w-full items-center gap-2 sm:w-auto">
-          <label htmlFor="reviews-star-select" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-teal-dark">
-            {lang === 'vi' ? 'Số sao:' : 'Rating:'}
+        <div className="flex min-w-0 flex-col gap-1.5 sm:w-auto sm:flex-row sm:items-center sm:gap-2">
+          <label htmlFor="reviews-star-select" className="shrink-0 truncate text-xs font-semibold uppercase tracking-wide text-teal-dark">
+            {lang === 'vi' ? 'Số sao' : 'Rating'}
+            <span className="hidden sm:inline">:</span>
           </label>
-          <div className="relative flex-1 sm:w-44">
+          <div className="relative min-w-0 w-full sm:w-44">
             <select
               id="reviews-star-select"
               value={starFilter}
               onChange={e => setStarFilter(e.target.value as typeof starFilter)}
-              className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2.5 pr-10 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
+              className="w-full appearance-none truncate rounded-xl border border-teal/25 bg-white px-3 py-2.5 pr-9 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20 sm:px-4 sm:pr-10"
             >
               <option value="all">{lang === 'vi' ? 'Tất cả sao' : 'All ratings'}</option>
               {[5, 4, 3, 2, 1].map(s => (
@@ -168,7 +170,7 @@ export default function Reviews({ reviews, subscribersLabel, onViewAll }: Review
                 </option>
               ))}
             </select>
-            <DropdownIcon className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
+            <DropdownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark sm:right-3" />
           </div>
         </div>
       </div>
