@@ -14,6 +14,7 @@ import {
   ReportsTab,
 } from '../components/admin/ExtendedTabs'
 import { ConfirmModal } from '../components/admin/ConfirmModal'
+import { HeroBannersEditor } from '../components/admin/HeroBannersEditor'
 import { MediaPickerModal } from '../components/admin/MediaPickerModal'
 import { Pagination, usePagination } from '../components/admin/Pagination'
 import { PoliciesEditor } from '../components/admin/PoliciesEditor'
@@ -1824,6 +1825,35 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                   </div>
                 </div>
               </div>
+
+              {/* Homepage Hero Banners Editor */}
+              <HeroBannersEditor
+                value={settings.hero_slides_json}
+                vi={vi}
+                canEdit={hasPermission(user.role, 'settings:write') || hasPermission(user.role, 'cms:write')}
+                fieldCls={fieldCls}
+                onChange={nextJson => setSettings(prev => ({ ...prev, hero_slides_json: nextJson }))}
+                onSave={async nextJson => {
+                  const res = await saveAdminSettings({ hero_slides_json: nextJson })
+                  if (res.ok) {
+                    flash(
+                      nextJson
+                        ? vi
+                          ? 'Đã lưu banner trang chủ thành công.'
+                          : 'Homepage banners saved.'
+                        : vi
+                          ? 'Đã khôi phục 5 banner mặc định.'
+                          : 'Reset to default hero banners.'
+                    )
+                    onDataChanged()
+                  } else {
+                    flash(
+                      vi ? `Lỗi lưu banner: ${res.error}` : `Banner save failed: ${res.error}`,
+                      true
+                    )
+                  }
+                }}
+              />
 
               {/* Top Ticker / Promo Bar Editor */}
               <div className="rounded-xl border border-sand bg-ivory/70 p-4 sm:col-span-2">

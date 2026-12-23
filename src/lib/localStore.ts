@@ -64,6 +64,7 @@ export function getDefaultSettings(): Record<string, string> {
       'Private cars (4-16 seats) - Transparent pricing - Fast WhatsApp replies - Da Nang Airport (DAD) pickup & drop-off - 100% private tours for your group - Friendly local guides - Flexible schedules & photo stops - Pay comfortably after your trip',
     promo_bar_vi:
       'Xe riêng 4-16 chỗ - Giá minh bạch - Phản hồi nhanh qua WhatsApp - Đưa đón sân bay Đà Nẵng (DAD) đúng giờ - Tour riêng 100% không ghép đoàn - Tài xế & hướng dẫn viên bản địa thân thiện - Lịch trình linh hoạt, dừng chụp ảnh thoải mái - Thanh toán trực tiếp sau chuyến đi',
+    hero_slides_json: '',
   }
 }
 

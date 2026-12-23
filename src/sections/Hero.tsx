@@ -1,65 +1,48 @@
 import { useEffect, useState } from 'react'
+import { DEFAULT_HERO_SLIDES, HeroSlide } from '../lib/heroSlides'
 import { useI18n } from '../lib/i18n'
 import { wa } from '../lib/share'
 
-const HERO_SLIDES = [
-  {
-    src: '/images/hero-danang.webp',
-    altVi: 'Bãi biển Mỹ Khê và tượng Phật Bà chùa Linh Ứng trên bán đảo Sơn Trà, Đà Nẵng',
-    altEn: 'My Khe Beach and Linh Ung Pagoda Lady Buddha statue overlooking the bay in Da Nang',
-  },
-  {
-    src: '/images/bana-hills.webp',
-    altVi: 'Cầu Vàng nổi tiếng tại Sun World Bà Nà Hills, Đà Nẵng',
-    altEn: 'Golden Bridge at Sun World Ba Na Hills above the clouds in Da Nang',
-  },
-  {
-    src: '/images/hoian-town.webp',
-    altVi: 'Phố cổ Hội An rực rỡ đèn lồng bên dòng sông Hoài',
-    altEn: 'Lantern-lit Hoi An Ancient Town reflecting on the river at dusk',
-  },
-  {
-    src: '/images/hue-haivan.webp',
-    altVi: 'Cung đường ven biển đèo Hải Vân nối liền Đà Nẵng và Huế',
-    altEn: 'Scenic coastal curves of Hai Van Pass connecting Da Nang and Hue',
-  },
-  {
-    src: '/images/central-hue.webp',
-    altVi: 'Đại Nội Huế cổ kính trong ánh nắng miền Trung',
-    altEn: 'Imperial City of Hue in Central Vietnam',
-  },
-]
+interface HeroProps {
+  slides?: HeroSlide[]
+}
 
-export default function Hero() {
+export default function Hero({ slides }: HeroProps) {
   const { t, lang } = useI18n()
+  const activeSlides = slides && slides.length > 0 ? slides : DEFAULT_HERO_SLIDES
   const [activeIndex, setActiveIndex] = useState(0)
 
   useEffect(() => {
+    setActiveIndex(prev => (prev >= activeSlides.length ? 0 : prev))
+  }, [activeSlides.length])
+
+  useEffect(() => {
+    if (activeSlides.length <= 1) return
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (prefersReduced) return
 
     const timer = window.setInterval(() => {
-      setActiveIndex(prev => (prev + 1) % HERO_SLIDES.length)
+      setActiveIndex(prev => (prev + 1) % activeSlides.length)
     }, 5500)
     return () => window.clearInterval(timer)
-  }, [])
+  }, [activeSlides.length])
 
-  const goPrev = () => setActiveIndex(prev => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
-  const goNext = () => setActiveIndex(prev => (prev + 1) % HERO_SLIDES.length)
+  const goPrev = () => setActiveIndex(prev => (prev - 1 + activeSlides.length) % activeSlides.length)
+  const goNext = () => setActiveIndex(prev => (prev + 1) % activeSlides.length)
 
   return (
     <section id="top" className="relative w-full overflow-hidden bg-ink text-ivory">
       {/* Rotating background slideshow */}
       <div className="absolute inset-0">
-        {HERO_SLIDES.map((slide, idx) => {
+        {activeSlides.map((slide, idx) => {
           const isCurrent = idx === activeIndex
           return (
             <img
-              key={slide.src}
+              key={`${slide.src}-${idx}`}
               src={slide.src}
-              alt={lang === 'vi' ? slide.altVi : slide.altEn}
+              alt={lang === 'vi' ? slide.altVi || slide.altEn : slide.altEn || slide.altVi}
               aria-hidden={!isCurrent}
               {...({ fetchpriority: idx === 0 ? 'high' : 'auto' } as Record<string, string>)}
               loading={idx === 0 ? 'eager' : 'lazy'}
@@ -127,38 +110,40 @@ export default function Hero() {
           </ul>
 
           {/* Slideshow controls */}
-          <div className="flex shrink-0 items-center gap-2" aria-label={lang === 'vi' ? 'Điều khiển ảnh nền' : 'Background slides'}>
-            <button
-              type="button"
-              onClick={goPrev}
-              aria-label={lang === 'vi' ? 'Ảnh trước' : 'Previous photo'}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-ivory/35 bg-ink/35 text-xs text-ivory backdrop-blur-sm transition hover:border-amber hover:text-amber"
-            >
-              ‹
-            </button>
-            <div className="flex items-center gap-1.5">
-              {HERO_SLIDES.map((s, idx) => (
-                <button
-                  key={s.src}
-                  type="button"
-                  onClick={() => setActiveIndex(idx)}
-                  aria-label={`${lang === 'vi' ? 'Xem ảnh' : 'View slide'} ${idx + 1}`}
-                  aria-current={idx === activeIndex ? 'true' : undefined}
-                  className={`h-2 rounded-full transition-all ${
-                    idx === activeIndex ? 'w-6 bg-amber' : 'w-2 bg-ivory/45 hover:bg-ivory/75'
-                  }`}
-                />
-              ))}
+          {activeSlides.length > 1 && (
+            <div className="flex shrink-0 items-center gap-2" aria-label={lang === 'vi' ? 'Điều khiển ảnh nền' : 'Background slides'}>
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label={lang === 'vi' ? 'Ảnh trước' : 'Previous photo'}
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-ivory/35 bg-ink/35 text-xs text-ivory backdrop-blur-sm transition hover:border-amber hover:text-amber"
+              >
+                ‹
+              </button>
+              <div className="flex items-center gap-1.5">
+                {activeSlides.map((s, idx) => (
+                  <button
+                    key={`${s.src}-${idx}`}
+                    type="button"
+                    onClick={() => setActiveIndex(idx)}
+                    aria-label={`${lang === 'vi' ? 'Xem ảnh' : 'View slide'} ${idx + 1}`}
+                    aria-current={idx === activeIndex ? 'true' : undefined}
+                    className={`h-2 rounded-full transition-all ${
+                      idx === activeIndex ? 'w-6 bg-amber' : 'w-2 bg-ivory/45 hover:bg-ivory/75'
+                    }`}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label={lang === 'vi' ? 'Ảnh tiếp theo' : 'Next photo'}
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-ivory/35 bg-ink/35 text-xs text-ivory backdrop-blur-sm transition hover:border-amber hover:text-amber"
+              >
+                ›
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={goNext}
-              aria-label={lang === 'vi' ? 'Ảnh tiếp theo' : 'Next photo'}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-ivory/35 bg-ink/35 text-xs text-ivory backdrop-blur-sm transition hover:border-amber hover:text-amber"
-            >
-              ›
-            </button>
-          </div>
+          )}
         </div>
       </div>
     </section>

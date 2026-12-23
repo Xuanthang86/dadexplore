@@ -1752,16 +1752,16 @@ export default {
           if (!body?.settings || typeof body.settings !== 'object') {
             return jsonResponse({ error: 'settings object required' }, 400, cors)
           }
-          const POLICY_KEY_RE = /^policy_(booking|payment|cancellation|refund|terms|privacy)_json$/
+          const LARGE_CMS_KEY_RE = /^(policy_(booking|payment|cancellation|refund|terms|privacy)_json|hero_slides_json)$/
           const entries = Object.entries(body.settings).filter(([k]) => /^[a-z0-9_]{1,64}$/.test(k))
-          const isPolicyOnly = entries.length > 0 && entries.every(([k]) => POLICY_KEY_RE.test(k))
-          const allowed = isPolicyOnly
+          const isCmsOnly = entries.length > 0 && entries.every(([k]) => LARGE_CMS_KEY_RE.test(k))
+          const allowed = isCmsOnly
             ? hasPermission(user.role, 'settings:write') || hasPermission(user.role, 'cms:write')
             : hasPermission(user.role, 'settings:write')
           if (!allowed) return jsonResponse({ error: 'Forbidden' }, 403, cors)
 
           const stmts = entries.map(([k, v]) => {
-            const maxLen = POLICY_KEY_RE.test(k) ? 40_000 : 2_000
+            const maxLen = LARGE_CMS_KEY_RE.test(k) ? 40_000 : 2_000
             return env.DB.prepare(
               "INSERT INTO site_settings (key, value, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')"
             ).bind(k, String(v ?? '').slice(0, maxLen))

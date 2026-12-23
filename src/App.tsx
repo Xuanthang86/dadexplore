@@ -13,6 +13,7 @@ import { Vehicle, vehicles as defaultVehicles } from './data/vehicles'
 import { trackEvent, trackSiteEvent, updateVerificationMeta } from './lib/analytics'
 import { getPublicContent, getPublicPricingOverrides } from './lib/api'
 import { fetchLiveUsdToVnd, getCachedUsdToVnd } from './lib/exchangeRate'
+import { HERO_SLIDES_SETTING_KEY, parseHeroSlides } from './lib/heroSlides'
 import { useI18n } from './lib/i18n'
 import { getDefaultSettings } from './lib/localStore'
 import { ServicePrice } from './lib/pricing'
@@ -189,6 +190,10 @@ export default function App() {
   }, [remoteSettings, usdToVnd])
 
   const whatsappNumber = liveSettings.whatsapp_number || SITE.whatsapp
+  const heroSlides = useMemo(
+    () => parseHeroSlides(liveSettings[HERO_SLIDES_SETTING_KEY]),
+    [liveSettings]
+  )
   const whatsappDisplayLabel = useMemo(() => {
     const cleanDigits = whatsappNumber.replace(/\D/g, '')
     const matched = SITE.whatsappNumbers.find(n => n.digits === cleanDigits)
@@ -649,7 +654,7 @@ export default function App() {
           <ContactPage onBack={() => navigate('/')} onNavigate={navigate} settings={liveSettings} />
         ) : (
           <>
-            <Hero />
+            <Hero slides={heroSlides} />
             <About />
             <Tours
               tours={tours}
