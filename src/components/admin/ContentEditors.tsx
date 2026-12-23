@@ -3,7 +3,7 @@ import { FaqItem } from '../../data/faqs'
 import { Review } from '../../data/reviews'
 import { getCountryOptions } from '../../data/suggestions'
 import { categories, Category, categoryLabelsVi, Tour } from '../../data/tours'
-import { Vehicle } from '../../data/vehicles'
+import { sanitizeVehicleImageUrl, Vehicle } from '../../data/vehicles'
 import { useI18n } from '../../lib/i18n'
 import { isCanonicalKosmo, isLegacyDupKosmo } from '../../lib/reviewHelpers'
 import { translateText } from '../../lib/translate'
@@ -794,7 +794,11 @@ export function VehiclesManager({
       <div className="grid gap-4 sm:grid-cols-2">
         {pager.pageItems.map(v => (
           <div key={v.id} className="flex gap-4 rounded-2xl border border-sand bg-white p-4 shadow-sm transition hover:shadow-md">
-            <img src={v.image} alt={vi ? v.nameVi : v.nameEn} className="h-24 w-28 shrink-0 rounded-xl bg-sand object-cover" />
+            <img
+              src={sanitizeVehicleImageUrl(v.image)}
+              alt={vi ? v.nameVi : v.nameEn}
+              className="h-24 w-28 shrink-0 rounded-xl bg-sand object-cover brightness-[0.92] contrast-[1.08] saturate-[1.06]"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="rounded-md bg-ink px-2.5 py-0.5 text-xs font-bold text-ivory">

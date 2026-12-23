@@ -1,5 +1,5 @@
 import PriceDisplay from '../components/PriceDisplay'
-import { Vehicle } from '../data/vehicles'
+import { sanitizeVehicleImageUrl, Vehicle, VEHICLE_IMG_CLASS } from '../data/vehicles'
 import { useI18n } from '../lib/i18n'
 import { wa } from '../lib/share'
 
@@ -53,10 +53,14 @@ export default function PrivateCars({ vehicles, onBookCar, usdToVnd, whatsappNum
             <article key={v.id} className="flex flex-col overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
               <div className="relative aspect-[4/3] overflow-hidden bg-sand">
                 <img
-                  src={v.image}
+                  src={sanitizeVehicleImageUrl(v.image)}
                   alt={lang === 'vi' ? v.nameVi : v.imageAlt}
                   loading="lazy"
-                  className="h-full w-full object-cover"
+                  className={VEHICLE_IMG_CLASS}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-ink/25 via-transparent to-ink/10"
                 />
                 <span className="absolute left-3 top-3 rounded-full bg-ink/85 px-2.5 py-1 text-xs font-bold text-ivory">
                   {v.seats} {lang === 'vi' ? 'chỗ' : 'seats'}

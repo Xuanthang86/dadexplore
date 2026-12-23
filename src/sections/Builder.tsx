@@ -995,7 +995,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                 )}
               </div>
               <label className="mt-4 block text-sm font-semibold text-ink">
-                {lang === 'vi' ? 'Ghi chú (ghế trẻ em, đồ ăn Halal, giờ đón...)' : 'Notes (child seat, Halal food, luggage...)'}
+                {lang === 'vi' ? 'Ghi chú' : 'Notes'}
                 <textarea
                   rows={3}
                   className={input}

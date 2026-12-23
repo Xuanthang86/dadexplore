@@ -23,6 +23,84 @@ const STATUS_LABELS: Record<BookingStatus, { vi: string; en: string; tone: strin
   rejected: { vi: 'Từ chối', en: 'Rejected', tone: 'bg-red-100 text-red-900' },
 }
 
+const QUOTE_STATUS_VI: Record<string, string> = {
+  draft: 'nháp',
+  sent: 'đã gửi',
+  accepted: 'đã đồng ý',
+  rejected: 'từ chối',
+}
+
+function formatVehicleType(raw: string, lang: 'en' | 'vi'): string {
+  if (!raw) return ''
+  if (lang === 'vi') {
+    const seatsMatch = raw.match(/(\d+)\s*seats?\b/i)
+    if (seatsMatch) return `${seatsMatch[1]} chỗ`
+    return raw.replace(/\bseats?\b/gi, 'chỗ')
+  }
+  const choMatch = raw.match(/(\d+)\s*chỗ\b/i)
+  if (choMatch) return `${choMatch[1]} seats`
+  return raw
+}
+
+function formatHistoryNote(note: string, lang: 'en' | 'vi'): string {
+  if (lang !== 'vi' || !note) return note
+  const trimmed = note.trim()
+
+  if (/^Submitted via website booking (engine|form)\.?$/i.test(trimmed)) {
+    return 'Đã gửi qua hệ thống đặt chỗ trên website'
+  }
+  const viaSite = trimmed.match(/^Submitted via website \((.+)\)\.?$/i)
+  if (viaSite) {
+    return `Đã gửi qua website (${viaSite[1]})`
+  }
+  const viaOther = trimmed.match(/^Submitted via (.+)\.?$/i)
+  if (viaOther) {
+    return `Đã gửi qua ${viaOther[1]}`
+  }
+  if (/^Manual booking created in Admin\.?$/i.test(trimmed)) {
+    return 'Tạo đặt chỗ thủ công trên trang quản trị'
+  }
+  if (/^Customer accepted quotation online\.?$/i.test(trimmed)) {
+    return 'Khách hàng đã đồng ý báo giá trực tuyến.'
+  }
+  const acceptMsg = trimmed.match(/^Customer accepted quotation:\s*(.+)$/i)
+  if (acceptMsg) {
+    return `Khách hàng đồng ý báo giá: ${acceptMsg[1]}`
+  }
+  if (/^Customer declined quotation online\.?$/i.test(trimmed)) {
+    return 'Khách hàng từ chối báo giá trực tuyến.'
+  }
+  const revMsg = trimmed.match(/^Customer requested quotation revision:\s*(.+)$/i)
+  if (revMsg) {
+    return `Khách hàng yêu cầu điều chỉnh báo giá: ${revMsg[1]}`
+  }
+  if (/^Customer requested itinerary change\.?$/i.test(trimmed)) {
+    return 'Khách hàng yêu cầu chỉnh sửa lịch trình.'
+  }
+  const changeMsg = trimmed.match(/^Customer requested change:\s*(.+)$/i)
+  if (changeMsg) {
+    return `Khách hàng yêu cầu chỉnh sửa: ${changeMsg[1]}`
+  }
+  if (/^Customer requested cancellation online\.?$/i.test(trimmed)) {
+    return 'Khách hàng yêu cầu hủy chuyến trực tuyến.'
+  }
+  const cancelMsg = trimmed.match(/^Customer requested cancellation:\s*(.+)$/i)
+  if (cancelMsg) {
+    return `Khách hàng yêu cầu hủy chuyến: ${cancelMsg[1]}`
+  }
+  const quoteCreated = trimmed.match(/^Quotation v(\d+)\s*\(([^)]+)\):\s*(.+)$/i)
+  if (quoteCreated) {
+    const statusText = QUOTE_STATUS_VI[quoteCreated[2].toLowerCase()] ?? quoteCreated[2]
+    return `Báo giá phiên bản #${quoteCreated[1]} (${statusText}): ${quoteCreated[3]}`
+  }
+  const quoteMarked = trimmed.match(/^Quotation v(\d+)\s+marked\s+([a-z_]+):\s*(.+)$/i)
+  if (quoteMarked) {
+    const statusText = QUOTE_STATUS_VI[quoteMarked[2].toLowerCase()] ?? quoteMarked[2]
+    return `Báo giá phiên bản #${quoteMarked[1]} (${statusText}): ${quoteMarked[3]}`
+  }
+  return note
+}
+
 export default function TrackBookingPage({ onBack, settings }: TrackBookingPageProps) {
   const { lang, currency } = useI18n()
   const [bookingCode, setBookingCode] = useState('')
@@ -210,15 +288,15 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
               </span>
             </div>
 
-            <dl className="mt-5 grid gap-3 border-t border-sand pt-4 text-sm sm:grid-cols-2 md:grid-cols-4">
+            <dl className="mt-5 grid gap-3 border-t border-sand pt-4 text-sm sm:grid-cols-2 md:grid-cols-4 md:text-base">
               <div>
-                <dt className="text-xs text-ink/60">{lang === 'vi' ? 'Ngày đi' : 'Travel date'}</dt>
+                <dt className="text-xs text-ink/60 md:text-sm">{lang === 'vi' ? 'Ngày đi' : 'Travel date'}</dt>
                 <dd className="font-semibold text-ink">
                   {result.booking.travelDate || (lang === 'vi' ? 'Linh hoạt' : 'Flexible')}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-ink/60">{lang === 'vi' ? 'Số khách' : 'Guests'}</dt>
+                <dt className="text-xs text-ink/60 md:text-sm">{lang === 'vi' ? 'Số khách' : 'Guests'}</dt>
                 <dd className="font-semibold text-ink">
                   {lang === 'vi'
                     ? `${result.booking.adults} lớn${result.booking.children ? `, ${result.booking.children} trẻ em` : ''}`
@@ -226,11 +304,11 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-ink/60">{lang === 'vi' ? 'Xe' : 'Vehicle'}</dt>
-                <dd className="font-semibold text-ink">{result.booking.vehicleType}</dd>
+                <dt className="text-xs text-ink/60 md:text-sm">{lang === 'vi' ? 'Xe' : 'Vehicle'}</dt>
+                <dd className="font-semibold text-ink">{formatVehicleType(result.booking.vehicleType, lang)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-ink/60">{lang === 'vi' ? 'Tổng báo giá' : 'Quoted / Est.'}</dt>
+                <dt className="text-xs text-ink/60 md:text-sm">{lang === 'vi' ? 'Tổng báo giá' : 'Quoted / Est.'}</dt>
                 <dd className="font-bold text-teal-dark">
                   {formatAmount(result.booking.quotedTotalUsd ?? result.booking.estimatedTotalUsd)}
                 </dd>
@@ -281,19 +359,55 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
               <h3 className="font-serif text-xl font-bold text-ink">
                 {lang === 'vi' ? 'Lịch sử trạng thái' : 'Status Timeline'}
               </h3>
-              <ol className="mt-4 space-y-2.5 border-l-2 border-teal/40 pl-4">
-                {result.statusHistory.map((h, idx) => (
-                  <li key={`${h.createdAt}-${idx}`} className="text-sm">
-                    <span className="font-semibold text-teal-dark">
-                      {lang === 'vi'
-                        ? STATUS_LABELS[h.newStatus]?.vi ?? h.newStatus
-                        : STATUS_LABELS[h.newStatus]?.en ?? h.newStatus}
-                    </span>
-                    <span className="ml-2 text-xs text-ink/60">{h.createdAt}</span>
-                    {h.note && <p className="mt-0.5 text-xs text-ink/80">{h.note}</p>}
-                  </li>
-                ))}
-              </ol>
+              <div className="relative mt-4">
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-2 left-[5px] top-2 w-0.5 bg-ink/15"
+                />
+                <ol className="space-y-4 pl-6">
+                  {result.statusHistory.map((h, idx) => {
+                    const isLatest = idx === 0
+                    return (
+                      <li
+                        key={`${h.createdAt}-${idx}`}
+                        className={`relative text-sm transition-opacity md:text-base ${
+                          isLatest ? 'opacity-100' : 'opacity-45 hover:opacity-80'
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`absolute -left-6 top-1.5 h-3 w-3 rounded-full ${
+                            isLatest
+                              ? 'bg-teal ring-4 ring-teal/15'
+                              : 'bg-ink/30'
+                          }`}
+                        />
+                        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                          <span
+                            className={
+                              isLatest
+                                ? 'font-bold text-teal-dark'
+                                : 'font-semibold text-ink/80'
+                            }
+                          >
+                            {lang === 'vi'
+                              ? STATUS_LABELS[h.newStatus]?.vi ?? h.newStatus
+                              : STATUS_LABELS[h.newStatus]?.en ?? h.newStatus}
+                          </span>
+                          <span className="text-xs tabular-nums text-ink/60 md:text-sm">
+                            {h.createdAt}
+                          </span>
+                        </div>
+                        {h.note && (
+                          <p className="mt-1 text-xs leading-relaxed text-ink/80 md:text-sm">
+                            {formatHistoryNote(h.note, lang)}
+                          </p>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ol>
+              </div>
             </div>
           )}
 
@@ -312,14 +426,14 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
               value={actionMessage}
               onChange={e => setActionMessage(e.target.value)}
             />
-            <div className="mt-4 flex flex-wrap gap-2.5">
+            <div className="mt-4 flex flex-wrap gap-3">
               {result.booking.status === 'quotation_sent' && (
                 <>
                   <button
                     type="button"
                     disabled={actionBusy}
                     onClick={() => handleAction('accept_quote')}
-                    className="rounded-full bg-teal px-4 py-2 text-xs font-bold text-white hover:bg-teal-dark disabled:opacity-60"
+                    className="rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark disabled:opacity-60"
                   >
                     {lang === 'vi' ? 'Đồng ý báo giá' : 'Accept Quotation'}
                   </button>
@@ -327,7 +441,7 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
                     type="button"
                     disabled={actionBusy}
                     onClick={() => handleAction('reject_quote')}
-                    className="rounded-full border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-800 hover:bg-red-50 disabled:opacity-60"
+                    className="rounded-full border border-red-300 bg-white px-5 py-2.5 text-sm font-semibold text-red-800 transition hover:bg-red-50 disabled:opacity-60"
                   >
                     {lang === 'vi' ? 'Từ chối báo giá' : 'Decline Quotation'}
                   </button>
@@ -337,7 +451,7 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
                 type="button"
                 disabled={actionBusy}
                 onClick={() => handleAction('request_change')}
-                className="rounded-full bg-amber px-4 py-2 text-xs font-bold text-ink hover:brightness-95 disabled:opacity-60"
+                className="rounded-full border border-amber/50 bg-amber-soft px-5 py-2.5 text-sm font-semibold text-ink shadow-sm transition hover:border-amber hover:bg-amber/35 disabled:opacity-60"
               >
                 {lang === 'vi' ? 'Yêu cầu chỉnh sửa' : 'Request Change'}
               </button>
@@ -345,7 +459,7 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
                 type="button"
                 disabled={actionBusy}
                 onClick={() => handleAction('request_cancel')}
-                className="rounded-full border border-ink/20 bg-white px-4 py-2 text-xs font-semibold text-ink hover:border-red-400 hover:text-red-800 disabled:opacity-60"
+                className="rounded-full border border-red-200 bg-white px-5 py-2.5 text-sm font-semibold text-red-700 transition hover:border-red-400 hover:bg-red-50 disabled:opacity-60"
               >
                 {lang === 'vi' ? 'Yêu cầu hủy chuyến' : 'Request Cancellation'}
               </button>

@@ -21,6 +21,30 @@ export interface Vehicle {
   pricing: ServicePrice
 }
 
+export const VEHICLE_IMG_CLASS =
+  'h-full w-full object-cover brightness-[0.92] contrast-[1.08] saturate-[1.06] transition duration-300'
+
+export function sanitizeVehicleImageUrl(rawUrl: string): string {
+  if (!rawUrl || !rawUrl.includes('imagekit.io') || !rawUrl.includes('tr=')) return rawUrl
+  try {
+    const parsed = new URL(rawUrl)
+    const tr = parsed.searchParams.get('tr')
+    if (!tr) return rawUrl
+    const tokens = tr
+      .split(',')
+      .map(t => t.trim())
+      .filter(t => t && !/^e-sharpen\b/i.test(t))
+    if (tokens.length > 0) {
+      parsed.searchParams.set('tr', tokens.join(','))
+    } else {
+      parsed.searchParams.delete('tr')
+    }
+    return parsed.toString()
+  } catch {
+    return rawUrl
+  }
+}
+
 export const vehicles: Vehicle[] = [
   {
     id: 'car-4',
