@@ -166,6 +166,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
   const [optionalServices, setOptionalServices] = useState<string[]>([])
   const [addonsOpen, setAddonsOpen] = useState(false)
   const [interests, setInterests] = useState<string[]>([])
+  const [interestsOpen, setInterestsOpen] = useState(false)
   const [customerName, setCustomerName] = useState('')
   const [customerEmail, setCustomerEmail] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
@@ -186,11 +187,16 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
   } | null>(null)
   const [copied, setCopied] = useState(false)
   const addonsRef = useRef<HTMLDivElement>(null)
+  const interestsRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
-      if (addonsRef.current && !addonsRef.current.contains(e.target as Node)) {
+      const target = e.target as Node
+      if (addonsRef.current && !addonsRef.current.contains(target)) {
         setAddonsOpen(false)
+      }
+      if (interestsRef.current && !interestsRef.current.contains(target)) {
+        setInterestsOpen(false)
       }
     }
     document.addEventListener('mousedown', onDocClick)
@@ -903,28 +909,93 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
             </div>
 
             {serviceType === 'custom' && (
-              <fieldset>
-                <legend className="text-sm font-semibold text-ink">
+              <div ref={interestsRef} className="relative text-sm font-semibold text-ink">
+                <label htmlFor="interests-trigger">
                   {lang === 'vi' ? 'Điểm đến & trải nghiệm bạn quan tâm' : 'Interests & stops'}
-                </legend>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {INTEREST_OPTIONS.map(item => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-pressed={interests.includes(item.id)}
-                      onClick={() => toggleItem(interests, setInterests, item.id)}
-                      className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
-                        interests.includes(item.id)
-                          ? 'border-teal bg-teal text-white'
-                          : 'border-sand bg-white hover:border-teal'
-                      }`}
-                    >
-                      {lang === 'vi' ? item.vi : item.en}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
+                </label>
+                <button
+                  id="interests-trigger"
+                  type="button"
+                  aria-expanded={interestsOpen}
+                  aria-haspopup="listbox"
+                  onClick={() => setInterestsOpen(o => !o)}
+                  className={`${input} flex items-center justify-between gap-2 text-left`}
+                >
+                  <span
+                    className={`truncate ${
+                      interests.length === 0 ? 'font-normal text-ink/50' : 'font-medium text-ink'
+                    }`}
+                  >
+                    {interests.length > 0
+                      ? lang === 'vi'
+                        ? `Đã chọn ${interests.length} điểm đến / trải nghiệm`
+                        : `${interests.length} interest(s) selected`
+                      : lang === 'vi'
+                        ? 'Chọn điểm đến & trải nghiệm...'
+                        : 'Select interests & stops...'}
+                  </span>
+                  <DropdownIcon
+                    className={`h-5 w-5 shrink-0 text-teal-dark transition-transform ${
+                      interestsOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {interests.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {interests.map(id => {
+                      const found = INTEREST_OPTIONS.find(x => x.id === id)
+                      const label = found ? (lang === 'vi' ? found.vi : found.en) : id
+                      return (
+                        <span
+                          key={id}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-teal/15 px-3 py-1 text-xs font-semibold text-teal-dark"
+                        >
+                          {label}
+                          <button
+                            type="button"
+                            onClick={() => toggleItem(interests, setInterests, id)}
+                            aria-label={lang === 'vi' ? `Bỏ ${label}` : `Remove ${label}`}
+                            className="rounded-full text-teal-dark hover:text-red-600"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      )
+                    })}
+                  </div>
+                )}
+
+                {interestsOpen && (
+                  <div
+                    role="listbox"
+                    aria-multiselectable="true"
+                    className="absolute left-0 right-0 z-30 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-sand bg-white p-2 shadow-xl"
+                  >
+                    <div className="space-y-1">
+                      {INTEREST_OPTIONS.map(item => {
+                        const checked = interests.includes(item.id)
+                        return (
+                          <label
+                            key={item.id}
+                            className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition ${
+                              checked ? 'bg-teal/10 font-semibold text-teal-dark' : 'hover:bg-ivory'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleItem(interests, setInterests, item.id)}
+                              className="h-4 w-4 rounded border-ink/30 text-teal focus:ring-teal"
+                            />
+                            <span>{lang === 'vi' ? item.vi : item.en}</span>
+                          </label>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
 
             <div className="border-t border-sand pt-5">
@@ -1043,7 +1114,16 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
               <p className="mt-1 text-sm font-medium text-ink/70">{activeServiceName}</p>
 
               <div className="mt-4 rounded-xl bg-ivory p-4">
-                <PriceDisplay price={activePrice} variant="large" usdToVnd={activeRate} />
+                <PriceDisplay
+                  price={activePrice}
+                  variant="large"
+                  usdToVnd={activeRate}
+                  contactHref={wa(previewMsg, activeWa)}
+                  contactLabel={lang === 'vi' ? 'Liên hệ báo giá' : 'Contact for quote'}
+                  onContactClick={() =>
+                    trackEvent('contact_whatsapp', { source: 'builder_summary', service: activeServiceName })
+                  }
+                />
               </div>
 
               {!estimate.isContact && estimate.items.length > 0 && (
@@ -1074,8 +1154,8 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
               {estimate.isContact && (
                 <p className="mt-3 text-justify text-sm leading-relaxed text-ink/75">
                   {lang === 'vi'
-                    ? 'Dịch vụ này đang để chế độ Liên hệ - chúng tôi không tự ý điền giá cứng. Gửi thông tin để nhận báo giá minh bạch bằng văn bản trước khi xác nhận.'
-                    : 'This service uses Contact pricing - no preset price is applied. Send your details and we will reply with an honest itemized quote before confirmation.'}
+                    ? 'Dịch vụ này báo giá theo lịch trình riêng - nhấn nút Liên hệ báo giá hoặc gửi thông tin để nhận báo giá minh bạch bằng văn bản trước khi xác nhận.'
+                    : 'This service is quoted to match your itinerary - tap Contact for quote or send your details for an itemized written quote before confirmation.'}
                 </p>
               )}
             </div>

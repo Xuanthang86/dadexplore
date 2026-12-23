@@ -301,7 +301,17 @@ export default function Tours({
                       <span className="rounded bg-ivory/95 px-2.5 py-1 text-xs font-semibold text-ink">
                         {catLabel}
                       </span>
-                      <PriceDisplay price={x.pricing} variant="badge" usdToVnd={usdToVnd} />
+                      <PriceDisplay
+                        price={x.pricing}
+                        variant="badge"
+                        usdToVnd={usdToVnd}
+                        contactHref={wa(
+                          lang === 'vi'
+                            ? `Xin chào DAD Explore, tôi muốn xin báo giá cho tour ${name}.`
+                            : `Hi DAD Explore, I'd like a quote for ${name}.`,
+                          whatsappNumber
+                        )}
+                      />
                     </div>
                   </div>
 

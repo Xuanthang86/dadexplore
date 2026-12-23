@@ -192,7 +192,17 @@ export function ToursCatalogPage({
                 <div className="flex flex-1 flex-col p-5">
                   <div className="flex items-center justify-between gap-2 text-xs text-ink/65">
                     <span>{duration}</span>
-                    <PriceDisplay price={tour.pricing} variant="inline" usdToVnd={usdToVnd} />
+                    <PriceDisplay
+                      price={tour.pricing}
+                      variant="inline"
+                      usdToVnd={usdToVnd}
+                      contactHref={wa(
+                        lang === 'vi'
+                          ? `Xin chào DAD Explore, tôi muốn xin báo giá cho tour ${name}.`
+                          : `Hi DAD Explore, I'd like a quote for ${name}.`,
+                        activeWa
+                      )}
+                    />
                   </div>
                   <h2 className="mt-2 font-serif text-xl font-bold text-ink">
                     <button
@@ -384,7 +394,12 @@ export function PrivateCarsPage({
                 {lang === 'vi' ? v.nameVi : v.nameEn}
               </h2>
               <div className="mt-2">
-                <PriceDisplay price={v.pricing} variant="inline" usdToVnd={usdToVnd} />
+                <PriceDisplay
+                  price={v.pricing}
+                  variant="inline"
+                  usdToVnd={usdToVnd}
+                  contactHref={waCarHref(v)}
+                />
               </div>
               <dl className="mt-3 space-y-1.5 text-xs text-ink/80">
                 <div>

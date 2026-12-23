@@ -122,7 +122,13 @@ export default function TourDetailPage({
             <p className="mt-3 text-justify text-sm leading-relaxed text-ink/85">{description}</p>
 
             <div className="mt-5 rounded-xl border border-sand bg-ivory p-4">
-              <PriceDisplay price={tour.pricing} variant="large" usdToVnd={activeRate} />
+              <PriceDisplay
+                price={tour.pricing}
+                variant="large"
+                usdToVnd={activeRate}
+                contactHref={wa(waMsg, whatsappNumber)}
+                contactLabel={lang === 'vi' ? 'Liên hệ báo giá' : 'Contact for quote'}
+              />
               {(lang === 'vi' ? tour.pricing.noteVi : tour.pricing.noteEn) && (
                 <p className="mt-2 text-justify text-xs leading-relaxed text-ink/70">
                   {lang === 'vi' ? tour.pricing.noteVi : tour.pricing.noteEn}
@@ -258,7 +264,17 @@ export default function TourDetailPage({
                     <span className="font-medium text-ink">
                       {lang === 'vi' ? opt.nameVi : opt.nameEn}
                     </span>
-                    <PriceDisplay price={opt.price} variant="inline" usdToVnd={activeRate} />
+                    <PriceDisplay
+                      price={opt.price}
+                      variant="inline"
+                      usdToVnd={activeRate}
+                      contactHref={wa(
+                        lang === 'vi'
+                          ? `Xin chào DAD Explore, tôi muốn hỏi giá dịch vụ "${opt.nameVi}" cho tour ${name}.`
+                          : `Hi DAD Explore, I'd like a quote for "${opt.nameEn}" on ${name}.`,
+                        whatsappNumber
+                      )}
+                    />
                   </li>
                 ))}
               </ul>

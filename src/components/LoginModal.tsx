@@ -242,11 +242,6 @@ export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
         <h1 id="login-modal-title" className="font-serif text-2xl font-bold text-teal-dark sm:text-3xl">
           {lang === 'vi' ? 'Đăng nhập Quản trị' : 'Admin Login'}
         </h1>
-        <p className="mt-1 text-xs text-ink/65">
-          {lang === 'vi'
-            ? 'Nhập tài khoản quản trị DAD Explore để truy cập hệ thống CMS & CRM.'
-            : 'Sign in with your DAD Explore admin account to access CMS & CRM.'}
-        </p>
 
         {apiOffline && (
           <div className="mt-4 rounded-xl border border-amber bg-amber/15 p-3.5 text-xs leading-relaxed text-ink">
@@ -287,24 +282,15 @@ export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
               placeholder={lang === 'vi' ? 'Nhập mật khẩu' : 'Enter password'}
             />
 
-            <div>
-              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink/85 select-none">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={e => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 rounded border-sand accent-teal"
-                />
-                <span>{lang === 'vi' ? 'Ghi nhớ tài khoản' : 'Remember account'}</span>
-              </label>
-              {rememberMe && (
-                <p className="mt-1 pl-6 text-[11px] leading-relaxed text-ink/55">
-                  {lang === 'vi'
-                    ? 'Trình duyệt sẽ lưu an toàn email và mật khẩu để tự động điền ở lần đăng nhập sau.'
-                    : 'Your browser will securely save your email and password for autofill next time.'}
-                </p>
-              )}
-            </div>
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink/85 select-none">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={e => setRememberMe(e.target.checked)}
+                className="h-4 w-4 rounded border-sand accent-teal"
+              />
+              <span>{lang === 'vi' ? 'Ghi nhớ tài khoản' : 'Remember account'}</span>
+            </label>
 
             {authError && (
               <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs text-red-800">

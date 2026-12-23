@@ -107,7 +107,12 @@ export default function TourModal({
               <p className="text-xs font-medium uppercase tracking-wide text-ink/60">{t('duration')}</p>
               <p className="text-sm font-semibold text-ink">{duration}</p>
             </div>
-            <PriceDisplay price={tour.pricing} variant="inline" usdToVnd={activeRate} />
+            <PriceDisplay
+              price={tour.pricing}
+              variant="inline"
+              usdToVnd={activeRate}
+              contactHref={wa(msg, whatsappNumber)}
+            />
           </div>
 
           <p className="mt-4 text-justify text-sm leading-relaxed text-ink/90">{summary}</p>

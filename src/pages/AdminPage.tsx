@@ -810,24 +810,15 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               onChange={setPassword}
               placeholder={vi ? 'Nhập mật khẩu' : 'Enter password'}
             />
-            <div>
-              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink/85 select-none">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={e => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 rounded border-sand accent-teal"
-                />
-                <span>{vi ? 'Ghi nhớ tài khoản' : 'Remember account'}</span>
-              </label>
-              {rememberMe && (
-                <p className="mt-1 pl-6 text-[11px] leading-relaxed text-ink/55">
-                  {vi
-                    ? 'Trình duyệt sẽ lưu an toàn email và mật khẩu để tự động điền ở lần đăng nhập sau.'
-                    : 'Your browser will securely save your email and password for autofill next time.'}
-                </p>
-              )}
-            </div>
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink/85 select-none">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={e => setRememberMe(e.target.checked)}
+                className="h-4 w-4 rounded border-sand accent-teal"
+              />
+              <span>{vi ? 'Ghi nhớ tài khoản' : 'Remember account'}</span>
+            </label>
             {authError && (
               <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-800">
                 {localizeAuthError(authError, lang, authErrorStatus)}

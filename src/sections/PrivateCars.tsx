@@ -72,7 +72,12 @@ export default function PrivateCars({ vehicles, onBookCar, usdToVnd, whatsappNum
                   {lang === 'vi' ? v.nameVi : v.nameEn}
                 </h3>
                 <div className="mt-2">
-                  <PriceDisplay price={v.pricing} variant="inline" usdToVnd={usdToVnd} />
+                  <PriceDisplay
+                    price={v.pricing}
+                    variant="inline"
+                    usdToVnd={usdToVnd}
+                    contactHref={waCarHref(v)}
+                  />
                 </div>
 
                 <dl className="mt-3 space-y-1 text-xs text-ink/80">
