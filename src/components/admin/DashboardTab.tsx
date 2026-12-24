@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { DateField } from '../DateField'
 import { DropdownIcon } from '../DropdownIcon'
+import { formatTrafficSourceLabel } from '../../lib/adminFormatters'
 import { todayIsoLocal } from '../../lib/adminI18n'
 import { useI18n } from '../../lib/i18n'
 import { BOOKING_STATUSES, BookingRecord, DashboardMetrics } from '../../lib/types'
@@ -266,19 +267,20 @@ export function DashboardTab({
         <>
           {dashboard.siteTraffic && (
             <div className="rounded-2xl border border-teal/25 bg-white p-4 shadow-sm sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-                <div>
-                  <h2 className="font-serif text-base font-bold text-ink sm:text-lg">
-                    {vi ? 'Đo lường truy cập website' : 'Website traffic snapshot'}
-                  </h2>
-                </div>
+              <div className="flex flex-nowrap items-center justify-between gap-2 pb-3">
+                <h2 className="min-w-0 truncate font-serif text-base font-bold text-ink sm:text-lg">
+                  {vi ? 'Đo lường truy cập website' : 'Website traffic snapshot'}
+                </h2>
                 {onNavigateTab && (
                   <button
                     type="button"
                     onClick={() => onNavigateTab('analytics')}
-                    className="rounded-full border border-teal/40 bg-teal/5 px-3.5 py-1 text-xs font-bold text-teal-dark transition hover:bg-teal hover:text-white"
+                    className="shrink-0 whitespace-nowrap rounded-full border border-teal/40 bg-teal/5 px-3 py-1 text-xs font-bold text-teal-dark transition hover:bg-teal hover:text-white sm:px-3.5"
                   >
-                    {vi ? 'Xem chi tiết đo lường →' : 'View full analytics →'}
+                    <span className="sm:hidden">{vi ? 'Chi tiết →' : 'Details →'}</span>
+                    <span className="hidden sm:inline">
+                      {vi ? 'Xem chi tiết đo lường →' : 'View full analytics →'}
+                    </span>
                   </button>
                 )}
               </div>
@@ -508,9 +510,11 @@ export function DashboardTab({
               {(dashboard.sourceBreakdown?.length ?? 0) > 0 && (
                 <div className="mt-3 space-y-2 border-b border-sand pb-3.5">
                   {dashboard.sourceBreakdown!.slice(0, 5).map(src => (
-                    <div key={src.source} className="flex items-center justify-between text-sm">
-                      <span className="font-medium capitalize text-ink/85">{src.source || (vi ? 'Trực tiếp' : 'Direct')}</span>
-                      <span className="rounded-full bg-amber/25 px-2.5 py-0.5 text-xs font-bold text-ink">{src.count}</span>
+                    <div key={src.source} className="flex items-center justify-between gap-2 text-sm">
+                      <span className="truncate font-medium text-ink/85">
+                        {formatTrafficSourceLabel(src.source, lang)}
+                      </span>
+                      <span className="shrink-0 rounded-full bg-amber/25 px-2.5 py-0.5 text-xs font-bold text-ink">{src.count}</span>
                     </div>
                   ))}
                 </div>

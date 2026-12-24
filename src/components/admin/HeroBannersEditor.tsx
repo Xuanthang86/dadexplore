@@ -173,7 +173,7 @@ export function HeroBannersEditor({
                 )}
                 <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/55 via-ink/20 to-transparent" />
                 <span className="absolute left-2 top-2 rounded-md bg-ink/85 px-2 py-0.5 text-[11px] font-bold text-amber">
-                  #{idx + 1}
+                  {idx + 1}
                 </span>
               </div>
 

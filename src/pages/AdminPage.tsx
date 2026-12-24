@@ -857,7 +857,12 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
         <div className="flex h-full min-w-0 flex-1 items-center">
           <button
             type="button"
-            onClick={() => setTab('dashboard')}
+            onClick={() => {
+              setTab('dashboard')
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+              document.documentElement.scrollTop = 0
+              document.body.scrollTop = 0
+            }}
             className="inline-flex min-w-0 max-w-full translate-x-[20%] items-center gap-2 rounded-lg py-1 transition hover:opacity-90 sm:gap-3"
             title="DAD Explore"
           >
@@ -1123,6 +1128,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
             analytics={analyticsData}
             loading={analyticsLoading}
             range={analyticsRange}
+            tours={tours}
             onRangeChange={async nextRange => {
               setAnalyticsRange(nextRange)
               setAnalyticsLoading(true)
@@ -1212,19 +1218,21 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                 value={bookingSearch}
                 onChange={e => setBookingSearch(e.target.value)}
               />
-              <SelectField className={`${fieldCls} mt-0`} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-                <option value="all">{vi ? 'Tất cả trạng thái' : 'All statuses'}</option>
-                {BOOKING_STATUSES.map(s => (
-                  <option key={s.value} value={s.value}>{vi ? s.labelVi : s.labelEn}</option>
-                ))}
-              </SelectField>
-              <SelectField className={`${fieldCls} mt-0`} value={serviceFilter} onChange={e => setServiceFilter(e.target.value)}>
-                <option value="all">{vi ? 'Tất cả dịch vụ' : 'All services'}</option>
-                <option value="tour">{vi ? 'Tour riêng' : 'Private tour'}</option>
-                <option value="private_car">{vi ? 'Thuê xe riêng' : 'Private car'}</option>
-                <option value="airport_transfer">{vi ? 'Đón sân bay' : 'Airport transfer'}</option>
-                <option value="custom">{vi ? 'Thiết kế riêng' : 'Custom'}</option>
-              </SelectField>
+              <div className="grid grid-cols-2 gap-2.5 sm:contents">
+                <SelectField className={`${fieldCls} mt-0`} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+                  <option value="all">{vi ? 'Tất cả trạng thái' : 'All statuses'}</option>
+                  {BOOKING_STATUSES.map(s => (
+                    <option key={s.value} value={s.value}>{vi ? s.labelVi : s.labelEn}</option>
+                  ))}
+                </SelectField>
+                <SelectField className={`${fieldCls} mt-0`} value={serviceFilter} onChange={e => setServiceFilter(e.target.value)}>
+                  <option value="all">{vi ? 'Tất cả dịch vụ' : 'All services'}</option>
+                  <option value="tour">{vi ? 'Tour riêng' : 'Private tour'}</option>
+                  <option value="private_car">{vi ? 'Thuê xe riêng' : 'Private car'}</option>
+                  <option value="airport_transfer">{vi ? 'Đón sân bay' : 'Airport transfer'}</option>
+                  <option value="custom">{vi ? 'Thiết kế riêng' : 'Custom'}</option>
+                </SelectField>
+              </div>
               <div className="flex items-center gap-3">
                 <label className="flex items-center gap-2 text-sm font-medium text-ink">
                   <input type="checkbox" checked={includeArchived} onChange={e => setIncludeArchived(e.target.checked)} />
@@ -1240,13 +1248,13 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               <table className="w-full min-w-[780px] text-left text-sm">
                 <thead className="border-b border-sand bg-ivory/90 text-ink/80">
                   <tr>
-                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Mã đơn' : 'Code'}</th>
-                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Khách hàng' : 'Customer'}</th>
-                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Dịch vụ' : 'Service'}</th>
-                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Ngày đi' : 'Date'}</th>
-                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Trạng thái' : 'Status'}</th>
-                    <th className="px-4 py-3.5 text-right font-semibold">{vi ? 'Tổng tiền' : 'Total'}</th>
-                    <th className="px-4 py-3.5 text-right font-semibold">{vi ? 'Thao tác' : 'Action'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Mã đơn' : 'Code'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Khách hàng' : 'Customer'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Dịch vụ' : 'Service'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Ngày đi' : 'Date'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Trạng thái' : 'Status'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 text-right font-semibold">{vi ? 'Tổng tiền' : 'Total'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 text-right font-semibold">{vi ? 'Thao tác' : 'Action'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sand">
@@ -1254,30 +1262,30 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                     const meta = BOOKING_STATUSES.find(s => s.value === bk.status)
                     return (
                       <tr key={bk.id} className="hover:bg-ivory/50">
-                        <td className="px-4 py-3.5 font-bold text-teal-dark">{bk.bookingCode}</td>
-                        <td className="px-4 py-3.5">
+                        <td className="whitespace-nowrap px-4 py-3.5 font-bold text-teal-dark">{bk.bookingCode}</td>
+                        <td className="whitespace-nowrap px-4 py-3.5">
                           <div className="font-semibold text-ink">{bk.customerName}</div>
                           <div className="text-xs text-ink/65">{bk.customerPhone}</div>
                         </td>
                         <td className="px-4 py-3.5">{bk.tourName}</td>
-                        <td className="px-4 py-3.5">{bk.travelDate || (vi ? 'Linh hoạt' : 'Flexible')}</td>
-                        <td className="px-4 py-3.5">
-                          <span className={`rounded-full px-3 py-1 text-xs font-bold ${meta?.tone ?? 'bg-sand'}`}>
+                        <td className="whitespace-nowrap px-4 py-3.5">{bk.travelDate || (vi ? 'Linh hoạt' : 'Flexible')}</td>
+                        <td className="whitespace-nowrap px-4 py-3.5">
+                          <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${meta?.tone ?? 'bg-sand'}`}>
                             {meta ? (vi ? meta.labelVi : meta.labelEn) : bk.status}
                           </span>
                         </td>
-                        <td className="px-4 py-3.5 text-right font-bold text-ink">
+                        <td className="whitespace-nowrap px-4 py-3.5 text-right font-bold text-ink">
                           {bk.quotedTotalUsd ?? bk.estimatedTotalUsd
                             ? `$${bk.quotedTotalUsd ?? bk.estimatedTotalUsd}`
                             : vi
                               ? 'Liên hệ'
                               : 'Contact'}
                         </td>
-                        <td className="px-4 py-3.5 text-right">
+                        <td className="whitespace-nowrap px-4 py-3.5 text-right">
                           <button
                             type="button"
                             onClick={() => setSelectedBooking(bk)}
-                            className="rounded-full border border-teal px-3.5 py-1 text-xs font-bold text-teal-dark transition hover:bg-teal hover:text-white"
+                            className="shrink-0 whitespace-nowrap rounded-full border border-teal px-3.5 py-1 text-xs font-bold text-teal-dark transition hover:bg-teal hover:text-white"
                           >
                             {vi ? 'Chi tiết' : 'Open'}
                           </button>
@@ -1357,26 +1365,27 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               <table className="w-full min-w-[700px] text-left text-sm">
                 <thead className="border-b border-sand bg-ivory/90 text-ink/80">
                   <tr>
-                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Khách hàng' : 'Customer'}</th>
-                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Liên hệ' : 'Contact'}</th>
-                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Nhóm khách' : 'Segment'}</th>
-                    <th className="px-4 py-3.5 text-right font-semibold">{vi ? 'Số đơn' : 'Bookings'}</th>
-                    <th className="px-4 py-3.5 text-right font-semibold">{vi ? 'Chi tiêu (USD)' : 'Spent (USD)'}</th>
-                    <th className="px-4 py-3.5 text-right font-semibold">{vi ? 'Thao tác' : 'Actions'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Khách hàng' : 'Customer'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Liên hệ' : 'Contact'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Nhóm khách' : 'Segment'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 text-right font-semibold">{vi ? 'Số đơn' : 'Bookings'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 text-right font-semibold">{vi ? 'Chi tiêu (USD)' : 'Spent (USD)'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 text-right font-semibold">{vi ? 'Thao tác' : 'Actions'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sand">
                   {pgCustomers.pageItems.map(c => (
                     <tr key={c.id} className="hover:bg-ivory/40">
-                      <td className="px-4 py-3.5 font-semibold text-ink">{c.name}</td>
+                      <td className="whitespace-nowrap px-4 py-3.5 font-semibold text-ink">{c.name}</td>
                       <td className="px-4 py-3.5">
                         <div>{c.phone}</div>
                         <div className="text-xs text-ink/65">{c.email || '-'}</div>
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="whitespace-nowrap px-4 py-3.5">
                         <SelectField
-                          iconClassName="right-1.5 h-4 w-4 text-teal-dark"
-                          className="rounded-lg border border-sand bg-ivory py-1.5 pl-2.5 pr-7 text-xs font-semibold text-ink"
+                          wrapperClassName="min-w-[8.75rem] w-fit"
+                          iconClassName="right-2 h-4 w-4 text-teal-dark"
+                          className="whitespace-nowrap rounded-lg border border-sand bg-ivory py-1.5 pl-3 pr-8 text-xs font-semibold text-ink"
                           value={c.segment}
                           onChange={async e => {
                             const res = await updateAdminCustomer(c.id, { segment: e.target.value })
@@ -1523,9 +1532,9 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                 const [entityType, entityId] = key.split(':') as ['tour' | 'vehicle', string]
                 const info = formatPricingEntityName(key, tours, vehicles, lang)
                 return (
-                  <div key={key} className="space-y-3 rounded-2xl border border-sand bg-white p-5 shadow-sm">
+                  <div key={key} className="min-w-0 space-y-3 overflow-hidden rounded-2xl border border-sand bg-white p-4 shadow-sm sm:p-5">
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${info.isVehicle ? 'bg-amber/25 text-ink' : 'bg-teal/15 text-teal-dark'}`}>
                           {info.typeLabel}
                         </span>
@@ -1533,8 +1542,8 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                       </div>
                       <PriceDisplay price={price} variant="inline" />
                     </div>
-                    <div className="grid gap-3 text-sm sm:grid-cols-3">
-                      <label className="text-xs font-semibold text-ink/75">
+                    <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                      <label className="min-w-0 text-xs font-semibold text-ink/75">
                         {vi ? 'Chế độ giá' : 'Pricing mode'}
                         <SelectField
                           className={fieldCls}
@@ -1550,7 +1559,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                           <option value="contact">{vi ? 'Liên hệ' : 'Contact'}</option>
                         </SelectField>
                       </label>
-                      <label className="text-xs font-semibold text-ink/75">
+                      <label className="min-w-0 text-xs font-semibold text-ink/75">
                         {vi ? 'Đơn vị tính' : 'Unit'}
                         <SelectField
                           className={fieldCls}
@@ -1567,7 +1576,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                           <option value="package">{vi ? '/ gói' : '/ package'}</option>
                         </SelectField>
                       </label>
-                      <label className="text-xs font-semibold text-ink/75">
+                      <label className="col-span-2 min-w-0 text-xs font-semibold text-ink/75 sm:col-span-1">
                         {vi ? 'Giá gốc (USD)' : 'Base price (USD)'}
                         <div className="relative mt-1.5">
                           <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-ink/55">
@@ -2145,10 +2154,10 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               <table className="w-full min-w-[740px] text-left text-sm">
                 <thead className="border-b border-sand bg-ivory/90 text-ink/80">
                   <tr>
-                    <th className="px-5 py-3.5 font-semibold">{vi ? 'Nhân viên' : 'Staff member'}</th>
-                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Vai trò' : 'Role'}</th>
-                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Trạng thái' : 'Status'}</th>
-                    <th className="px-5 py-3.5 text-right font-semibold">{vi ? 'Thao tác' : 'Actions'}</th>
+                    <th className="whitespace-nowrap px-5 py-3.5 font-semibold">{vi ? 'Nhân viên' : 'Staff member'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Vai trò' : 'Role'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Trạng thái' : 'Status'}</th>
+                    <th className="whitespace-nowrap px-5 py-3.5 text-center font-semibold">{vi ? 'Thao tác' : 'Actions'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sand">
@@ -2159,27 +2168,27 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                     return (
                       <tr key={u.id} className="hover:bg-ivory/40">
                         <td className="px-5 py-3.5">
-                          <div className="font-semibold text-ink">
+                          <div className="whitespace-nowrap font-semibold text-ink">
                             {u.name}{' '}
                             {isSelf && (
-                              <span className="ml-1 rounded-full bg-teal/15 px-2 py-0.5 text-[11px] font-bold text-teal-dark">
+                              <span className="ml-1 whitespace-nowrap rounded-full bg-teal/15 px-2 py-0.5 text-[11px] font-bold text-teal-dark">
                                 {vi ? 'Bạn' : 'You'}
                               </span>
                             )}
                           </div>
                           <div className="text-xs text-ink/65">{u.email}</div>
                         </td>
-                        <td className="px-4 py-3.5">
-                          <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${roleBadgeClass(u.role)}`}>
+                        <td className="whitespace-nowrap px-4 py-3.5">
+                          <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${roleBadgeClass(u.role)}`}>
                             {roleLabel(u.role, lang)}
                           </span>
                         </td>
-                        <td className="px-4 py-3.5">
-                          <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${u.active ? 'bg-teal/15 text-teal-dark' : 'bg-red-50 text-red-700'}`}>
+                        <td className="whitespace-nowrap px-4 py-3.5">
+                          <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${u.active ? 'bg-teal/15 text-teal-dark' : 'bg-red-50 text-red-700'}`}>
                             {u.active ? (vi ? 'Đang hoạt động' : 'Active') : (vi ? 'Đã khóa' : 'Locked')}
                           </span>
                         </td>
-                        <td className="px-5 py-3.5 text-right space-x-2 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-5 py-3.5 text-center space-x-2">
                           {isSuper || !canManageTarget ? (
                             isSelf ? (
                               <button
@@ -2533,6 +2542,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
       )}
       {showLogoPicker && (
         <MediaPickerModal
+          enableBgRemove
           onSelect={url => setSettings(prev => ({ ...prev, logo_url: url }))}
           onClose={() => setShowLogoPicker(false)}
         />

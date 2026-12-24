@@ -332,12 +332,12 @@ export function ToursManager({
 
       <div className="grid gap-4 md:grid-cols-2">
         {pager.pageItems.map(t => (
-          <div key={t.id} className="flex gap-4 rounded-2xl border border-sand bg-white p-4 shadow-sm transition hover:shadow-md">
-            <img src={t.image} alt={vi ? t.nameVi : t.name} className="h-24 w-28 shrink-0 rounded-xl bg-sand object-cover" />
+          <div key={t.id} className="flex min-w-0 gap-3 overflow-hidden rounded-2xl border border-sand bg-white p-3 shadow-sm transition hover:shadow-md sm:gap-4 sm:p-4">
+            <img src={t.image} alt={vi ? t.nameVi : t.name} className="h-20 w-20 shrink-0 rounded-xl bg-sand object-cover sm:h-24 sm:w-28" />
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                 <span
-                  className={`rounded-md px-2.5 py-0.5 text-xs font-bold ${
+                  className={`shrink-0 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-bold sm:px-2.5 sm:text-xs ${
                     t.active === false ? 'bg-red-100 text-red-700' : 'bg-teal/15 text-teal-dark'
                   }`}
                 >
@@ -345,28 +345,30 @@ export function ToursManager({
                     ? vi ? 'Đang ẩn' : 'Hidden'
                     : vi ? 'Đang hiển thị' : 'Published'}
                 </span>
-                <PriceDisplay price={t.pricing} variant="inline" />
+                <div className="min-w-0 max-w-full break-words text-xs sm:text-sm">
+                  <PriceDisplay price={t.pricing} variant="inline" />
+                </div>
               </div>
-              <h3 className="mt-1.5 truncate font-serif text-lg font-bold text-ink">
+              <h3 className="mt-1.5 truncate font-serif text-base font-bold text-ink sm:text-lg">
                 {vi ? t.nameVi : t.name}
               </h3>
-              <p className="truncate text-sm text-ink/65">
+              <p className="truncate text-xs text-ink/65 sm:text-sm">
                 {vi
                   ? `${categoryLabelsVi[t.category] || t.category}${t.durationVi ? ` • ${t.durationVi}` : ''}`
                   : `${t.category}${t.duration ? ` • ${t.duration}` : ''}`}
               </p>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-2.5 flex flex-wrap gap-1.5 sm:mt-3 sm:gap-2">
                 <button
                   type="button"
                   onClick={() => openEdit(t)}
-                  className="rounded-full border border-teal bg-teal/5 px-3.5 py-1.5 text-sm font-semibold text-teal-dark transition hover:bg-teal hover:text-white"
+                  className="whitespace-nowrap rounded-full border border-teal bg-teal/5 px-2.5 py-1 text-xs font-semibold text-teal-dark transition hover:bg-teal hover:text-white sm:px-3.5 sm:py-1.5 sm:text-sm"
                 >
                   {vi ? 'Sửa / SEO' : 'Edit / SEO'}
                 </button>
                 <button
                   type="button"
                   onClick={() => onSave({ ...t, active: t.active === false })}
-                  className="rounded-full border border-sand bg-ivory px-3.5 py-1.5 text-sm font-semibold text-ink/80 transition hover:border-teal"
+                  className="whitespace-nowrap rounded-full border border-sand bg-ivory px-2.5 py-1 text-xs font-semibold text-ink/80 transition hover:border-teal sm:px-3.5 sm:py-1.5 sm:text-sm"
                 >
                   {t.active === false
                     ? vi ? 'Hiện tour' : 'Show'
@@ -375,7 +377,7 @@ export function ToursManager({
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(t)}
-                  className="rounded-full border border-red-200 bg-red-50/60 px-3.5 py-1.5 text-sm font-semibold text-red-700 transition hover:bg-red-100"
+                  className="whitespace-nowrap rounded-full border border-red-200 bg-red-50/60 px-2.5 py-1 text-xs font-semibold text-red-700 transition hover:bg-red-100 sm:px-3.5 sm:py-1.5 sm:text-sm"
                 >
                   {vi ? 'Xóa' : 'Delete'}
                 </button>
@@ -793,37 +795,39 @@ export function VehiclesManager({
 
       <div className="grid gap-4 sm:grid-cols-2">
         {pager.pageItems.map(v => (
-          <div key={v.id} className="flex gap-4 rounded-2xl border border-sand bg-white p-4 shadow-sm transition hover:shadow-md">
+          <div key={v.id} className="flex min-w-0 gap-3 overflow-hidden rounded-2xl border border-sand bg-white p-3 shadow-sm transition hover:shadow-md sm:gap-4 sm:p-4">
             <img
               src={sanitizeVehicleImageUrl(v.image)}
               alt={vi ? v.nameVi : v.nameEn}
-              className="h-24 w-28 shrink-0 rounded-xl bg-sand object-cover brightness-[0.92] contrast-[1.08] saturate-[1.06]"
+              className="h-20 w-20 shrink-0 rounded-xl bg-sand object-cover brightness-[0.92] contrast-[1.08] saturate-[1.06] sm:h-24 sm:w-28"
             />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="rounded-md bg-ink px-2.5 py-0.5 text-xs font-bold text-ivory">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <span className="shrink-0 whitespace-nowrap rounded-md bg-ink px-2 py-0.5 text-[11px] font-bold text-ivory sm:px-2.5 sm:text-xs">
                   {v.seats} {vi ? 'chỗ' : 'seats'}
                 </span>
-                <PriceDisplay price={v.pricing} variant="inline" />
+                <div className="min-w-0 max-w-full break-words text-xs sm:text-sm">
+                  <PriceDisplay price={v.pricing} variant="inline" />
+                </div>
               </div>
-              <h3 className="mt-1.5 font-serif text-lg font-bold text-ink">
+              <h3 className="mt-1.5 truncate font-serif text-base font-bold text-ink sm:text-lg">
                 {vi ? v.nameVi : v.nameEn}
               </h3>
-              <p className="text-sm text-ink/65">
+              <p className="truncate text-xs text-ink/65 sm:text-sm">
                 {vi ? `${v.passengersLabelVi} - ${v.luggageVi}` : `${v.passengersLabel} - ${v.luggageEn}`}
               </p>
-              <div className="mt-3 flex gap-2">
+              <div className="mt-2.5 flex flex-wrap gap-1.5 sm:mt-3 sm:gap-2">
                 <button
                   type="button"
                   onClick={() => openEdit(v)}
-                  className="rounded-full border border-teal bg-teal/5 px-3.5 py-1.5 text-sm font-semibold text-teal-dark hover:bg-teal hover:text-white"
+                  className="whitespace-nowrap rounded-full border border-teal bg-teal/5 px-2.5 py-1 text-xs font-semibold text-teal-dark hover:bg-teal hover:text-white sm:px-3.5 sm:py-1.5 sm:text-sm"
                 >
                   {vi ? 'Sửa' : 'Edit'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(v)}
-                  className="rounded-full border border-red-200 bg-red-50/60 px-3.5 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-100"
+                  className="whitespace-nowrap rounded-full border border-red-200 bg-red-50/60 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 sm:px-3.5 sm:py-1.5 sm:text-sm"
                 >
                   {vi ? 'Xóa' : 'Delete'}
                 </button>
@@ -1261,31 +1265,33 @@ export function ReviewsManager({
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ['all', vi ? `Tất cả (${reviews.length})` : `All (${reviews.length})`],
-            ['photo', vi ? `Hình ảnh / Báo chí (${photoCount})` : `Photos & Press (${photoCount})`],
-            ['text', vi ? `Nhận xét chữ (${textCount})` : `Text reviews (${textCount})`],
-            ['highlight', vi ? `Nổi bật (${highlightCount})` : `Highlight (${highlightCount})`],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => {
-              setFilterMode(key)
-              pager.setPage(1)
-            }}
-            className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
-              filterMode === key
-                ? 'bg-teal-dark text-ivory shadow-sm'
-                : 'border border-sand bg-white text-ink/80 hover:border-teal hover:text-teal-dark'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="flex items-center gap-2.5">
+        <label htmlFor="reviews-filter-select" className="shrink-0 text-xs font-bold uppercase tracking-wide text-teal-dark">
+          {vi ? 'Lọc:' : 'Filter:'}
+        </label>
+        <SelectField
+          id="reviews-filter-select"
+          wrapperClassName="w-full max-w-xs"
+          className="rounded-xl border border-teal/25 bg-white px-4 py-2.5 text-sm font-bold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
+          value={filterMode}
+          onChange={e => {
+            setFilterMode(e.target.value as 'all' | 'photo' | 'text' | 'highlight')
+            pager.setPage(1)
+          }}
+        >
+          <option value="all">
+            {vi ? `Tất cả (${reviews.length})` : `All (${reviews.length})`}
+          </option>
+          <option value="photo">
+            {vi ? `Hình ảnh / Báo chí (${photoCount})` : `Photos & Press (${photoCount})`}
+          </option>
+          <option value="text">
+            {vi ? `Nhận xét chữ (${textCount})` : `Text reviews (${textCount})`}
+          </option>
+          <option value="highlight">
+            {vi ? `Nổi bật (${highlightCount})` : `Highlight (${highlightCount})`}
+          </option>
+        </SelectField>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchAdminMedia, uploadAdminMedia } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
+import { removeImageBackgroundToFile } from '../../lib/imageBgRemove'
 import type { MediaAssetItem } from '../../lib/types'
 
 const BUILTIN_IMAGES: { url: string; labelVi: string; labelEn: string }[] = [
@@ -21,13 +22,16 @@ const BUILTIN_IMAGES: { url: string; labelVi: string; labelEn: string }[] = [
 export function MediaPickerModal({
   onSelect,
   onClose,
+  enableBgRemove = false,
 }: {
   onSelect: (url: string) => void
   onClose: () => void
+  enableBgRemove?: boolean
 }) {
   const { lang } = useI18n()
   const [items, setItems] = useState<MediaAssetItem[]>([])
   const [uploading, setUploading] = useState(false)
+  const [removeBg, setRemoveBg] = useState(false)
   const [error, setError] = useState('')
   const [imageKitMissing, setImageKitMissing] = useState(false)
 
@@ -42,7 +46,15 @@ export function MediaPickerModal({
     setError('')
     setImageKitMissing(false)
     setUploading(true)
-    const res = await uploadAdminMedia(file, { category: 'general' })
+    let uploadTarget = file
+    if (enableBgRemove && removeBg) {
+      try {
+        uploadTarget = await removeImageBackgroundToFile(file)
+      } catch {
+        uploadTarget = file
+      }
+    }
+    const res = await uploadAdminMedia(uploadTarget, { category: 'general' })
     setUploading(false)
     if (!res.ok || !res.data?.url) {
       if (/imagekit is not configured|imagekit_private_key/i.test(res.error || '')) {
@@ -65,7 +77,7 @@ export function MediaPickerModal({
       onClick={onClose}
     >
       <div
-        className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-sand bg-white p-6 shadow-2xl"
+        className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-sand bg-white p-5 shadow-2xl sm:p-6"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sand pb-3">
@@ -102,6 +114,22 @@ export function MediaPickerModal({
             </button>
           </div>
         </div>
+
+        {enableBgRemove && (
+          <label className="mt-3 flex cursor-pointer items-center gap-2.5 rounded-xl border border-teal/25 bg-teal/5 px-3.5 py-2.5 text-sm font-medium text-ink select-none">
+            <input
+              type="checkbox"
+              checked={removeBg}
+              onChange={e => setRemoveBg(e.target.checked)}
+              className="h-4 w-4 shrink-0 rounded border-sand accent-teal"
+            />
+            <span>
+              {lang === 'vi'
+                ? 'Xử lý xóa nền ảnh logo khi tải lên (chuyển nền đơn sắc thành trong suốt)'
+                : 'Remove solid background on upload (convert to transparent PNG)'}
+            </span>
+          </label>
+        )}
 
         {imageKitMissing && (
           <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-950">

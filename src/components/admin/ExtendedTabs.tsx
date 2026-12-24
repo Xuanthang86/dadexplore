@@ -1,8 +1,9 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { AutoTextarea } from './AutoTextarea'
 import { DateField } from '../DateField'
-import { SelectField } from '../DropdownIcon'
+import { DropdownIcon, SelectField } from '../DropdownIcon'
 import type { DestinationRegion } from '../../data/destinations'
+import { formatStaffNameLabel, formatTrafficSourceLabel } from '../../lib/adminFormatters'
 import { paymentTypeLabel, todayIsoLocal } from '../../lib/adminI18n'
 import {
   addCustomerInteraction,
@@ -92,6 +93,49 @@ export function ReportsTab({
 }) {
   const { lang } = useI18n()
   const vi = lang === 'vi'
+  const [selectedMonths, setSelectedMonths] = useState<string[]>([])
+  const [monthPickerOpen, setMonthPickerOpen] = useState(false)
+  const monthPickerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (monthPickerRef.current && !monthPickerRef.current.contains(e.target as Node)) {
+        setMonthPickerOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onDocClick)
+    return () => document.removeEventListener('mousedown', onDocClick)
+  }, [])
+
+  const availableMonths = useMemo(
+    () => (reports?.monthlySeries ?? []).map(row => row.month),
+    [reports?.monthlySeries]
+  )
+
+  const filteredMonthlySeries = useMemo(() => {
+    const rows = reports?.monthlySeries ?? []
+    if (selectedMonths.length === 0) return rows
+    const picked = new Set(selectedMonths)
+    return rows.filter(row => picked.has(row.month))
+  }, [reports?.monthlySeries, selectedMonths])
+
+  const filteredTotals = useMemo(
+    () =>
+      filteredMonthlySeries.reduce(
+        (acc, row) => ({
+          bookings: acc.bookings + row.bookings,
+          revenue: acc.revenue + row.revenue,
+        }),
+        { bookings: 0, revenue: 0 }
+      ),
+    [filteredMonthlySeries]
+  )
+
+  const toggleMonth = (month: string) => {
+    setSelectedMonths(prev =>
+      prev.includes(month) ? prev.filter(m => m !== month) : [...prev, month]
+    )
+  }
 
   if (!reports) {
     return (
@@ -190,7 +234,7 @@ export function ReportsTab({
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className="overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
           <div className="border-b border-sand bg-ivory/80 px-5 py-3.5">
             <h3 className="font-serif text-lg font-bold text-ink">
               {vi ? 'Nguồn khách hàng' : 'Acquisition channels'}
@@ -200,15 +244,17 @@ export function ReportsTab({
             <table className="w-full text-left text-sm">
               <thead className="border-b border-sand bg-ivory/50 text-ink/75">
                 <tr>
-                  <th className="px-5 py-3 font-semibold">{vi ? 'Nguồn' : 'Source'}</th>
-                  <th className="px-5 py-3 text-right font-semibold">{vi ? 'Số đơn' : 'Bookings'}</th>
+                  <th className="whitespace-nowrap px-5 py-3 font-semibold">{vi ? 'Nguồn' : 'Source'}</th>
+                  <th className="whitespace-nowrap px-5 py-3 text-right font-semibold">{vi ? 'Số đơn' : 'Bookings'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-sand">
                 {reports.sourceBreakdown.map(row => (
                   <tr key={row.source} className="hover:bg-ivory/40">
-                    <td className="px-5 py-3 font-medium text-ink">{row.source}</td>
-                    <td className="px-5 py-3 text-right font-bold text-teal-dark">{row.count}</td>
+                    <td className="px-5 py-3 font-medium text-ink">
+                      {formatTrafficSourceLabel(row.source, lang)}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3 text-right font-bold text-teal-dark">{row.count}</td>
                   </tr>
                 ))}
                 {reports.sourceBreakdown.length === 0 && (
@@ -223,7 +269,7 @@ export function ReportsTab({
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
           <div className="border-b border-sand bg-ivory/80 px-5 py-3.5">
             <h3 className="font-serif text-lg font-bold text-ink">
               {vi ? 'Hiệu suất nhân viên' : 'Staff performance'}
@@ -233,19 +279,21 @@ export function ReportsTab({
             <table className="w-full text-left text-sm">
               <thead className="border-b border-sand bg-ivory/50 text-ink/75">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">{vi ? 'Nhân viên' : 'Staff'}</th>
-                  <th className="px-4 py-3 text-right font-semibold">{vi ? 'Đơn' : 'Total'}</th>
-                  <th className="px-4 py-3 text-right font-semibold">{vi ? 'Chốt' : 'Confirmed'}</th>
-                  <th className="px-4 py-3 text-right font-semibold">{vi ? 'Doanh thu' : 'Revenue'}</th>
+                  <th className="whitespace-nowrap px-4 py-3 font-semibold">{vi ? 'Nhân viên' : 'Staff'}</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right font-semibold">{vi ? 'Đơn' : 'Total'}</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right font-semibold">{vi ? 'Chốt' : 'Confirmed'}</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right font-semibold">{vi ? 'Doanh thu' : 'Revenue'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-sand">
                 {reports.staffPerformance.map(row => (
                   <tr key={row.staff} className="hover:bg-ivory/40">
-                    <td className="px-4 py-3 font-medium text-ink">{row.staff}</td>
-                    <td className="px-4 py-3 text-right">{row.bookings}</td>
-                    <td className="px-4 py-3 text-right">{row.confirmed}</td>
-                    <td className="px-4 py-3 text-right font-bold text-teal-dark">${row.revenue.toLocaleString()}</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-medium text-ink">
+                      {formatStaffNameLabel(row.staff, lang)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right">{row.bookings}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right">{row.confirmed}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-bold text-teal-dark">${row.revenue.toLocaleString()}</td>
                   </tr>
                 ))}
                 {reports.staffPerformance.length === 0 && (
@@ -261,30 +309,115 @@ export function ReportsTab({
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
-        <div className="border-b border-sand bg-ivory/80 px-5 py-3.5">
+      <div className="overflow-visible rounded-2xl border border-sand bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-sand bg-ivory/80 px-4 py-3.5 sm:px-5">
           <h3 className="font-serif text-lg font-bold text-ink">
             {vi ? 'Chuỗi doanh thu theo tháng' : 'Monthly series'}
           </h3>
+
+          {availableMonths.length > 0 && (
+            <div ref={monthPickerRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={monthPickerOpen}
+                onClick={() => setMonthPickerOpen(o => !o)}
+                className="inline-flex min-w-[10.5rem] items-center justify-between gap-2 rounded-xl border border-teal/30 bg-white px-3.5 py-2 text-xs font-bold text-ink shadow-sm transition hover:border-teal sm:text-sm"
+              >
+                <span className="truncate">
+                  {selectedMonths.length === 0
+                    ? vi
+                      ? 'Tất cả tháng'
+                      : 'All months'
+                    : selectedMonths.length === 1
+                      ? selectedMonths[0]
+                      : vi
+                        ? `Đã chọn ${selectedMonths.length} tháng`
+                        : `${selectedMonths.length} months`}
+                </span>
+                <DropdownIcon
+                  className={`h-4 w-4 text-teal-dark transition-transform ${monthPickerOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+
+              {monthPickerOpen && (
+                <div className="absolute right-0 z-30 mt-1.5 w-60 max-w-[calc(100vw-3rem)] rounded-xl border border-sand bg-white p-2 shadow-xl">
+                  <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-sand px-2 pb-1.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMonths([])}
+                      className="font-bold text-teal-dark hover:underline"
+                    >
+                      {vi ? 'Tất cả tháng' : 'All months'}
+                    </button>
+                    {selectedMonths.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedMonths([])}
+                        className="font-medium text-ink/65 hover:text-red-600"
+                      >
+                        {vi ? 'Bỏ chọn' : 'Clear'}
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-56 space-y-0.5 overflow-y-auto">
+                    {availableMonths.map(month => {
+                      const checked = selectedMonths.includes(month)
+                      return (
+                        <label
+                          key={month}
+                          className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm transition ${
+                            checked ? 'bg-teal/10 font-semibold text-teal-dark' : 'hover:bg-ivory'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleMonth(month)}
+                            className="h-4 w-4 rounded border-ink/30 text-teal focus:ring-teal"
+                          />
+                          <span>{month}</span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-sand bg-ivory/50 text-ink/75">
               <tr>
-                <th className="px-5 py-3 font-semibold">{vi ? 'Tháng' : 'Month'}</th>
-                <th className="px-5 py-3 text-right font-semibold">{vi ? 'Số đơn' : 'Bookings'}</th>
-                <th className="px-5 py-3 text-right font-semibold">{vi ? 'Doanh thu (USD)' : 'Revenue (USD)'}</th>
+                <th className="whitespace-nowrap px-5 py-3 font-semibold">{vi ? 'Tháng' : 'Month'}</th>
+                <th className="whitespace-nowrap px-5 py-3 text-right font-semibold">{vi ? 'Số đơn' : 'Bookings'}</th>
+                <th className="whitespace-nowrap px-5 py-3 text-right font-semibold">{vi ? 'Doanh thu (USD)' : 'Revenue (USD)'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-sand">
-              {reports.monthlySeries.map(row => (
+              {filteredMonthlySeries.map(row => (
                 <tr key={row.month} className="hover:bg-ivory/40">
-                  <td className="px-5 py-3 font-medium text-ink">{row.month}</td>
-                  <td className="px-5 py-3 text-right">{row.bookings}</td>
-                  <td className="px-5 py-3 text-right font-bold text-teal-dark">${row.revenue.toLocaleString()}</td>
+                  <td className="whitespace-nowrap px-5 py-3 font-medium text-ink">{row.month}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-right">{row.bookings}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-right font-bold text-teal-dark">${row.revenue.toLocaleString()}</td>
                 </tr>
               ))}
-              {reports.monthlySeries.length === 0 && (
+              {filteredMonthlySeries.length > 0 && (
+                <tr className="bg-ivory/70 font-bold text-teal-dark">
+                  <td className="whitespace-nowrap px-5 py-3">
+                    {selectedMonths.length > 0
+                      ? vi
+                        ? `Tổng (${selectedMonths.length} tháng)`
+                        : `Total (${selectedMonths.length} mo.)`
+                      : vi
+                        ? 'Tổng cộng'
+                        : 'Total'}
+                  </td>
+                  <td className="whitespace-nowrap px-5 py-3 text-right">{filteredTotals.bookings}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-right">${filteredTotals.revenue.toLocaleString()}</td>
+                </tr>
+              )}
+              {filteredMonthlySeries.length === 0 && (
                 <tr>
                   <td colSpan={3} className="px-5 py-6 text-center text-ink/65">
                     {vi ? 'Chưa có dữ liệu.' : 'No data yet.'}
@@ -1412,9 +1545,9 @@ export function OperationsTab({
           flash(vi ? `Đã lưu lịch điều phối.${warn}` : `Dispatch schedule saved.${warn}`)
           onReload()
         }}
-        className="grid gap-4 rounded-2xl border border-sand bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-3"
+        className="grid grid-cols-2 gap-3 rounded-2xl border border-sand bg-white p-4 shadow-sm sm:gap-4 sm:p-5 lg:grid-cols-3"
       >
-        <label className="text-sm font-semibold text-ink">
+        <label className="col-span-2 text-sm font-semibold text-ink lg:col-span-1">
           {vi ? 'Đơn đặt chỗ (Booking) *' : 'Booking *'}
           <SelectField className={fieldCls} value={dispatchForm.bookingId} onChange={e => setDispatchForm({ ...dispatchForm, bookingId: e.target.value })}>
             <option value="">{vi ? 'Chọn đơn đặt chỗ' : 'Select booking'}</option>
@@ -1423,7 +1556,7 @@ export function OperationsTab({
             ))}
           </SelectField>
         </label>
-        <label className="text-sm font-semibold text-ink">
+        <label className="min-w-0 text-sm font-semibold text-ink">
           {vi ? 'Ngày chạy *' : 'Service date *'}
           <DateField
             min={minDate}
@@ -1432,28 +1565,28 @@ export function OperationsTab({
             onChange={v => setDispatchForm({ ...dispatchForm, serviceDate: v })}
           />
         </label>
-        <label className="text-sm font-semibold text-ink">
+        <label className="min-w-0 text-sm font-semibold text-ink">
           {vi ? 'Xe (biển số)' : 'Vehicle (plate)'}
           <SelectField className={fieldCls} value={dispatchForm.fleetUnitId} onChange={e => setDispatchForm({ ...dispatchForm, fleetUnitId: e.target.value })}>
             <option value="">{vi ? 'Chưa chọn xe' : 'Not assigned'}</option>
             {fleetUnits.map(u => <option key={u.id} value={u.id}>{u.plateNumber} ({u.model})</option>)}
           </SelectField>
         </label>
-        <label className="text-sm font-semibold text-ink">
+        <label className="min-w-0 text-sm font-semibold text-ink">
           {vi ? 'Tài xế' : 'Driver'}
           <SelectField className={fieldCls} value={dispatchForm.driverId} onChange={e => setDispatchForm({ ...dispatchForm, driverId: e.target.value })}>
             <option value="">{vi ? 'Chưa chọn tài xế' : 'Not assigned'}</option>
             {drivers.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
           </SelectField>
         </label>
-        <label className="text-sm font-semibold text-ink">
+        <label className="min-w-0 text-sm font-semibold text-ink">
           {vi ? 'Hướng dẫn viên' : 'Tour guide'}
           <SelectField className={fieldCls} value={dispatchForm.guideId} onChange={e => setDispatchForm({ ...dispatchForm, guideId: e.target.value })}>
             <option value="">{vi ? 'Không cần HDV' : 'None required'}</option>
             {guides.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
           </SelectField>
         </label>
-        <div className="flex items-end">
+        <div className="col-span-2 flex items-end lg:col-span-1">
           <button type="submit" className={`${btnPrimary} w-full`}>
             {vi ? 'Giao lịch điều phối' : 'Assign schedule'}
           </button>
@@ -1464,12 +1597,12 @@ export function OperationsTab({
         <table className="w-full min-w-[700px] text-left text-sm">
           <thead className="border-b border-sand bg-ivory/90 text-ink/80">
             <tr>
-              <th className="px-4 py-3.5 font-semibold">{vi ? 'Ngày chạy' : 'Date'}</th>
-              <th className="px-4 py-3.5 font-semibold">{vi ? 'Mã đơn' : 'Booking'}</th>
-              <th className="px-4 py-3.5 font-semibold">{vi ? 'Xe' : 'Vehicle'}</th>
-              <th className="px-4 py-3.5 font-semibold">{vi ? 'Tài xế' : 'Driver'}</th>
-              <th className="px-4 py-3.5 font-semibold">{vi ? 'Hướng dẫn viên' : 'Guide'}</th>
-              <th className="px-4 py-3.5 text-right font-semibold">{vi ? 'Thao tác' : 'Action'}</th>
+              <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Ngày chạy' : 'Date'}</th>
+              <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Mã đơn' : 'Booking'}</th>
+              <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Xe' : 'Vehicle'}</th>
+              <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Tài xế' : 'Driver'}</th>
+              <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Hướng dẫn viên' : 'Guide'}</th>
+              <th className="whitespace-nowrap px-4 py-3.5 text-right font-semibold">{vi ? 'Thao tác' : 'Action'}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-sand">

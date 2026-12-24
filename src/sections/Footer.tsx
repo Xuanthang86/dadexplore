@@ -126,11 +126,11 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
               </span>
             ))}
           </p>
-          <div className="mt-4 flex flex-wrap gap-1.5 text-xs font-medium sm:gap-2">
+          <div className="mt-4 grid grid-cols-2 gap-2 text-center text-xs font-medium sm:flex sm:flex-wrap sm:justify-start">
             {Object.entries(socialLinks).map(([n, u]) => (
               <a
                 key={n}
-                className="whitespace-nowrap rounded-full border border-ivory/25 px-2.5 py-1 hover:border-amber hover:text-amber sm:px-3"
+                className="whitespace-nowrap rounded-full border border-ivory/25 px-3 py-1.5 hover:border-amber hover:text-amber sm:py-1"
                 href={u}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -139,7 +139,7 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
               </a>
             ))}
             <a
-              className="whitespace-nowrap rounded-full border border-ivory/25 px-2.5 py-1 hover:border-amber hover:text-amber sm:px-3"
+              className="whitespace-nowrap rounded-full border border-ivory/25 px-3 py-1.5 hover:border-amber hover:text-amber sm:py-1"
               href={waLink}
               target="_blank"
               rel="noopener noreferrer"

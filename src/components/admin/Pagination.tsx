@@ -52,18 +52,18 @@ export function Pagination({
   }
 
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sand bg-white px-4 py-3 text-sm">
-      <p className="text-ink/75">
+    <div className="mt-4 flex flex-col items-center justify-between gap-2.5 rounded-2xl border border-sand bg-white px-3.5 py-3 text-xs sm:flex-row sm:px-4 sm:text-sm">
+      <p className="text-center text-ink/75 sm:text-left">
         {lang === 'vi'
           ? `Hiển thị ${start} - ${end} / ${total} mục`
           : `Showing ${start} - ${end} of ${total}`}
       </p>
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-center gap-1.5">
         <button
           type="button"
           disabled={page <= 1}
           onClick={() => onChange(page - 1)}
-          className="rounded-lg border border-sand bg-ivory px-3 py-1.5 font-semibold text-ink transition hover:border-teal hover:text-teal-dark disabled:cursor-not-allowed disabled:opacity-45"
+          className="whitespace-nowrap rounded-lg border border-sand bg-ivory px-2.5 py-1 font-semibold text-ink transition hover:border-teal hover:text-teal-dark disabled:cursor-not-allowed disabled:opacity-45 sm:px-3 sm:py-1.5"
         >
           {lang === 'vi' ? '← Trước' : '← Prev'}
         </button>
@@ -77,7 +77,7 @@ export function Pagination({
                 type="button"
                 onClick={() => onChange(p)}
                 aria-current={p === page ? 'page' : undefined}
-                className={`min-w-[2.25rem] rounded-lg px-2.5 py-1.5 font-bold transition ${
+                className={`min-w-[2rem] rounded-lg px-2 py-1 font-bold transition sm:min-w-[2.25rem] sm:px-2.5 sm:py-1.5 ${
                   p === page
                     ? 'bg-teal text-white shadow-sm'
                     : 'border border-sand bg-white text-ink hover:border-teal hover:text-teal-dark'
@@ -92,7 +92,7 @@ export function Pagination({
           type="button"
           disabled={page >= totalPages}
           onClick={() => onChange(page + 1)}
-          className="rounded-lg border border-sand bg-ivory px-3 py-1.5 font-semibold text-ink transition hover:border-teal hover:text-teal-dark disabled:cursor-not-allowed disabled:opacity-45"
+          className="whitespace-nowrap rounded-lg border border-sand bg-ivory px-2.5 py-1 font-semibold text-ink transition hover:border-teal hover:text-teal-dark disabled:cursor-not-allowed disabled:opacity-45 sm:px-3 sm:py-1.5"
         >
           {lang === 'vi' ? 'Sau →' : 'Next →'}
         </button>

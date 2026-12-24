@@ -1,5 +1,11 @@
 import { useMemo, useState } from 'react'
 import { DropdownIcon } from '../DropdownIcon'
+import type { Tour } from '../../data/tours'
+import {
+  formatAnalyticsPageLabel,
+  formatCountryLabel,
+  formatTrafficSourceLabel,
+} from '../../lib/adminFormatters'
 import { useI18n } from '../../lib/i18n'
 import type { SiteAnalyticsData } from '../../lib/types'
 
@@ -9,6 +15,7 @@ interface AnalyticsTabProps {
   analytics: SiteAnalyticsData | null
   loading: boolean
   range: AnalyticsRange
+  tours?: Tour[]
   onRangeChange: (next: AnalyticsRange) => void
   onReload: () => void
   onOpenSettings: () => void
@@ -22,6 +29,7 @@ export function AnalyticsTab({
   analytics,
   loading,
   range,
+  tours = [],
   onRangeChange,
   onReload,
   onOpenSettings,
@@ -278,8 +286,8 @@ export function AnalyticsTab({
 
           {/* Top Pages & Sources */}
           <div className="grid gap-5 lg:grid-cols-2">
-            <div className="overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
-              <div className="border-b border-sand bg-ivory/80 px-5 py-3.5">
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
+              <div className="border-b border-sand bg-ivory/80 px-4 py-3.5 sm:px-5">
                 <h2 className="font-serif text-lg font-bold text-ink">
                   {vi ? 'Trang được xem nhiều nhất' : 'Top pages'}
                 </h2>
@@ -288,21 +296,34 @@ export function AnalyticsTab({
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-sand bg-ivory/50 text-ink/75">
                     <tr>
-                      <th className="px-5 py-2.5 font-semibold">{vi ? 'Đường dẫn' : 'Path'}</th>
-                      <th className="px-4 py-2.5 text-right font-semibold">{vi ? 'Lượt xem' : 'Views'}</th>
-                      <th className="px-5 py-2.5 text-right font-semibold">{vi ? 'Duy nhất' : 'Unique'}</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 font-semibold sm:px-5">
+                        {vi ? 'Trang' : 'Page'}
+                      </th>
+                      <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold sm:px-4">
+                        {vi ? 'Lượt xem' : 'Views'}
+                      </th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-semibold sm:px-5">
+                        {vi ? 'Duy nhất' : 'Unique'}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-sand">
-                    {analytics.topPages.map(p => (
-                      <tr key={p.path} className="hover:bg-ivory/40">
-                        <td className="max-w-[220px] truncate px-5 py-2.5 font-medium text-ink" title={p.path}>
-                          {p.path}
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-bold text-teal-dark">{formatNumber(p.views)}</td>
-                        <td className="px-5 py-2.5 text-right text-ink/75">{formatNumber(p.uniqueVisitors)}</td>
-                      </tr>
-                    ))}
+                    {analytics.topPages.map(p => {
+                      const label = formatAnalyticsPageLabel(p.path, lang, tours)
+                      return (
+                        <tr key={p.path} className="hover:bg-ivory/40">
+                          <td className="max-w-[180px] truncate px-4 py-2.5 font-medium text-ink sm:max-w-[240px] sm:px-5" title={`${label} (${p.path})`}>
+                            {label}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2.5 text-right font-bold text-teal-dark sm:px-4">
+                            {formatNumber(p.views)}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-2.5 text-right text-ink/75 sm:px-5">
+                            {formatNumber(p.uniqueVisitors)}
+                          </td>
+                        </tr>
+                      )
+                    })}
                     {analytics.topPages.length === 0 && (
                       <tr>
                         <td colSpan={3} className="px-5 py-6 text-center text-ink/60">
@@ -315,13 +336,13 @@ export function AnalyticsTab({
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
-              <div className="border-b border-sand bg-ivory/80 px-5 py-3.5">
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-sand bg-white shadow-sm">
+              <div className="border-b border-sand bg-ivory/80 px-4 py-3.5 sm:px-5">
                 <h2 className="font-serif text-lg font-bold text-ink">
                   {vi ? 'Nguồn truy cập' : 'Traffic sources'}
                 </h2>
               </div>
-              <div className="space-y-3 p-5">
+              <div className="space-y-3 p-4 sm:p-5">
                 {analytics.sources.length > 0 ? (
                   analytics.sources.map(src => {
                     const pct =
@@ -329,12 +350,12 @@ export function AnalyticsTab({
                         ? Math.round((src.visits / (summary?.totalVisits || 1)) * 100)
                         : 0
                     return (
-                      <div key={src.source}>
-                        <div className="flex items-center justify-between text-sm">
+                      <div key={src.source} className="min-w-0">
+                        <div className="flex items-center justify-between gap-2 text-sm">
                           <span className="truncate font-semibold text-ink">
-                            {src.source === 'direct' ? (vi ? 'Truy cập trực tiếp' : 'Direct') : src.source}
+                            {formatTrafficSourceLabel(src.source, lang)}
                           </span>
-                          <span className="shrink-0 font-bold text-teal-dark">
+                          <span className="shrink-0 whitespace-nowrap font-bold text-teal-dark">
                             {formatNumber(src.visits)} ({pct}%)
                           </span>
                         </div>
@@ -353,7 +374,7 @@ export function AnalyticsTab({
 
           {/* Devices, Languages, Countries, Top Tours */}
           <div className="grid gap-5 lg:grid-cols-3">
-            <div className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-sand bg-white p-4 shadow-sm sm:p-5">
               <h2 className="font-serif text-lg font-bold text-ink">
                 {vi ? 'Thiết bị & Ngôn ngữ' : 'Devices & Languages'}
               </h2>
@@ -367,10 +388,10 @@ export function AnalyticsTab({
                 ).map(([label, val, color]) => {
                   const pct = deviceTotal > 0 ? Math.round((val / deviceTotal) * 100) : 0
                   return (
-                    <div key={label}>
-                      <div className="flex items-center justify-between text-xs sm:text-sm">
-                        <span className="font-medium text-ink">{label}</span>
-                        <span className="font-bold text-ink/85">{pct}%</span>
+                    <div key={label} className="min-w-0">
+                      <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                        <span className="truncate font-medium text-ink">{label}</span>
+                        <span className="shrink-0 font-bold text-ink/85">{pct}%</span>
                       </div>
                       <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-sand/70">
                         <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
@@ -379,15 +400,15 @@ export function AnalyticsTab({
                   )
                 })}
               </div>
-              <div className="mt-5 grid grid-cols-2 gap-2.5 border-t border-sand pt-4">
-                <div className="rounded-xl bg-ivory p-3 text-center">
-                  <p className="text-xs font-medium text-ink/65">{vi ? 'Tiếng Việt' : 'Vietnamese'}</p>
+              <div className="mt-5 grid grid-cols-2 gap-2 border-t border-sand pt-4">
+                <div className="min-w-0 rounded-xl bg-ivory px-2 py-3 text-center">
+                  <p className="truncate text-xs font-medium text-ink/65">{vi ? 'Tiếng Việt' : 'Vietnamese'}</p>
                   <p className="mt-0.5 font-serif text-lg font-bold text-teal-dark">
                     {langTotal > 0 ? Math.round((analytics.languages.vi / langTotal) * 100) : 0}%
                   </p>
                 </div>
-                <div className="rounded-xl bg-ivory p-3 text-center">
-                  <p className="text-xs font-medium text-ink/65">{vi ? 'Tiếng Anh' : 'English'}</p>
+                <div className="min-w-0 rounded-xl bg-ivory px-2 py-3 text-center">
+                  <p className="truncate text-xs font-medium text-ink/65">{vi ? 'Tiếng Anh' : 'English'}</p>
                   <p className="mt-0.5 font-serif text-lg font-bold text-teal-dark">
                     {langTotal > 0 ? Math.round((analytics.languages.en / langTotal) * 100) : 0}%
                   </p>
@@ -395,17 +416,17 @@ export function AnalyticsTab({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-sand bg-white p-4 shadow-sm sm:p-5">
               <h2 className="font-serif text-lg font-bold text-ink">
                 {vi ? 'Quốc gia truy cập' : 'Top countries'}
               </h2>
               <ul className="mt-3 divide-y divide-sand text-sm">
                 {analytics.countries.map(c => (
-                  <li key={c.country} className="flex items-center justify-between py-2">
-                    <span className="font-semibold text-ink">
-                      {c.country === 'UNKNOWN' ? (vi ? 'Chưa xác định' : 'Unknown') : c.country}
+                  <li key={c.country} className="flex min-w-0 items-center justify-between gap-2 py-2">
+                    <span className="truncate font-semibold text-ink">
+                      {formatCountryLabel(c.country, lang)}
                     </span>
-                    <span className="rounded-full bg-teal/15 px-2.5 py-0.5 text-xs font-bold text-teal-dark">
+                    <span className="shrink-0 rounded-full bg-teal/15 px-2.5 py-0.5 text-xs font-bold text-teal-dark">
                       {formatNumber(c.visits)}
                     </span>
                   </li>
@@ -416,13 +437,13 @@ export function AnalyticsTab({
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-sand bg-white p-5 shadow-sm">
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-sand bg-white p-4 shadow-sm sm:p-5">
               <h2 className="font-serif text-lg font-bold text-ink">
                 {vi ? 'Tour được xem nhiều' : 'Most viewed tours'}
               </h2>
               <ul className="mt-3 divide-y divide-sand text-sm">
                 {analytics.topTours.map(t => (
-                  <li key={t.label} className="flex items-center justify-between gap-2 py-2">
+                  <li key={t.label} className="flex min-w-0 items-center justify-between gap-2 py-2">
                     <span className="truncate font-medium text-ink" title={t.label}>
                       {t.label}
                     </span>
