@@ -51,8 +51,13 @@ export function newsletterStatusLabel(status: string, lang: AdminLang): string {
 }
 
 export function customerSegmentLabel(seg: string, lang: AdminLang): string {
-  if (seg === 'vip' || seg === 'VIP') return 'VIP'
-  if (seg === 'repeat' || seg === 'returning') return lang === 'vi' ? 'Khách quay lại' : 'Returning'
+  const key = (seg || '').trim().toLowerCase()
+  if (key === 'vip') return 'VIP'
+  if (key === 'repeat' || key === 'returning') return lang === 'vi' ? 'Khách quay lại' : 'Returning'
+  if (key === 'new') return lang === 'vi' ? 'Khách mới' : 'New'
+  if (key === 'family') return lang === 'vi' ? 'Gia đình' : 'Family'
+  if (key === 'corporate') return lang === 'vi' ? 'Doanh nghiệp' : 'Corporate'
+  if (key === 'inactive') return lang === 'vi' ? 'Ngừng hoạt động' : 'Inactive'
   return lang === 'vi' ? 'Tiềm năng' : 'Lead'
 }
 

@@ -161,6 +161,16 @@ export function normalizePhoneDigits(raw: string): string {
   return String(raw || '').replace(/\D/g, '')
 }
 
+export function isValidPhone(raw: string): boolean {
+  const trimmed = String(raw || '').trim()
+  if (!trimmed) return false
+  if (!/^\+?[\d\s\-().]+$/.test(trimmed)) return false
+  const digits = trimmed.replace(/\D/g, '')
+  if (digits.length < 7 || digits.length > 15) return false
+  if (/^(\d)\1+$/.test(digits)) return false
+  return true
+}
+
 export function normalizeEmail(raw: unknown): string | null {
   if (!raw) return null
   const email = String(raw).trim().toLowerCase()
@@ -311,10 +321,10 @@ export function extractAttributionSource(attributionJson: string | null | undefi
 }
 
 const BOOKING_TRANSITIONS: Record<string, Set<string>> = {
-  new_inquiry: new Set(['new_inquiry', 'pending', 'quotation_sent', 'awaiting_confirmation', 'confirmed', 'cancelled', 'rejected']),
-  pending: new Set(['pending', 'new_inquiry', 'quotation_sent', 'awaiting_confirmation', 'confirmed', 'cancelled', 'rejected']),
-  quotation_sent: new Set(['quotation_sent', 'pending', 'awaiting_confirmation', 'confirmed', 'cancelled', 'rejected']),
-  awaiting_confirmation: new Set(['awaiting_confirmation', 'pending', 'quotation_sent', 'confirmed', 'cancelled', 'rejected']),
+  new_inquiry: new Set(['new_inquiry', 'pending', 'quotation_sent', 'awaiting_confirmation', 'confirmed', 'in_progress', 'completed', 'cancelled', 'rejected']),
+  pending: new Set(['pending', 'new_inquiry', 'quotation_sent', 'awaiting_confirmation', 'confirmed', 'in_progress', 'completed', 'cancelled', 'rejected']),
+  quotation_sent: new Set(['quotation_sent', 'pending', 'awaiting_confirmation', 'confirmed', 'in_progress', 'completed', 'cancelled', 'rejected']),
+  awaiting_confirmation: new Set(['awaiting_confirmation', 'pending', 'quotation_sent', 'confirmed', 'in_progress', 'completed', 'cancelled', 'rejected']),
   confirmed: new Set(['confirmed', 'pending', 'in_progress', 'completed', 'cancelled']),
   in_progress: new Set(['in_progress', 'confirmed', 'completed', 'cancelled']),
   completed: new Set(['completed']),

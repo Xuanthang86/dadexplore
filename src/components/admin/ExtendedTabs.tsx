@@ -3,7 +3,8 @@ import { AutoTextarea } from './AutoTextarea'
 import { DateField } from '../DateField'
 import { DropdownIcon, SelectField } from '../DropdownIcon'
 import type { DestinationRegion } from '../../data/destinations'
-import { formatStaffNameLabel, formatTrafficSourceLabel } from '../../lib/adminFormatters'
+import { formatApiError, formatStaffNameLabel, formatTrafficSourceLabel } from '../../lib/adminFormatters'
+import { getPhoneValidationMessage, hasImmediatePhoneError, isValidPhone } from '../../lib/phone'
 import { paymentTypeLabel, todayIsoLocal } from '../../lib/adminI18n'
 import {
   addCustomerInteraction,
@@ -579,39 +580,41 @@ export function DestinationsTab({
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {pg.pageItems.map(dest => (
-          <div key={dest.id} className="flex gap-4 rounded-2xl border border-sand bg-white p-4 shadow-sm transition hover:border-teal/40">
-            <img src={dest.image} alt={dest.nameVi || dest.nameEn} className="h-24 w-28 shrink-0 rounded-xl bg-sand object-cover" />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${dest.published === false ? 'bg-sand text-ink/70' : 'bg-teal/15 text-teal-dark'}`}>
-                  {dest.published === false ? (vi ? 'Đang ẩn' : 'Hidden') : (vi ? 'Đang hiện' : 'Visible')}
-                </span>
+          <div key={dest.id} className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-sand bg-white p-3.5 shadow-sm transition hover:border-teal/40">
+            <div className="flex min-w-0 gap-3">
+              <img src={dest.image} alt={dest.nameVi || dest.nameEn} className="h-20 w-24 shrink-0 rounded-xl bg-sand object-cover" />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${dest.published === false ? 'bg-sand text-ink/70' : 'bg-teal/15 text-teal-dark'}`}>
+                    {dest.published === false ? (vi ? 'Đang ẩn' : 'Hidden') : (vi ? 'Đang hiện' : 'Visible')}
+                  </span>
+                </div>
+                <p className="mt-1.5 line-clamp-1 font-serif text-base font-bold text-ink">{vi ? (dest.nameVi || dest.nameEn) : dest.nameEn}</p>
+                <p className="line-clamp-2 text-xs text-ink/70">{vi ? (dest.subtitleVi || dest.subtitleEn) : (dest.subtitleEn || dest.subtitleVi)}</p>
               </div>
-              <p className="mt-1.5 font-serif text-lg font-bold text-ink">{vi ? (dest.nameVi || dest.nameEn) : dest.nameEn}</p>
-              <p className="line-clamp-2 text-sm text-ink/70">{vi ? (dest.subtitleVi || dest.subtitleEn) : (dest.subtitleEn || dest.subtitleVi)}</p>
-              <div className="mt-3 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEditing(dest)}
-                  className="rounded-full border border-teal px-3.5 py-1 text-xs font-bold text-teal-dark transition hover:bg-teal hover:text-white"
-                >
-                  {vi ? 'Sửa' : 'Edit'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(dest)}
-                  className="rounded-full border border-red-200 px-3.5 py-1 text-xs font-bold text-red-700 transition hover:bg-red-50"
-                >
-                  {vi ? 'Xóa' : 'Delete'}
-                </button>
-              </div>
+            </div>
+            <div className="flex gap-2 border-t border-sand/70 pt-2.5">
+              <button
+                type="button"
+                onClick={() => setEditing(dest)}
+                className="rounded-full border border-teal px-3 py-1 text-xs font-bold text-teal-dark transition hover:bg-teal hover:text-white"
+              >
+                {vi ? 'Sửa' : 'Edit'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(dest)}
+                className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 transition hover:bg-red-50"
+              >
+                {vi ? 'Xóa' : 'Delete'}
+              </button>
             </div>
           </div>
         ))}
         {items.length === 0 && (
-          <p className="rounded-2xl border border-sand bg-white p-6 text-sm text-ink/70 md:col-span-2">
+          <p className="rounded-2xl border border-sand bg-white p-6 text-sm text-ink/70 md:col-span-2 xl:col-span-3">
             {vi ? 'Chưa có điểm đến nào.' : 'No destinations yet.'}
           </p>
         )}
@@ -1647,14 +1650,31 @@ export function OperationsTab({
             className="mt-3 space-y-2.5"
             onSubmit={async e => {
               e.preventDefault()
+              if (!isValidPhone(driverForm.phone)) {
+                return flash(getPhoneValidationMessage(lang))
+              }
               const res = await saveAdminDriver(driverForm)
-              if (!res.ok) return flash(vi ? `Lỗi: ${res.error}` : `Error: ${res.error}`)
+              if (!res.ok) return flash(vi ? `Lỗi: ${formatApiError(res.error || '', lang)}` : `Error: ${formatApiError(res.error || '', lang)}`)
               setDriverForm({ name: '', phone: '', languages: 'VI' })
               onReload()
             }}
           >
             <input required placeholder={vi ? 'Họ tên tài xế' : 'Driver name'} className={fieldCls} value={driverForm.name} onChange={e => setDriverForm({ ...driverForm, name: e.target.value })} />
-            <input required placeholder={vi ? 'Số điện thoại' : 'Phone number'} className={fieldCls} value={driverForm.phone} onChange={e => setDriverForm({ ...driverForm, phone: e.target.value })} />
+            <div>
+              <input
+                required
+                type="tel"
+                inputMode="tel"
+                aria-invalid={hasImmediatePhoneError(driverForm.phone)}
+                placeholder={vi ? 'Số điện thoại' : 'Phone number'}
+                className={`${fieldCls}${hasImmediatePhoneError(driverForm.phone) ? ' !border-red-500 focus:!border-red-500 focus:!ring-red-200' : ''}`}
+                value={driverForm.phone}
+                onChange={e => setDriverForm({ ...driverForm, phone: e.target.value })}
+              />
+              {hasImmediatePhoneError(driverForm.phone) && (
+                <p role="alert" className="mt-1 text-xs font-medium text-red-700">{getPhoneValidationMessage(lang)}</p>
+              )}
+            </div>
             <button type="submit" className={`${btnPrimary} w-full`}>{vi ? 'Thêm tài xế' : 'Add driver'}</button>
           </form>
           <ul className="mt-4 divide-y divide-sand text-sm">
@@ -1675,14 +1695,31 @@ export function OperationsTab({
             className="mt-3 space-y-2.5"
             onSubmit={async e => {
               e.preventDefault()
+              if (!isValidPhone(guideForm.phone)) {
+                return flash(getPhoneValidationMessage(lang))
+              }
               const res = await saveAdminGuide(guideForm)
-              if (!res.ok) return flash(vi ? `Lỗi: ${res.error}` : `Error: ${res.error}`)
+              if (!res.ok) return flash(vi ? `Lỗi: ${formatApiError(res.error || '', lang)}` : `Error: ${formatApiError(res.error || '', lang)}`)
               setGuideForm({ name: '', phone: '', languages: 'EN, VI' })
               onReload()
             }}
           >
             <input required placeholder={vi ? 'Họ tên hướng dẫn viên' : 'Guide name'} className={fieldCls} value={guideForm.name} onChange={e => setGuideForm({ ...guideForm, name: e.target.value })} />
-            <input required placeholder={vi ? 'Số điện thoại' : 'Phone number'} className={fieldCls} value={guideForm.phone} onChange={e => setGuideForm({ ...guideForm, phone: e.target.value })} />
+            <div>
+              <input
+                required
+                type="tel"
+                inputMode="tel"
+                aria-invalid={hasImmediatePhoneError(guideForm.phone)}
+                placeholder={vi ? 'Số điện thoại' : 'Phone number'}
+                className={`${fieldCls}${hasImmediatePhoneError(guideForm.phone) ? ' !border-red-500 focus:!border-red-500 focus:!ring-red-200' : ''}`}
+                value={guideForm.phone}
+                onChange={e => setGuideForm({ ...guideForm, phone: e.target.value })}
+              />
+              {hasImmediatePhoneError(guideForm.phone) && (
+                <p role="alert" className="mt-1 text-xs font-medium text-red-700">{getPhoneValidationMessage(lang)}</p>
+              )}
+            </div>
             <button type="submit" className={`${btnPrimary} w-full`}>{vi ? 'Thêm hướng dẫn viên' : 'Add guide'}</button>
           </form>
           <ul className="mt-4 divide-y divide-sand text-sm">

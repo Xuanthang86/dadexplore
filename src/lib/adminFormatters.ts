@@ -158,3 +158,233 @@ export function formatCountryLabel(code: string, lang: AdminLang): string {
   const found = COUNTRY_NAMES[key]
   return found ? `${found[lang]} (${key})` : key
 }
+
+const BOOKING_STATUS_MAP: Record<string, { vi: string; en: string }> = {
+  new_inquiry: { vi: 'Yêu cầu mới', en: 'New inquiry' },
+  pending: { vi: 'Chờ xử lý', en: 'Pending' },
+  quotation_sent: { vi: 'Đã gửi báo giá', en: 'Quotation sent' },
+  awaiting_confirmation: { vi: 'Chờ xác nhận', en: 'Awaiting confirmation' },
+  confirmed: { vi: 'Đã xác nhận', en: 'Confirmed' },
+  in_progress: { vi: 'Đang diễn ra', en: 'In progress' },
+  completed: { vi: 'Hoàn thành', en: 'Completed' },
+  cancelled: { vi: 'Đã hủy', en: 'Cancelled' },
+  rejected: { vi: 'Từ chối', en: 'Rejected' },
+}
+
+const QUOTE_STATUS_LABELS: Record<string, { vi: string; en: string }> = {
+  draft: { vi: 'nháp', en: 'draft' },
+  sent: { vi: 'đã gửi', en: 'sent' },
+  accepted: { vi: 'đã đồng ý', en: 'accepted' },
+  rejected: { vi: 'từ chối', en: 'rejected' },
+}
+
+export function formatBookingStatusLabel(status: string, lang: AdminLang): string {
+  const key = (status || '').trim().toLowerCase()
+  return BOOKING_STATUS_MAP[key]?.[lang] ?? status
+}
+
+export function formatBookingActor(changedBy: string, lang: AdminLang): string {
+  const raw = (changedBy || '').trim()
+  const lower = raw.toLowerCase()
+  if (!raw || lower === 'system') return lang === 'vi' ? 'Hệ thống' : 'System'
+  if (lower === 'website' || lower === 'web') return 'Website'
+  if (lower === 'customer' || lower === 'guest') return lang === 'vi' ? 'Khách hàng' : 'Customer'
+  if (lower === 'admin') return lang === 'vi' ? 'Quản trị viên' : 'Admin'
+  return raw
+}
+
+/** Localizes system-generated booking timeline notes in both Vietnamese and English. */
+export function formatBookingHistoryNote(note: string, lang: AdminLang): string {
+  if (!note) return note
+  const trimmed = note.trim()
+
+  if (lang === 'vi') {
+    if (/^Submitted via website booking (engine|form)\.?$/i.test(trimmed)) {
+      return 'Đã gửi qua hệ thống đặt chỗ trên website'
+    }
+    const viaSite = trimmed.match(/^Submitted via website \((.+)\)\.?$/i)
+    if (viaSite) return `Đã gửi qua website (${viaSite[1]})`
+    const viaOther = trimmed.match(/^Submitted via (.+)\.?$/i)
+    if (viaOther) return `Đã gửi qua ${viaOther[1]}`
+    if (/^Manual booking created in Admin\.?$/i.test(trimmed)) {
+      return 'Tạo đặt chỗ thủ công trên trang quản trị'
+    }
+    if (/^Customer accepted quotation online\.?$/i.test(trimmed)) {
+      return 'Khách hàng đã đồng ý báo giá trực tuyến.'
+    }
+    const acceptMsg = trimmed.match(/^Customer accepted quotation:\s*(.+)$/i)
+    if (acceptMsg) return `Khách hàng đồng ý báo giá: ${acceptMsg[1]}`
+    if (/^Customer declined quotation online\.?$/i.test(trimmed)) {
+      return 'Khách hàng từ chối báo giá trực tuyến.'
+    }
+    const revMsg = trimmed.match(/^Customer requested quotation revision:\s*(.+)$/i)
+    if (revMsg) return `Khách hàng yêu cầu điều chỉnh báo giá: ${revMsg[1]}`
+    if (/^Customer requested itinerary change\.?$/i.test(trimmed)) {
+      return 'Khách hàng yêu cầu chỉnh sửa lịch trình.'
+    }
+    const changeMsg = trimmed.match(/^Customer requested change:\s*(.+)$/i)
+    if (changeMsg) return `Khách hàng yêu cầu chỉnh sửa: ${changeMsg[1]}`
+    if (/^Customer requested cancellation online\.?$/i.test(trimmed)) {
+      return 'Khách hàng yêu cầu hủy chuyến trực tuyến.'
+    }
+    const cancelMsg = trimmed.match(/^Customer requested cancellation:\s*(.+)$/i)
+    if (cancelMsg) return `Khách hàng yêu cầu hủy chuyến: ${cancelMsg[1]}`
+    const quoteCreated = trimmed.match(/^Quotation v(\d+)\s*\(([^)]+)\):\s*(.+)$/i)
+    if (quoteCreated) {
+      const statusText = QUOTE_STATUS_LABELS[quoteCreated[2].toLowerCase()]?.vi ?? quoteCreated[2]
+      return `Báo giá phiên bản #${quoteCreated[1]} (${statusText}): ${quoteCreated[3]}`
+    }
+    const quoteMarked = trimmed.match(/^Quotation v(\d+)\s+marked\s+([a-z_]+):\s*(.+)$/i)
+    if (quoteMarked) {
+      const statusText = QUOTE_STATUS_LABELS[quoteMarked[2].toLowerCase()]?.vi ?? quoteMarked[2]
+      return `Báo giá phiên bản #${quoteMarked[1]} (${statusText}): ${quoteMarked[3]}`
+    }
+    return note
+  }
+
+  // English view: translate any system Vietnamese notes back to English
+  if (/^Đã gửi qua hệ thống đặt chỗ trên website\.?$/i.test(trimmed)) {
+    return 'Submitted via website booking engine'
+  }
+  const viaSiteVi = trimmed.match(/^Đã gửi qua website \((.+)\)\.?$/i)
+  if (viaSiteVi) return `Submitted via website (${viaSiteVi[1]})`
+  if (/^Tạo đặt chỗ thủ công trên trang quản trị\.?$/i.test(trimmed)) {
+    return 'Manual booking created in Admin'
+  }
+  if (/^Khách hàng đã đồng ý báo giá trực tuyến\.?$/i.test(trimmed)) {
+    return 'Customer accepted quotation online.'
+  }
+  if (/^Khách hàng từ chối báo giá trực tuyến\.?$/i.test(trimmed)) {
+    return 'Customer declined quotation online.'
+  }
+  if (/^Khách hàng yêu cầu chỉnh sửa lịch trình\.?$/i.test(trimmed)) {
+    return 'Customer requested itinerary change.'
+  }
+  if (/^Khách hàng yêu cầu hủy chuyến trực tuyến\.?$/i.test(trimmed)) {
+    return 'Customer requested cancellation online.'
+  }
+  return note
+}
+
+const API_ERROR_EXACT: Record<string, { vi: string; en: string }> = {
+  'no booking found matching those details.': {
+    vi: 'Không tìm thấy đơn đặt chỗ khớp với mã và thông tin liên hệ đã nhập.',
+    en: 'No booking found matching those details.',
+  },
+  'booking code and matching email or phone are required.': {
+    vi: 'Vui lòng nhập mã đặt chỗ và email hoặc số điện thoại tương ứng.',
+    en: 'Booking code and matching email or phone are required.',
+  },
+  'too many lookup attempts. please wait 10 minutes.': {
+    vi: 'Bạn đã tra cứu quá nhiều lần. Vui lòng thử lại sau 10 phút.',
+    en: 'Too many lookup attempts. Please wait 10 minutes.',
+  },
+  'too many requests. please try again shortly.': {
+    vi: 'Quá nhiều yêu cầu. Vui lòng thử lại sau ít phút.',
+    en: 'Too many requests. Please try again shortly.',
+  },
+  'too many requests. please try again later.': {
+    vi: 'Quá nhiều yêu cầu. Vui lòng thử lại sau.',
+    en: 'Too many requests. Please try again later.',
+  },
+  'too many requests.': {
+    vi: 'Quá nhiều yêu cầu. Vui lòng thử lại sau.',
+    en: 'Too many requests.',
+  },
+  'verification failed.': {
+    vi: 'Xác minh thông tin không thành công.',
+    en: 'Verification failed.',
+  },
+  'this booking can no longer be modified online.': {
+    vi: 'Đơn đặt chỗ này không còn có thể chỉnh sửa trực tuyến.',
+    en: 'This booking can no longer be modified online.',
+  },
+  'this quotation has already been accepted.': {
+    vi: 'Báo giá này đã được chấp nhận trước đó.',
+    en: 'This quotation has already been accepted.',
+  },
+  'no active sent quotation is available for this booking.': {
+    vi: 'Hiện chưa có báo giá đang hiệu lực cho đơn đặt chỗ này.',
+    en: 'No active sent quotation is available for this booking.',
+  },
+  'this quotation has expired. please request a revised quote.': {
+    vi: 'Báo giá đã hết hạn. Vui lòng yêu cầu báo giá mới.',
+    en: 'This quotation has expired. Please request a revised quote.',
+  },
+  'invalid action.': {
+    vi: 'Thao tác không hợp lệ.',
+    en: 'Invalid action.',
+  },
+  'booking not found': {
+    vi: 'Không tìm thấy đơn đặt chỗ.',
+    en: 'Booking not found.',
+  },
+  'customer not found': {
+    vi: 'Không tìm thấy khách hàng.',
+    en: 'Customer not found.',
+  },
+  'invalid credentials': {
+    vi: 'Email hoặc mật khẩu không đúng.',
+    en: 'Invalid credentials.',
+  },
+  unauthorized: {
+    vi: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+    en: 'Session expired. Please sign in again.',
+  },
+  forbidden: {
+    vi: 'Bạn không có quyền thực hiện thao tác này.',
+    en: 'You do not have permission to perform this action.',
+  },
+  'invalid json': {
+    vi: 'Dữ liệu gửi lên không hợp lệ.',
+    en: 'Invalid request payload.',
+  },
+  'missing required fields.': {
+    vi: 'Vui lòng điền đầy đủ thông tin bắt buộc.',
+    en: 'Missing required fields.',
+  },
+  'quotedtotalusd must be a finite non-negative number': {
+    vi: 'Tổng báo giá (USD) phải là số không âm hợp lệ.',
+    en: 'Quoted total (USD) must be a valid non-negative number.',
+  },
+  'invalid phone number format': {
+    vi: 'Số điện thoại không hợp lệ. Vui lòng nhập 7–15 chữ số.',
+    en: 'Invalid phone number. Please enter 7–15 digits.',
+  },
+  'invalid phone number': {
+    vi: 'Số điện thoại không hợp lệ. Vui lòng nhập 7–15 chữ số.',
+    en: 'Invalid phone number. Please enter 7–15 digits.',
+  },
+  'invalid phone number.': {
+    vi: 'Số điện thoại không hợp lệ. Vui lòng nhập 7–15 chữ số.',
+    en: 'Invalid phone number. Please enter 7–15 digits.',
+  },
+}
+
+/** Translates backend error messages so UI alerts always match the active website language. */
+export function formatApiError(rawError: string, lang: AdminLang): string {
+  const trimmed = (rawError || '').trim()
+  if (!trimmed) return ''
+
+  const transition = trimmed.match(/^Cannot change booking status from ([a-z_]+) to ([a-z_]+)\.?$/i)
+  if (transition) {
+    const fromLabel = formatBookingStatusLabel(transition[1], lang)
+    const toLabel = formatBookingStatusLabel(transition[2], lang)
+    return lang === 'vi'
+      ? `Không thể chuyển trạng thái đơn từ "${fromLabel}" sang "${toLabel}".`
+      : `Cannot change booking status from "${fromLabel}" to "${toLabel}".`
+  }
+
+  const invalidStatus = trimmed.match(/^Invalid booking status:\s*(.+)$/i)
+  if (invalidStatus) {
+    return lang === 'vi'
+      ? `Trạng thái đơn không hợp lệ: ${invalidStatus[1]}`
+      : `Invalid booking status: ${invalidStatus[1]}`
+  }
+
+  const exact = API_ERROR_EXACT[trimmed.toLowerCase()]
+  if (exact) return exact[lang]
+
+  return trimmed
+}
+

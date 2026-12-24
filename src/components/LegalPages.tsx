@@ -5,6 +5,7 @@ import { getResolvedPolicy, POLICY_ORDER, PolicyKind } from '../data/policies'
 import { getAdAttribution } from '../lib/analytics'
 import { createBooking } from '../lib/api'
 import { useI18n } from '../lib/i18n'
+import { getPhoneValidationMessage, isValidPhone, shouldShowPhoneWarning } from '../lib/phone'
 import { wa } from '../lib/share'
 import { formatIsoToDdMmYyyy } from './DateField'
 
@@ -171,9 +172,11 @@ export function ContactPage({
   const { t, lang, currency } = useI18n()
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
+  const [phoneTouched, setPhoneTouched] = useState(false)
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
   const [status, setStatus] = useState('')
+  const [statusIsError, setStatusIsError] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   const activeWa = settings?.whatsapp_number || SITE.whatsapp
@@ -212,6 +215,14 @@ export function ContactPage({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    setStatus('')
+    setStatusIsError(false)
+    if (phone.trim() && !isValidPhone(phone)) {
+      setPhoneTouched(true)
+      setStatusIsError(true)
+      setStatus(getPhoneValidationMessage(lang, false))
+      return
+    }
     setSubmitting(true)
     const idempotencyKey = `cnt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
     const res = await createBooking({
@@ -233,6 +244,7 @@ export function ContactPage({
     })
     setSubmitting(false)
     if (res.ok && res.data) {
+      setStatusIsError(false)
       setStatus(
         lang === 'vi'
           ? `Đã lưu yêu cầu (${res.data.bookingCode}). Chúng tôi sẽ liên hệ sớm!`
@@ -240,10 +252,12 @@ export function ContactPage({
       )
       setName('')
       setPhone('')
+      setPhoneTouched(false)
       setEmail('')
       setMessage('')
       return
     }
+    setStatusIsError(true)
     setStatus(
       lang === 'vi'
         ? 'Máy chủ đặt tour chưa kết nối ở bản xem trước - hãy dùng nút WhatsApp hoặc Email bên cạnh để gửi trực tiếp.'
@@ -359,7 +373,27 @@ export function ContactPage({
             </label>
             <label className="block text-sm font-medium">
               {t('phoneLabel')}
-              <input className={inputCls} value={phone} placeholder="+84 ..." onChange={e => setPhone(e.target.value)} />
+              <input
+                type="tel"
+                inputMode="tel"
+                aria-invalid={shouldShowPhoneWarning(phone, phoneTouched, false)}
+                className={`${inputCls}${shouldShowPhoneWarning(phone, phoneTouched, false) ? ' !border-red-500 focus:!border-red-500 focus:!outline-none focus:!ring-2 focus:!ring-red-200' : ''}`}
+                value={phone}
+                placeholder="+84 ..."
+                onChange={e => {
+                  setPhone(e.target.value)
+                  if (statusIsError) {
+                    setStatus('')
+                    setStatusIsError(false)
+                  }
+                }}
+                onBlur={() => setPhoneTouched(true)}
+              />
+              {shouldShowPhoneWarning(phone, phoneTouched, false) && (
+                <span role="alert" className="mt-1 block text-xs font-medium text-red-700">
+                  {getPhoneValidationMessage(lang, false)}
+                </span>
+              )}
             </label>
             <label className="block text-sm font-medium">
               {t('contactEmail')}
@@ -393,7 +427,11 @@ export function ContactPage({
               {t('email')}
             </a>
           </div>
-          {status && <p role="status" className="mt-3 text-sm text-teal-dark">{status}</p>}
+          {status && (
+            <p role={statusIsError ? 'alert' : 'status'} className={`mt-3 text-sm font-medium ${statusIsError ? 'text-red-700' : 'text-teal-dark'}`}>
+              {status}
+            </p>
+          )}
         </form>
       </div>
 

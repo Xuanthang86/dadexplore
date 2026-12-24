@@ -22,11 +22,15 @@ import { DateField } from '../components/DateField'
 import { SelectField } from '../components/DropdownIcon'
 import { PasswordField } from '../components/LoginModal'
 import PriceDisplay from '../components/PriceDisplay'
+import { ComboboxOption, SearchableCombobox } from '../components/SearchableCombobox'
+import { getCountryOptions, getLocationOptions } from '../data/suggestions'
 import type { DestinationRegion } from '../data/destinations'
 import type { FaqItem } from '../data/faqs'
 import type { Review } from '../data/reviews'
 import type { Tour } from '../data/tours'
 import type { Vehicle } from '../data/vehicles'
+import { formatApiError } from '../lib/adminFormatters'
+import { getPhoneValidationMessage, hasImmediatePhoneError, isValidPhone } from '../lib/phone'
 import {
   ADMIN_NAV_LABELS,
   auditActionLabel,
@@ -115,6 +119,7 @@ import {
   BlogPost,
   BOOKING_STATUSES,
   BookingRecord,
+  BookingStatus,
   CustomerRecord,
   DashboardMetrics,
   DispatchAssignmentRecord,
@@ -325,15 +330,19 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
   const [showNewBooking, setShowNewBooking] = useState(false)
   const [newBk, setNewBk] = useState({
     serviceType: 'tour' as ServiceType,
-    tourName: 'Tour nội thành Đà Nẵng',
+    tourName: '',
     travelDate: '',
     adults: 2,
     children: 0,
     vehicleType: '4 seats',
     pickupLocation: '',
+    dropoffLocation: '',
     customerName: '',
     customerPhone: '',
     customerEmail: '',
+    customerCountry: '',
+    status: 'new_inquiry' as BookingStatus,
+    quotedTotalUsd: '',
     notes: '',
   })
 
@@ -1180,36 +1189,258 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               </div>
             </div>
 
-            {showNewBooking && (
-              <form
-                onSubmit={async e => {
-                  e.preventDefault()
-                  if (newBk.travelDate && newBk.travelDate < minDate) {
-                    return flash(vi ? 'Ngày đi không được là ngày đã qua.' : 'Travel date cannot be in the past.', true)
-                  }
-                  const res = await createAdminBooking({
-                    ...newBk,
-                    optionalServices: [],
-                    currency: vi ? 'VND' : 'USD',
-                    priceMode: 'contact',
-                    lang,
-                  })
-                  if (!res.ok) return flash(vi ? `Lỗi tạo đơn: ${res.error}` : `Create failed: ${res.error}`, true)
-                  setShowNewBooking(false)
-                  setNewBk({ ...newBk, customerName: '', customerPhone: '', customerEmail: '', notes: '' })
-                  flash(vi ? 'Đã tạo đơn đặt chỗ mới.' : 'Booking created.')
-                  loadBookings()
-                }}
-                className="grid gap-3 rounded-2xl border border-teal/40 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-3"
-              >
-                <input required placeholder={vi ? 'Họ tên khách hàng *' : 'Customer name *'} className={`${fieldCls} mt-0`} value={newBk.customerName} onChange={e => setNewBk({ ...newBk, customerName: e.target.value })} />
-                <input required placeholder={vi ? 'Số điện thoại / WhatsApp *' : 'Phone / WhatsApp *'} className={`${fieldCls} mt-0`} value={newBk.customerPhone} onChange={e => setNewBk({ ...newBk, customerPhone: e.target.value })} />
-                <input placeholder="Email" className={`${fieldCls} mt-0`} value={newBk.customerEmail} onChange={e => setNewBk({ ...newBk, customerEmail: e.target.value })} />
-                <input placeholder={vi ? 'Tên dịch vụ / tour' : 'Service / tour name'} className={`${fieldCls} mt-0`} value={newBk.tourName} onChange={e => setNewBk({ ...newBk, tourName: e.target.value })} />
-                <DateField min={minDate} className={`${fieldCls} mt-0`} value={newBk.travelDate} onChange={v => setNewBk({ ...newBk, travelDate: v })} />
-                <button type="submit" className={btnPrimary}>{vi ? 'Lưu đơn đặt chỗ' : 'Save booking'}</button>
-              </form>
-            )}
+            {showNewBooking && (() => {
+              const serviceOptions: ComboboxOption[] = [
+                ...tours.map(t => ({
+                  value: vi ? t.nameVi : t.name,
+                  label: vi ? t.nameVi : t.name,
+                  sublabel: vi ? t.durationVi || t.category : t.duration || t.category,
+                  keywords: `${t.name} ${t.nameVi} ${t.category}`,
+                })),
+                {
+                  value: vi ? 'Đưa đón sân bay Đà Nẵng (1 chiều)' : 'Da Nang Airport Transfer (One-way)',
+                  label: vi ? 'Đưa đón sân bay Đà Nẵng (1 chiều)' : 'Da Nang Airport Transfer (One-way)',
+                  sublabel: vi ? 'Đưa đón sân bay' : 'Airport transfer',
+                  keywords: 'airport san bay dad transfer',
+                },
+                {
+                  value: vi ? 'Thuê xe riêng theo tuyến' : 'Private Car Charter',
+                  label: vi ? 'Thuê xe riêng theo tuyến' : 'Private Car Charter',
+                  sublabel: vi ? 'Thuê xe riêng' : 'Private car',
+                  keywords: 'private car thue xe rieng',
+                },
+                {
+                  value: vi ? 'Lịch trình thiết kế riêng' : 'Customized Itinerary',
+                  label: vi ? 'Lịch trình thiết kế riêng' : 'Customized Itinerary',
+                  sublabel: vi ? 'Tùy chỉnh' : 'Custom',
+                  keywords: 'custom lich trinh rieng',
+                },
+              ]
+              const countryOpts = getCountryOptions(lang)
+              const locationOpts = getLocationOptions(lang)
+              return (
+                <form
+                  onSubmit={async e => {
+                    e.preventDefault()
+                    if (newBk.travelDate && newBk.travelDate < minDate) {
+                      return flash(vi ? 'Ngày đi không được là ngày đã qua.' : 'Travel date cannot be in the past.', true)
+                    }
+                    if (!isValidPhone(newBk.customerPhone)) {
+                      return flash(getPhoneValidationMessage(lang), true)
+                    }
+                    if (!newBk.tourName.trim()) {
+                      return flash(vi ? 'Vui lòng chọn hoặc nhập tên dịch vụ / tour.' : 'Please select or enter a service / tour name.', true)
+                    }
+                    const quotedNum = newBk.quotedTotalUsd.trim() ? Number(newBk.quotedTotalUsd) : null
+                    if (quotedNum !== null && (!Number.isFinite(quotedNum) || quotedNum < 0)) {
+                      return flash(vi ? 'Báo giá (USD) phải là số không âm hợp lệ.' : 'Quoted total (USD) must be a non-negative number.', true)
+                    }
+                    const matchedTour = tours.find(
+                      t => t.nameVi.toLowerCase() === newBk.tourName.trim().toLowerCase() || t.name.toLowerCase() === newBk.tourName.trim().toLowerCase()
+                    )
+                    const res = await createAdminBooking({
+                      serviceType: newBk.serviceType,
+                      tourId: matchedTour?.id,
+                      tourName: newBk.tourName.trim(),
+                      travelDate: newBk.travelDate || undefined,
+                      adults: Math.max(1, Number(newBk.adults) || 1),
+                      children: Math.max(0, Number(newBk.children) || 0),
+                      vehicleType: newBk.vehicleType,
+                      pickupLocation: newBk.pickupLocation.trim() || undefined,
+                      dropoffLocation: newBk.dropoffLocation.trim() || undefined,
+                      customerName: newBk.customerName.trim(),
+                      customerPhone: newBk.customerPhone.trim(),
+                      customerEmail: newBk.customerEmail.trim() || undefined,
+                      customerCountry: newBk.customerCountry.trim() || undefined,
+                      status: newBk.status,
+                      quotedTotalUsd: quotedNum,
+                      notes: newBk.notes.trim() || undefined,
+                      optionalServices: [],
+                      currency: vi ? 'VND' : 'USD',
+                      priceMode: quotedNum !== null ? 'fixed' : 'contact',
+                      lang,
+                    })
+                    if (!res.ok) return flash(vi ? `Lỗi tạo đơn: ${formatApiError(res.error || '', lang)}` : `Create failed: ${formatApiError(res.error || '', lang)}`, true)
+                    setShowNewBooking(false)
+                    setNewBk({
+                      serviceType: 'tour',
+                      tourName: '',
+                      travelDate: '',
+                      adults: 2,
+                      children: 0,
+                      vehicleType: vehicles[0] ? `${vehicles[0].seats} seats` : '4 seats',
+                      pickupLocation: '',
+                      dropoffLocation: '',
+                      customerName: '',
+                      customerPhone: '',
+                      customerEmail: '',
+                      customerCountry: '',
+                      status: 'new_inquiry',
+                      quotedTotalUsd: '',
+                      notes: '',
+                    })
+                    flash(vi ? 'Đã tạo đơn đặt chỗ mới.' : 'Booking created.')
+                    loadBookings()
+                  }}
+                  className="grid gap-3.5 rounded-2xl border border-teal/40 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-3"
+                >
+                  <div className="sm:col-span-2 lg:col-span-3">
+                    <h2 className="font-serif text-lg font-bold text-teal-dark">
+                      {vi ? 'Tạo đơn đặt chỗ thủ công' : 'Create manual booking'}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-ink/65">
+                      {vi
+                        ? 'Điền thông tin khách hàng và lịch trình. Các ô có mũi tên đều hỗ trợ tìm kiếm gợi ý hoặc tự nhập.'
+                        : 'Enter guest and trip details. Dropdown fields support searchable suggestions or custom entries.'}
+                    </p>
+                  </div>
+
+                  <label className="text-xs font-semibold text-ink/80">
+                    {vi ? 'Họ tên khách hàng' : 'Customer name'} <span className="text-red-600">*</span>
+                    <input required placeholder={vi ? 'VD: Nguyễn Văn An' : 'e.g. John Smith'} className={fieldCls} value={newBk.customerName} onChange={e => setNewBk({ ...newBk, customerName: e.target.value })} />
+                  </label>
+                  <label className="text-xs font-semibold text-ink/80">
+                    {vi ? 'Số điện thoại / WhatsApp' : 'Phone / WhatsApp'} <span className="text-red-600">*</span>
+                    <input
+                      required
+                      type="tel"
+                      inputMode="tel"
+                      aria-invalid={hasImmediatePhoneError(newBk.customerPhone)}
+                      placeholder="+84 ..."
+                      className={`${fieldCls}${hasImmediatePhoneError(newBk.customerPhone) ? ' !border-red-500 focus:!border-red-500 focus:!ring-red-200' : ''}`}
+                      value={newBk.customerPhone}
+                      onChange={e => setNewBk({ ...newBk, customerPhone: e.target.value })}
+                    />
+                    {hasImmediatePhoneError(newBk.customerPhone) && (
+                      <span role="alert" className="mt-1 block text-xs font-medium text-red-700">{getPhoneValidationMessage(lang)}</span>
+                    )}
+                  </label>
+                  <label className="text-xs font-semibold text-ink/80">
+                    Email
+                    <input type="email" placeholder="guest@example.com" className={fieldCls} value={newBk.customerEmail} onChange={e => setNewBk({ ...newBk, customerEmail: e.target.value })} />
+                  </label>
+
+                  <label className="text-xs font-semibold text-ink/80">
+                    {vi ? 'Loại dịch vụ' : 'Service type'}
+                    <SelectField className={fieldCls} value={newBk.serviceType} onChange={e => setNewBk({ ...newBk, serviceType: e.target.value as ServiceType })}>
+                      <option value="tour">{vi ? 'Tour riêng' : 'Private Tour'}</option>
+                      <option value="private_car">{vi ? 'Thuê xe riêng' : 'Private Car'}</option>
+                      <option value="airport_transfer">{vi ? 'Đưa đón sân bay' : 'Airport Transfer'}</option>
+                      <option value="custom">{vi ? 'Lịch trình tùy chỉnh' : 'Custom Itinerary'}</option>
+                    </SelectField>
+                  </label>
+                  <div className="text-xs font-semibold text-ink/80">
+                    <label htmlFor="manual-bk-tour">{vi ? 'Tên dịch vụ / tour' : 'Service / tour name'} <span className="text-red-600">*</span></label>
+                    <SearchableCombobox
+                      id="manual-bk-tour"
+                      required
+                      value={newBk.tourName}
+                      onChange={v => setNewBk({ ...newBk, tourName: v })}
+                      options={serviceOptions}
+                      maxItems={10}
+                      inputClassName={fieldCls}
+                      suggestedLabel={vi ? 'Gợi ý tour & dịch vụ' : 'Suggested tours & services'}
+                      emptyText={vi ? 'Không có sẵn - hệ thống sẽ dùng tên bạn vừa nhập.' : 'Not listed - your custom name will be kept.'}
+                      placeholder={vi ? 'Chọn hoặc nhập tên tour / dịch vụ...' : 'Select or type tour / service...'}
+                    />
+                  </div>
+                  <div className="text-xs font-semibold text-ink/80">
+                    <label htmlFor="manual-bk-country">{vi ? 'Quốc gia' : 'Country'}</label>
+                    <SearchableCombobox
+                      id="manual-bk-country"
+                      value={newBk.customerCountry}
+                      onChange={v => setNewBk({ ...newBk, customerCountry: v })}
+                      options={countryOpts}
+                      maxItems={10}
+                      inputClassName={fieldCls}
+                      suggestedLabel={vi ? 'Gợi ý quốc gia' : 'Suggested countries'}
+                      emptyText={vi ? 'Không có sẵn - hệ thống sẽ dùng tên bạn vừa nhập.' : 'Not listed - your entry will be kept.'}
+                      placeholder={vi ? 'Tìm Việt Nam, Úc, Singapore...' : 'Search Vietnam, Australia...'}
+                    />
+                  </div>
+
+                  <label className="text-xs font-semibold text-ink/80">
+                    {vi ? 'Ngày đi' : 'Travel date'}
+                    <DateField min={minDate} className={fieldCls} value={newBk.travelDate} onChange={v => setNewBk({ ...newBk, travelDate: v })} />
+                  </label>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <label className="text-xs font-semibold text-ink/80">
+                      {vi ? 'Người lớn' : 'Adults'}
+                      <input type="number" min={1} max={60} className={fieldCls} value={newBk.adults} onChange={e => setNewBk({ ...newBk, adults: Math.max(1, Number(e.target.value) || 1) })} />
+                    </label>
+                    <label className="text-xs font-semibold text-ink/80">
+                      {vi ? 'Trẻ em' : 'Children'}
+                      <input type="number" min={0} max={40} className={fieldCls} value={newBk.children} onChange={e => setNewBk({ ...newBk, children: Math.max(0, Number(e.target.value) || 0) })} />
+                    </label>
+                  </div>
+                  <label className="text-xs font-semibold text-ink/80">
+                    {vi ? 'Loại xe' : 'Vehicle type'}
+                    <SelectField className={fieldCls} value={newBk.vehicleType} onChange={e => setNewBk({ ...newBk, vehicleType: e.target.value })}>
+                      {(vehicles.length > 0 ? vehicles.map(v => `${v.seats} seats`) : ['4 seats', '7 seats', '9 seats', '16 seats']).map(vt => (
+                        <option key={vt} value={vt}>
+                          {vi ? vt.replace(/seats?/i, 'chỗ') : vt}
+                        </option>
+                      ))}
+                    </SelectField>
+                  </label>
+
+                  <div className="text-xs font-semibold text-ink/80">
+                    <label htmlFor="manual-bk-pickup">{vi ? 'Điểm đón' : 'Pickup location'}</label>
+                    <SearchableCombobox
+                      id="manual-bk-pickup"
+                      value={newBk.pickupLocation}
+                      onChange={v => setNewBk({ ...newBk, pickupLocation: v })}
+                      options={locationOpts}
+                      maxItems={10}
+                      inputClassName={fieldCls}
+                      suggestedLabel={vi ? 'Địa điểm phổ biến' : 'Popular locations'}
+                      emptyText={vi ? 'Không có sẵn - hệ thống sẽ lưu địa chỉ bạn nhập.' : 'Not listed - your custom location will be kept.'}
+                      placeholder={vi ? 'Sân bay, khách sạn, Hội An...' : 'Airport, hotel, Hoi An...'}
+                    />
+                  </div>
+                  <div className="text-xs font-semibold text-ink/80">
+                    <label htmlFor="manual-bk-dropoff">{vi ? 'Điểm trả' : 'Drop-off location'}</label>
+                    <SearchableCombobox
+                      id="manual-bk-dropoff"
+                      value={newBk.dropoffLocation}
+                      onChange={v => setNewBk({ ...newBk, dropoffLocation: v })}
+                      options={locationOpts}
+                      maxItems={10}
+                      inputClassName={fieldCls}
+                      suggestedLabel={vi ? 'Địa điểm phổ biến' : 'Popular locations'}
+                      emptyText={vi ? 'Không có sẵn - hệ thống sẽ lưu địa chỉ bạn nhập.' : 'Not listed - your custom location will be kept.'}
+                      placeholder={vi ? 'Khách sạn, Bà Nà, Huế...' : 'Hotel, Ba Na, Hue...'}
+                    />
+                  </div>
+                  <label className="text-xs font-semibold text-ink/80">
+                    {vi ? 'Trạng thái ban đầu' : 'Initial status'}
+                    <SelectField className={fieldCls} value={newBk.status} onChange={e => setNewBk({ ...newBk, status: e.target.value as BookingStatus })}>
+                      {BOOKING_STATUSES.map(s => (
+                        <option key={s.value} value={s.value}>{vi ? s.labelVi : s.labelEn}</option>
+                      ))}
+                    </SelectField>
+                  </label>
+
+                  <label className="text-xs font-semibold text-ink/80">
+                    {vi ? 'Báo giá dự kiến (USD)' : 'Quoted total (USD)'}
+                    <input type="number" min={0} step="any" placeholder={vi ? 'Để trống nếu báo giá sau' : 'Leave blank if TBD'} className={fieldCls} value={newBk.quotedTotalUsd} onChange={e => setNewBk({ ...newBk, quotedTotalUsd: e.target.value })} />
+                  </label>
+                  <label className="text-xs font-semibold text-ink/80 sm:col-span-2">
+                    {vi ? 'Ghi chú nội bộ / yêu cầu khách' : 'Notes / special requests'}
+                    <input placeholder={vi ? 'Giờ đón, số hiệu chuyến bay, ăn Halal/chay, ghế trẻ em...' : 'Pickup time, flight no., Halal/veg, baby seat...'} className={fieldCls} value={newBk.notes} onChange={e => setNewBk({ ...newBk, notes: e.target.value })} />
+                  </label>
+
+                  <div className="flex flex-wrap justify-end gap-2.5 border-t border-sand pt-3 sm:col-span-2 lg:col-span-3">
+                    <button type="button" onClick={() => setShowNewBooking(false)} className={btnSecondary}>
+                      {vi ? 'Hủy' : 'Cancel'}
+                    </button>
+                    <button type="submit" className={btnPrimary}>
+                      {vi ? 'Lưu đơn đặt chỗ' : 'Save booking'}
+                    </button>
+                  </div>
+                </form>
+              )
+            })()}
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <input
@@ -1335,22 +1566,85 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               <form
                 onSubmit={async e => {
                   e.preventDefault()
+                  if (!isValidPhone(newCust.phone)) {
+                    return flash(getPhoneValidationMessage(lang), true)
+                  }
                   const res = await saveAdminCustomer(newCust)
-                  if (!res.ok) return flash(vi ? `Lỗi lưu khách: ${res.error}` : `Save failed: ${res.error}`, true)
+                  if (!res.ok) return flash(vi ? `Lỗi lưu khách: ${formatApiError(res.error || '', lang)}` : `Save failed: ${formatApiError(res.error || '', lang)}`, true)
                   setShowNewCustomer(false)
                   setNewCust({ name: '', phone: '', email: '', country: '', segment: 'lead', notes: '' })
                   flash(vi ? 'Đã lưu khách hàng vào CRM.' : 'Customer saved.')
                   loadTabData('customers')
                 }}
-                className="grid gap-3 rounded-2xl border border-teal/40 bg-white p-5 shadow-sm sm:grid-cols-2"
+                className="grid gap-3.5 rounded-2xl border border-teal/40 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-3"
               >
-                <input required placeholder={vi ? 'Họ tên *' : 'Full name *'} className={`${fieldCls} mt-0`} value={newCust.name} onChange={e => setNewCust({ ...newCust, name: e.target.value })} />
-                <input required placeholder={vi ? 'Số điện thoại *' : 'Phone *'} className={`${fieldCls} mt-0`} value={newCust.phone} onChange={e => setNewCust({ ...newCust, phone: e.target.value })} />
-                <input placeholder="Email" className={`${fieldCls} mt-0`} value={newCust.email} onChange={e => setNewCust({ ...newCust, email: e.target.value })} />
-                <input placeholder={vi ? 'Quốc gia' : 'Country'} className={`${fieldCls} mt-0`} value={newCust.country} onChange={e => setNewCust({ ...newCust, country: e.target.value })} />
-                <button type="submit" className={`${btnPrimary} sm:col-span-2`}>
-                  {vi ? 'Lưu khách hàng' : 'Save customer'}
-                </button>
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <h2 className="font-serif text-lg font-bold text-teal-dark">
+                    {vi ? 'Thêm khách hàng mới' : 'Add new customer'}
+                  </h2>
+                </div>
+                <label className="text-xs font-semibold text-ink/80">
+                  {vi ? 'Họ tên' : 'Full name'} <span className="text-red-600">*</span>
+                  <input required placeholder={vi ? 'VD: Nguyễn Văn An' : 'e.g. Sarah Lee'} className={fieldCls} value={newCust.name} onChange={e => setNewCust({ ...newCust, name: e.target.value })} />
+                </label>
+                <label className="text-xs font-semibold text-ink/80">
+                  {vi ? 'Số điện thoại / WhatsApp' : 'Phone / WhatsApp'} <span className="text-red-600">*</span>
+                  <input
+                    required
+                    type="tel"
+                    inputMode="tel"
+                    aria-invalid={hasImmediatePhoneError(newCust.phone)}
+                    placeholder="+84 ..."
+                    className={`${fieldCls}${hasImmediatePhoneError(newCust.phone) ? ' !border-red-500 focus:!border-red-500 focus:!ring-red-200' : ''}`}
+                    value={newCust.phone}
+                    onChange={e => setNewCust({ ...newCust, phone: e.target.value })}
+                  />
+                  {hasImmediatePhoneError(newCust.phone) && (
+                    <span role="alert" className="mt-1 block text-xs font-medium text-red-700">{getPhoneValidationMessage(lang)}</span>
+                  )}
+                </label>
+                <label className="text-xs font-semibold text-ink/80">
+                  Email
+                  <input type="email" placeholder="guest@example.com" className={fieldCls} value={newCust.email} onChange={e => setNewCust({ ...newCust, email: e.target.value })} />
+                </label>
+                <div className="text-xs font-semibold text-ink/80">
+                  <label htmlFor="new-cust-country">{vi ? 'Quốc gia' : 'Country'}</label>
+                  <SearchableCombobox
+                    id="new-cust-country"
+                    value={newCust.country}
+                    onChange={v => setNewCust({ ...newCust, country: v })}
+                    options={getCountryOptions(lang)}
+                    maxItems={10}
+                    inputClassName={fieldCls}
+                    suggestedLabel={vi ? 'Gợi ý quốc gia' : 'Suggested countries'}
+                    emptyText={vi ? 'Không có sẵn - hệ thống sẽ dùng tên bạn vừa nhập.' : 'Not listed - your entry will be kept.'}
+                    placeholder={vi ? 'Tìm Việt Nam, Úc, Singapore...' : 'Search Vietnam, Australia...'}
+                  />
+                </div>
+                <label className="text-xs font-semibold text-ink/80">
+                  {vi ? 'Phân nhóm khách hàng' : 'Segment'}
+                  <SelectField className={fieldCls} value={newCust.segment} onChange={e => setNewCust({ ...newCust, segment: e.target.value })}>
+                    <option value="lead">{customerSegmentLabel('lead', lang)}</option>
+                    <option value="new">{customerSegmentLabel('new', lang)}</option>
+                    <option value="returning">{customerSegmentLabel('returning', lang)}</option>
+                    <option value="vip">{customerSegmentLabel('vip', lang)}</option>
+                    <option value="family">{customerSegmentLabel('family', lang)}</option>
+                    <option value="corporate">{customerSegmentLabel('corporate', lang)}</option>
+                    <option value="inactive">{customerSegmentLabel('inactive', lang)}</option>
+                  </SelectField>
+                </label>
+                <label className="text-xs font-semibold text-ink/80">
+                  {vi ? 'Ghi chú' : 'Notes'}
+                  <input placeholder={vi ? 'Halal/chay, khung giờ thích hợp, nguồn...' : 'Halal/veg, preferred time, referral...'} className={fieldCls} value={newCust.notes} onChange={e => setNewCust({ ...newCust, notes: e.target.value })} />
+                </label>
+                <div className="flex flex-wrap justify-end gap-2.5 border-t border-sand pt-3 sm:col-span-2 lg:col-span-3">
+                  <button type="button" onClick={() => setShowNewCustomer(false)} className={btnSecondary}>
+                    {vi ? 'Hủy' : 'Cancel'}
+                  </button>
+                  <button type="submit" className={btnPrimary}>
+                    {vi ? 'Lưu khách hàng' : 'Save customer'}
+                  </button>
+                </div>
               </form>
             )}
 
@@ -1386,16 +1680,20 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                           wrapperClassName="min-w-[8.75rem] w-fit"
                           iconClassName="right-2 h-4 w-4 text-teal-dark"
                           className="whitespace-nowrap rounded-lg border border-sand bg-ivory py-1.5 pl-3 pr-8 text-xs font-semibold text-ink"
-                          value={c.segment}
+                          value={c.segment === 'repeat' ? 'returning' : c.segment}
                           onChange={async e => {
                             const res = await updateAdminCustomer(c.id, { segment: e.target.value })
-                            if (!res.ok) return flash(vi ? `Lỗi: ${res.error}` : `Error: ${res.error}`, true)
+                            if (!res.ok) return flash(vi ? `Lỗi: ${formatApiError(res.error || '', lang)}` : `Error: ${formatApiError(res.error || '', lang)}`, true)
                             loadTabData('customers')
                           }}
                         >
                           <option value="lead">{customerSegmentLabel('lead', lang)}</option>
-                          <option value="repeat">{customerSegmentLabel('repeat', lang)}</option>
+                          <option value="new">{customerSegmentLabel('new', lang)}</option>
+                          <option value="returning">{customerSegmentLabel('returning', lang)}</option>
                           <option value="vip">{customerSegmentLabel('vip', lang)}</option>
+                          <option value="family">{customerSegmentLabel('family', lang)}</option>
+                          <option value="corporate">{customerSegmentLabel('corporate', lang)}</option>
+                          <option value="inactive">{customerSegmentLabel('inactive', lang)}</option>
                         </SelectField>
                       </td>
                       <td className="px-4 py-3.5 text-right font-bold">{c.bookingCount}</td>
@@ -1527,56 +1825,62 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                   : 'Configure fixed rates or contact-for-quote pricing for every tour and vehicle.'}
               </p>
             </div>
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {Object.entries(pricingMap).map(([key, price]) => {
                 const [entityType, entityId] = key.split(':') as ['tour' | 'vehicle', string]
                 const info = formatPricingEntityName(key, tours, vehicles, lang)
                 return (
-                  <div key={key} className="min-w-0 space-y-3 overflow-hidden rounded-2xl border border-sand bg-white p-4 shadow-sm sm:p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${info.isVehicle ? 'bg-amber/25 text-ink' : 'bg-teal/15 text-teal-dark'}`}>
-                          {info.typeLabel}
-                        </span>
-                        <p className="mt-1.5 font-serif text-lg font-bold text-ink">{info.title}</p>
+                  <div key={key} className="flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-sand bg-white p-4 shadow-sm">
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${info.isVehicle ? 'bg-amber/25 text-ink' : 'bg-teal/15 text-teal-dark'}`}>
+                            {info.typeLabel}
+                          </span>
+                          <p className="mt-1.5 line-clamp-2 font-serif text-base font-bold text-ink">{info.title}</p>
+                        </div>
+                        <div className="shrink-0">
+                          <PriceDisplay price={price} variant="inline" />
+                        </div>
                       </div>
-                      <PriceDisplay price={price} variant="inline" />
+                      <div className="grid grid-cols-2 gap-2.5 text-sm">
+                        <label className="min-w-0 text-xs font-semibold text-ink/75">
+                          {vi ? 'Chế độ giá' : 'Pricing mode'}
+                          <SelectField
+                            className={fieldCls}
+                            value={price.mode}
+                            onChange={e =>
+                              setPricingMap(prev => ({
+                                ...prev,
+                                [key]: { ...price, mode: e.target.value as PriceMode },
+                              }))
+                            }
+                          >
+                            <option value="fixed">{vi ? 'Giá cố định' : 'Fixed price'}</option>
+                            <option value="contact">{vi ? 'Liên hệ' : 'Contact'}</option>
+                          </SelectField>
+                        </label>
+                        <label className="min-w-0 text-xs font-semibold text-ink/75">
+                          {vi ? 'Đơn vị tính' : 'Unit'}
+                          <SelectField
+                            className={fieldCls}
+                            value={price.unit}
+                            onChange={e =>
+                              setPricingMap(prev => ({
+                                ...prev,
+                                [key]: { ...price, unit: e.target.value as PriceUnit },
+                              }))
+                            }
+                          >
+                            <option value="per_person">{vi ? '/ khách' : '/ person'}</option>
+                            <option value="per_vehicle">{vi ? '/ xe' : '/ vehicle'}</option>
+                            <option value="package">{vi ? '/ gói' : '/ package'}</option>
+                          </SelectField>
+                        </label>
+                      </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                      <label className="min-w-0 text-xs font-semibold text-ink/75">
-                        {vi ? 'Chế độ giá' : 'Pricing mode'}
-                        <SelectField
-                          className={fieldCls}
-                          value={price.mode}
-                          onChange={e =>
-                            setPricingMap(prev => ({
-                              ...prev,
-                              [key]: { ...price, mode: e.target.value as PriceMode },
-                            }))
-                          }
-                        >
-                          <option value="fixed">{vi ? 'Giá cố định' : 'Fixed price'}</option>
-                          <option value="contact">{vi ? 'Liên hệ' : 'Contact'}</option>
-                        </SelectField>
-                      </label>
-                      <label className="min-w-0 text-xs font-semibold text-ink/75">
-                        {vi ? 'Đơn vị tính' : 'Unit'}
-                        <SelectField
-                          className={fieldCls}
-                          value={price.unit}
-                          onChange={e =>
-                            setPricingMap(prev => ({
-                              ...prev,
-                              [key]: { ...price, unit: e.target.value as PriceUnit },
-                            }))
-                          }
-                        >
-                          <option value="per_person">{vi ? '/ khách' : '/ person'}</option>
-                          <option value="per_vehicle">{vi ? '/ xe' : '/ vehicle'}</option>
-                          <option value="package">{vi ? '/ gói' : '/ package'}</option>
-                        </SelectField>
-                      </label>
-                      <label className="col-span-2 min-w-0 text-xs font-semibold text-ink/75 sm:col-span-1">
+                    <div className="flex items-end gap-2.5">
+                      <label className="min-w-0 flex-1 text-xs font-semibold text-ink/75">
                         {vi ? 'Giá gốc (USD)' : 'Base price (USD)'}
                         <div className="relative mt-1.5">
                           <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-ink/55">
@@ -1587,7 +1891,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                             min={0}
                             step="1"
                             disabled={price.mode === 'contact'}
-                            className="block min-h-[2.6rem] w-full rounded-xl border border-sand bg-ivory py-2 pl-7 pr-12 text-sm font-semibold text-ink focus:border-teal focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal/15 disabled:opacity-55"
+                            className="block min-h-[2.6rem] w-full rounded-xl border border-sand bg-ivory py-2 pl-7 pr-11 text-sm font-semibold text-ink focus:border-teal focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal/15 disabled:opacity-55"
                             placeholder="0"
                             value={price.amountUsd ?? ''}
                             onChange={e =>
@@ -1597,24 +1901,24 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                               }))
                             }
                           />
-                          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-ink/50">
+                          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-ink/50">
                             USD
                           </span>
                         </div>
                       </label>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await saveAdminPricing(entityType, entityId, price)
+                          if (!res.ok) return flash(vi ? `Lỗi lưu giá: ${formatApiError(res.error || '', lang)}` : `Save failed: ${formatApiError(res.error || '', lang)}`, true)
+                          flash(vi ? `Đã lưu bảng giá cho ${info.title}.` : `Pricing saved for ${info.title}.`)
+                          onDataChanged()
+                        }}
+                        className={`${btnPrimary} shrink-0 whitespace-nowrap !px-4 !py-2.5 !text-xs`}
+                      >
+                        {vi ? 'Lưu giá' : 'Save'}
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const res = await saveAdminPricing(entityType, entityId, price)
-                        if (!res.ok) return flash(vi ? `Lỗi lưu giá: ${res.error}` : `Save failed: ${res.error}`, true)
-                        flash(vi ? `Đã lưu bảng giá cho ${info.title}.` : `Pricing saved for ${info.title}.`)
-                        onDataChanged()
-                      }}
-                      className={btnPrimary}
-                    >
-                      {vi ? 'Lưu bảng giá' : 'Save price'}
-                    </button>
                   </div>
                 )
               })}
@@ -1812,8 +2116,14 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
             <form
               onSubmit={async e => {
                 e.preventDefault()
+                if (settings.whatsapp_number?.trim() && !isValidPhone(settings.whatsapp_number)) {
+                  return flash(getPhoneValidationMessage(lang, false), true)
+                }
+                if (settings.whatsapp_display?.trim() && !isValidPhone(settings.whatsapp_display)) {
+                  return flash(getPhoneValidationMessage(lang, false), true)
+                }
                 const res = await saveAdminSettings(settings)
-                if (!res.ok) return flash(vi ? `Lỗi lưu cài đặt: ${res.error}` : `Save failed: ${res.error}`, true)
+                if (!res.ok) return flash(vi ? `Lỗi lưu cài đặt: ${formatApiError(res.error || '', lang)}` : `Save failed: ${formatApiError(res.error || '', lang)}`, true)
                 flash(vi ? 'Đã lưu cài đặt thành công.' : 'Settings saved.')
                 onDataChanged()
               }}
@@ -2004,18 +2314,29 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                   ['gsc_verification', 'Google Search Console Meta'],
                   ['visit_count_offset', vi ? 'Số lượt truy cập nền ban đầu (cộng dồn từ site cũ)' : 'Baseline visit count offset (historical carryover)'],
                 ] as [string, string][]
-              ).map(([key, label]) => (
-                <label key={key} className="text-sm font-semibold text-ink">
-                  {label}
-                  <input
-                    type={key === 'visit_count_offset' ? 'number' : 'text'}
-                    min={key === 'visit_count_offset' ? 0 : undefined}
-                    className={fieldCls}
-                    value={settings[key] ?? ''}
-                    onChange={e => setSettings(prev => ({ ...prev, [key]: e.target.value }))}
-                  />
-                </label>
-              ))}
+              ).map(([key, label]) => {
+                const isPhoneField = key === 'whatsapp_number' || key === 'whatsapp_display'
+                const showWarn = isPhoneField && hasImmediatePhoneError(settings[key] ?? '')
+                return (
+                  <label key={key} className="text-sm font-semibold text-ink">
+                    {label}
+                    <input
+                      type={key === 'visit_count_offset' ? 'number' : isPhoneField ? 'tel' : 'text'}
+                      inputMode={isPhoneField ? 'tel' : undefined}
+                      min={key === 'visit_count_offset' ? 0 : undefined}
+                      aria-invalid={showWarn || undefined}
+                      className={`${fieldCls}${showWarn ? ' !border-red-500 focus:!border-red-500 focus:!ring-red-200' : ''}`}
+                      value={settings[key] ?? ''}
+                      onChange={e => setSettings(prev => ({ ...prev, [key]: e.target.value }))}
+                    />
+                    {showWarn && (
+                      <span role="alert" className="mt-1 block text-xs font-medium text-red-700">
+                        {getPhoneValidationMessage(lang, false)}
+                      </span>
+                    )}
+                  </label>
+                )
+              })}
               <label className="flex items-center gap-2.5 rounded-xl border border-sand bg-ivory/60 px-4 py-3 text-sm font-semibold text-ink sm:col-span-2">
                 <input
                   type="checkbox"
@@ -2505,7 +2826,10 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
           onClose={() => setSelectedBooking(null)}
           onUpdate={async (id, patch) => {
             const res = await updateAdminBooking(id, patch)
-            if (!res.ok) return flash(vi ? `Lỗi cập nhật đơn: ${res.error}` : `Update failed: ${res.error}`, true)
+            if (!res.ok) {
+              const friendlyError = formatApiError(res.error || '', lang)
+              return flash(vi ? `Lỗi cập nhật đơn: ${friendlyError}` : `Update failed: ${friendlyError}`, true)
+            }
             flash(vi ? 'Đã cập nhật đơn đặt chỗ.' : 'Booking updated.')
             loadBookings()
             setSelectedBooking(null)

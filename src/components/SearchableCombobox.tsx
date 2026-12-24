@@ -138,7 +138,7 @@ export function SearchableCombobox({
       </div>
 
       {open && (
-        <div className="absolute left-0 right-0 z-30 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-sand bg-white p-1.5 shadow-xl">
+        <div className="absolute left-0 right-0 z-40 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-sand bg-white p-1.5 shadow-xl">
           {!value.trim() && (
             <p className="px-2.5 pb-1 pt-1 text-[11px] font-bold uppercase tracking-wide text-ink/50">
               {suggestedLabel}

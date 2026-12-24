@@ -20,6 +20,7 @@ import {
   isValidBookingTransition,
   isValidCustomerSegment,
   isValidEmail,
+  isValidPhone,
   normalizeEmail,
   normalizePhone,
   normalizePhoneDigits,
@@ -736,14 +737,21 @@ export default {
         if (!body) return jsonResponse({ error: 'Invalid or oversized request body' }, 400, cors)
 
         const customerName = String(body.customerName || '').trim().slice(0, 120)
-        const customerPhone = normalizePhone(String(body.customerPhone || '').trim()).slice(0, 40)
+        const rawCustomerPhone = String(body.customerPhone || '').trim()
+        const customerPhone = normalizePhone(rawCustomerPhone).slice(0, 40)
         const tourName = String(body.tourName || '').trim().slice(0, 200)
         const customerEmail = normalizeEmail(body.customerEmail)
-        if (!customerName || !customerPhone || !tourName) {
+        if (!customerName || !rawCustomerPhone || !tourName) {
           return jsonResponse({ error: 'customerName, customerPhone, and tourName are required' }, 400, cors)
         }
         if (customerEmail && !isValidEmail(customerEmail)) {
           return jsonResponse({ error: 'Invalid email address format' }, 400, cors)
+        }
+        const isEmailOnlyContactInquiry =
+          Boolean(customerEmail && isValidEmail(customerEmail)) &&
+          (rawCustomerPhone.toLowerCase() === customerEmail || rawCustomerPhone === '-')
+        if (!isEmailOnlyContactInquiry && !isValidPhone(rawCustomerPhone)) {
+          return jsonResponse({ error: 'Invalid phone number format' }, 400, cors)
         }
 
         // Idempotency check to prevent duplicate submissions
@@ -1464,10 +1472,14 @@ export default {
           const body = await readJsonLimited<Record<string, unknown>>(request, 64_000)
           if (!body) return jsonResponse({ error: 'Invalid JSON' }, 400, cors)
           const customerName = String(body.customerName || '').trim()
-          const customerPhone = normalizePhone(String(body.customerPhone || '').trim())
+          const rawCustomerPhone = String(body.customerPhone || '').trim()
+          const customerPhone = normalizePhone(rawCustomerPhone)
           const tourName = String(body.tourName || '').trim()
-          if (!customerName || !customerPhone || !tourName) {
+          if (!customerName || !rawCustomerPhone || !tourName) {
             return jsonResponse({ error: 'customerName, customerPhone, and tourName are required' }, 400, cors)
+          }
+          if (!isValidPhone(rawCustomerPhone)) {
+            return jsonResponse({ error: 'Invalid phone number format' }, 400, cors)
           }
           const customerEmail = normalizeEmail(body.customerEmail)
           const existingCust = await findMatchingCustomer(env.DB, customerPhone, customerEmail)
@@ -1659,7 +1671,12 @@ export default {
             if (!norm || !isValidEmail(norm)) return jsonResponse({ error: 'Invalid email address' }, 400, cors)
             nextEmail = norm
           }
-          const nextPhone = body.phone ? normalizePhone(body.phone) : null
+          let nextPhone: string | null = null
+          if (body.phone !== undefined && String(body.phone).trim() !== '') {
+            const rawPhone = String(body.phone).trim()
+            if (!isValidPhone(rawPhone)) return jsonResponse({ error: 'Invalid phone number format' }, 400, cors)
+            nextPhone = normalizePhone(rawPhone)
+          }
           await env.DB.prepare(
             "UPDATE customers SET segment = COALESCE(?, segment), notes = COALESCE(?, notes), name = COALESCE(?, name), email = COALESCE(?, email), phone = COALESCE(?, phone), country = COALESCE(?, country), updated_at = datetime('now') WHERE id = ?"
           )

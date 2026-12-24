@@ -11,6 +11,7 @@ import { getAdAttribution, trackEvent } from '../lib/analytics'
 import { todayIsoLocal } from '../lib/adminI18n'
 import { createBooking } from '../lib/api'
 import { useI18n } from '../lib/i18n'
+import { getPhoneValidationMessage, isValidPhone, shouldShowPhoneWarning } from '../lib/phone'
 import { estimateBookingPrice, formatMoney, isWeekendDate, ServicePrice } from '../lib/pricing'
 import { sendLead, wa } from '../lib/share'
 import type { ServiceType } from '../lib/types'
@@ -170,6 +171,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
   const [customerName, setCustomerName] = useState('')
   const [customerEmail, setCustomerEmail] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
+  const [phoneTouched, setPhoneTouched] = useState(false)
   const [customerCountry, setCustomerCountry] = useState('')
   const [budget, setBudget] = useState('')
   const [notes, setNotes] = useState('')
@@ -408,6 +410,11 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
           ? 'Vui lòng nhập họ tên và số điện thoại/WhatsApp.'
           : 'Please enter your name and phone / WhatsApp number.'
       )
+      return
+    }
+    if (!isValidPhone(customerPhone)) {
+      setPhoneTouched(true)
+      setError(getPhoneValidationMessage(lang))
       return
     }
     if (!idempotencyKey) {
@@ -1017,11 +1024,23 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
                   {lang === 'vi' ? 'WhatsApp / Số điện thoại' : 'Phone / WhatsApp'} <span className="text-red-600">*</span>
                   <input
                     required
-                    className={input}
+                    type="tel"
+                    inputMode="tel"
+                    aria-invalid={shouldShowPhoneWarning(customerPhone, phoneTouched)}
+                    className={`${input}${shouldShowPhoneWarning(customerPhone, phoneTouched) ? ' !border-red-500 focus:!border-red-500 focus:!ring-red-200' : ''}`}
                     placeholder="+84 ..."
                     value={customerPhone}
-                    onChange={e => setCustomerPhone(e.target.value)}
+                    onChange={e => {
+                      setCustomerPhone(e.target.value)
+                      if (error) setError('')
+                    }}
+                    onBlur={() => setPhoneTouched(true)}
                   />
+                  {shouldShowPhoneWarning(customerPhone, phoneTouched) && (
+                    <span role="alert" className="mt-1 block text-xs font-medium text-red-700">
+                      {getPhoneValidationMessage(lang)}
+                    </span>
+                  )}
                 </label>
                 <label className="text-sm font-semibold text-ink">
                   {lang === 'vi' ? 'Thư điện tử' : 'Email'}

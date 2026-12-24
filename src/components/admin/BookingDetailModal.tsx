@@ -1,6 +1,12 @@
 import { useState } from 'react'
 import { SITE } from '../../config'
+import {
+  formatBookingActor,
+  formatBookingHistoryNote,
+  formatBookingStatusLabel,
+} from '../../lib/adminFormatters'
 import { todayIsoLocal } from '../../lib/adminI18n'
+import { useI18n } from '../../lib/i18n'
 import { BOOKING_STATUSES, BookingRecord, BookingStatus, QuotationLineItem } from '../../lib/types'
 import { ConfirmModal } from './ConfirmModal'
 import { DateField } from '../DateField'
@@ -25,11 +31,28 @@ interface BookingDetailModalProps {
   onDelete: (id: string) => void
 }
 
-const SERVICE_TYPE_LABELS: Record<string, string> = {
-  tour: 'Tour riêng',
-  private_car: 'Thuê xe riêng',
-  airport_transfer: 'Đưa đón sân bay',
-  custom: 'Thiết kế riêng',
+const SERVICE_TYPE_LABELS: Record<string, { vi: string; en: string }> = {
+  tour: { vi: 'Tour riêng', en: 'Private tour' },
+  private_car: { vi: 'Thuê xe riêng', en: 'Private car' },
+  airport_transfer: { vi: 'Đưa đón sân bay', en: 'Airport transfer' },
+  custom: { vi: 'Thiết kế riêng', en: 'Custom itinerary' },
+}
+
+const BOOKING_TRANSITIONS: Record<string, Set<string>> = {
+  new_inquiry: new Set(['new_inquiry', 'pending', 'quotation_sent', 'awaiting_confirmation', 'confirmed', 'in_progress', 'completed', 'cancelled', 'rejected']),
+  pending: new Set(['pending', 'new_inquiry', 'quotation_sent', 'awaiting_confirmation', 'confirmed', 'in_progress', 'completed', 'cancelled', 'rejected']),
+  quotation_sent: new Set(['quotation_sent', 'pending', 'awaiting_confirmation', 'confirmed', 'in_progress', 'completed', 'cancelled', 'rejected']),
+  awaiting_confirmation: new Set(['awaiting_confirmation', 'pending', 'quotation_sent', 'confirmed', 'in_progress', 'completed', 'cancelled', 'rejected']),
+  confirmed: new Set(['confirmed', 'pending', 'in_progress', 'completed', 'cancelled']),
+  in_progress: new Set(['in_progress', 'confirmed', 'completed', 'cancelled']),
+  completed: new Set(['completed']),
+  cancelled: new Set(['cancelled', 'pending']),
+  rejected: new Set(['rejected', 'pending', 'quotation_sent']),
+}
+
+function isTransitionAllowed(from: string, to: string): boolean {
+  if (from === to) return true
+  return BOOKING_TRANSITIONS[from]?.has(to) ?? false
 }
 
 export default function BookingDetailModal({
@@ -41,6 +64,9 @@ export default function BookingDetailModal({
   onSaveQuote,
   onDelete,
 }: BookingDetailModalProps) {
+  const { lang } = useI18n()
+  const vi = lang === 'vi'
+
   const [status, setStatus] = useState<BookingStatus>(booking.status)
   const [statusNote, setStatusNote] = useState('')
   const [assignedTo, setAssignedTo] = useState(booking.assignedTo ?? '')
@@ -96,25 +122,45 @@ export default function BookingDetailModal({
   }
 
   const buildQuoteText = () =>
-    [
-      `DAD Explore - Báo giá chi tiết`,
-      `Mã đơn: ${booking.bookingCode}`,
-      `Khách hàng: ${booking.customerName}`,
-      `Dịch vụ: ${booking.tourName}`,
-      `Ngày đi: ${booking.travelDate || 'Linh hoạt'} • ${booking.adults} người lớn${booking.children > 0 ? `, ${booking.children} trẻ em` : ''} • ${booking.vehicleType}`,
-      booking.pickupLocation ? `Điểm đón: ${booking.pickupLocation}` : '',
-      booking.dropoffLocation ? `Điểm trả: ${booking.dropoffLocation}` : '',
-      '---',
-      ...quoteItems
-        .filter(it => it.label.trim())
-        .map(it => `- ${it.label}: ${it.qty} x $${it.unitPriceUsd} = $${(it.qty * it.unitPriceUsd).toFixed(2)}`),
-      discountUsd > 0 ? `Giảm giá: -$${Number(discountUsd).toFixed(2)}` : '',
-      `TỔNG CỘNG: $${computedTotal.toFixed(2)} USD`,
-      validUntil ? `Hiệu lực đến: ${validUntil}` : '',
-      quoteNotes ? `Ghi chú: ${quoteNotes}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n')
+    vi
+      ? [
+          `DAD Explore - Báo giá chi tiết`,
+          `Mã đơn: ${booking.bookingCode}`,
+          `Khách hàng: ${booking.customerName}`,
+          `Dịch vụ: ${booking.tourName}`,
+          `Ngày đi: ${booking.travelDate || 'Linh hoạt'} • ${booking.adults} người lớn${booking.children > 0 ? `, ${booking.children} trẻ em` : ''} • ${booking.vehicleType}`,
+          booking.pickupLocation ? `Điểm đón: ${booking.pickupLocation}` : '',
+          booking.dropoffLocation ? `Điểm trả: ${booking.dropoffLocation}` : '',
+          '---',
+          ...quoteItems
+            .filter(it => it.label.trim())
+            .map(it => `- ${it.label}: ${it.qty} x $${it.unitPriceUsd} = $${(it.qty * it.unitPriceUsd).toFixed(2)}`),
+          discountUsd > 0 ? `Giảm giá: -$${Number(discountUsd).toFixed(2)}` : '',
+          `TỔNG CỘNG: $${computedTotal.toFixed(2)} USD`,
+          validUntil ? `Hiệu lực đến: ${validUntil}` : '',
+          quoteNotes ? `Ghi chú: ${quoteNotes}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n')
+      : [
+          `DAD Explore - Detailed Quotation`,
+          `Booking code: ${booking.bookingCode}`,
+          `Customer: ${booking.customerName}`,
+          `Service: ${booking.tourName}`,
+          `Travel date: ${booking.travelDate || 'Flexible'} • ${booking.adults} adult(s)${booking.children > 0 ? `, ${booking.children} child(ren)` : ''} • ${booking.vehicleType}`,
+          booking.pickupLocation ? `Pickup: ${booking.pickupLocation}` : '',
+          booking.dropoffLocation ? `Dropoff: ${booking.dropoffLocation}` : '',
+          '---',
+          ...quoteItems
+            .filter(it => it.label.trim())
+            .map(it => `- ${it.label}: ${it.qty} x $${it.unitPriceUsd} = $${(it.qty * it.unitPriceUsd).toFixed(2)}`),
+          discountUsd > 0 ? `Discount: -$${Number(discountUsd).toFixed(2)}` : '',
+          `TOTAL: $${computedTotal.toFixed(2)} USD`,
+          validUntil ? `Valid until: ${validUntil}` : '',
+          quoteNotes ? `Notes: ${quoteNotes}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n')
 
   const copyQuote = async () => {
     try {
@@ -131,8 +177,7 @@ export default function BookingDetailModal({
     ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(buildQuoteText())}`
     : `https://wa.me/${whatsappNumber || SITE.whatsapp}?text=${encodeURIComponent(buildQuoteText())}`
 
-  const statusLabel = (code: string) =>
-    BOOKING_STATUSES.find(s => s.value === code)?.labelVi || code
+  const statusLabel = (code: string) => formatBookingStatusLabel(code, lang)
 
   const fieldCls =
     'mt-1.5 block min-h-[2.625rem] w-full rounded-lg border border-sand bg-ivory px-3.5 py-2 text-sm text-ink focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20'
@@ -143,70 +188,95 @@ export default function BookingDetailModal({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={`Đơn đặt chỗ ${booking.bookingCode}`}
+      aria-label={vi ? `Đơn đặt chỗ ${booking.bookingCode}` : `Booking ${booking.bookingCode}`}
     >
       <aside
-        className="flex h-full w-full max-w-2xl flex-col overflow-y-auto bg-ivory p-6 shadow-2xl"
+        className="flex h-full w-full max-w-2xl flex-col bg-ivory shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-sand pb-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-sand bg-ivory px-6 pb-4 pt-6">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-teal-dark">
-              {SERVICE_TYPE_LABELS[booking.serviceType] || booking.serviceType.replace(/_/g, ' ')}
+              {SERVICE_TYPE_LABELS[booking.serviceType]?.[lang] || booking.serviceType.replace(/_/g, ' ')}
             </p>
             <h2 className="mt-0.5 font-serif text-2xl font-bold text-ink md:text-3xl">
               {booking.bookingCode}
             </h2>
-            <p className="mt-1 text-sm text-ink/70">Tạo lúc: {booking.createdAt}</p>
+            <p className="mt-1 text-sm text-ink/70">
+              {vi ? 'Tạo lúc:' : 'Created:'} {booking.createdAt}
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-sand bg-white text-xl leading-none text-ink transition hover:border-teal hover:bg-sand/50"
-            aria-label="Đóng"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-sand bg-white text-xl leading-none text-ink transition hover:border-teal hover:bg-sand/50"
+            aria-label={vi ? 'Đóng' : 'Close'}
           >
             ×
           </button>
         </div>
 
+        <div className="flex-1 overflow-y-auto px-6 pb-6">
         {/* Customer & Trip summary */}
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div className="rounded-xl border border-sand bg-white p-4 text-sm leading-relaxed shadow-sm">
-            <h3 className="font-serif text-base font-bold text-teal-dark">Khách hàng</h3>
+            <h3 className="font-serif text-base font-bold text-teal-dark">
+              {vi ? 'Khách hàng' : 'Customer'}
+            </h3>
             <p className="mt-2 font-bold text-ink">{booking.customerName}</p>
             <p className="mt-0.5 text-ink/85">
-              SĐT / WhatsApp: <strong className="text-ink">{booking.customerPhone}</strong>
+              {vi ? 'SĐT / WhatsApp:' : 'Phone / WhatsApp:'} <strong className="text-ink">{booking.customerPhone}</strong>
             </p>
-            <p className="mt-0.5 text-ink/85">Thư điện tử: {booking.customerEmail || '-'}</p>
-            <p className="mt-0.5 text-ink/85">Quốc gia: {booking.customerCountry || '-'}</p>
+            <p className="mt-0.5 text-ink/85">
+              {vi ? 'Thư điện tử:' : 'Email:'} {booking.customerEmail || '-'}
+            </p>
+            <p className="mt-0.5 text-ink/85">
+              {vi ? 'Quốc gia:' : 'Country:'} {booking.customerCountry || '-'}
+            </p>
             {booking.attribution && (booking.attribution.utm_source || booking.attribution.fbclid || booking.attribution.gclid) && (
               <p className="mt-2.5 rounded-lg bg-amber-soft/70 px-2.5 py-1.5 text-xs font-semibold text-ink">
-                Nguồn QC: {booking.attribution.utm_source || (booking.attribution.fbclid ? 'Facebook' : 'Google')}
+                {vi ? 'Nguồn QC:' : 'Ad source:'}{' '}
+                {booking.attribution.utm_source || (booking.attribution.fbclid ? 'Facebook' : 'Google')}
                 {booking.attribution.utm_campaign ? ` / ${booking.attribution.utm_campaign}` : ''}
               </p>
             )}
           </div>
 
           <div className="rounded-xl border border-sand bg-white p-4 text-sm leading-relaxed shadow-sm">
-            <h3 className="font-serif text-base font-bold text-teal-dark">Thông tin chuyến đi</h3>
+            <h3 className="font-serif text-base font-bold text-teal-dark">
+              {vi ? 'Thông tin chuyến đi' : 'Trip details'}
+            </h3>
             <p className="mt-2 font-bold text-ink">{booking.tourName}</p>
             <p className="mt-0.5 text-ink/85">
-              Ngày đi: <strong className="text-ink">{booking.travelDate || 'Linh hoạt'}</strong>
+              {vi ? 'Ngày đi:' : 'Travel date:'}{' '}
+              <strong className="text-ink">{booking.travelDate || (vi ? 'Linh hoạt' : 'Flexible')}</strong>
             </p>
             <p className="mt-0.5 text-ink/85">
-              Khách: {booking.adults} người lớn{booking.children > 0 ? `, ${booking.children} trẻ em` : ''}
+              {vi
+                ? `Khách: ${booking.adults} người lớn${booking.children > 0 ? `, ${booking.children} trẻ em` : ''}`
+                : `Guests: ${booking.adults} adult(s)${booking.children > 0 ? `, ${booking.children} child(ren)` : ''}`}
             </p>
-            <p className="mt-0.5 text-ink/85">Loại xe: {booking.vehicleType}</p>
-            {booking.pickupLocation && <p className="mt-0.5 text-ink/85">Điểm đón: {booking.pickupLocation}</p>}
-            {booking.dropoffLocation && <p className="mt-0.5 text-ink/85">Điểm trả: {booking.dropoffLocation}</p>}
+            <p className="mt-0.5 text-ink/85">
+              {vi ? 'Loại xe:' : 'Vehicle:'} {booking.vehicleType}
+            </p>
+            {booking.pickupLocation && (
+              <p className="mt-0.5 text-ink/85">
+                {vi ? 'Điểm đón:' : 'Pickup:'} {booking.pickupLocation}
+              </p>
+            )}
+            {booking.dropoffLocation && (
+              <p className="mt-0.5 text-ink/85">
+                {vi ? 'Điểm trả:' : 'Dropoff:'} {booking.dropoffLocation}
+              </p>
+            )}
             {booking.flightNumber && (
               <p className="mt-0.5 text-ink/85">
-                Chuyến bay: {booking.flightNumber} ({booking.arrivalTime || '-'})
+                {vi ? 'Chuyến bay:' : 'Flight:'} {booking.flightNumber} ({booking.arrivalTime || '-'})
               </p>
             )}
             {booking.notes && (
               <p className="mt-2 rounded-lg bg-ivory px-2.5 py-1.5 text-sm italic text-ink/80">
-                Ghi chú khách: {booking.notes}
+                {vi ? 'Ghi chú khách:' : 'Guest notes:'} {booking.notes}
               </p>
             )}
           </div>
@@ -214,29 +284,35 @@ export default function BookingDetailModal({
 
         {/* Status & Assignment */}
         <div className="mt-5 rounded-xl border border-sand bg-white p-5 shadow-sm">
-          <h3 className="font-serif text-lg font-bold text-ink">Trạng thái &amp; Phân công</h3>
+          <h3 className="font-serif text-lg font-bold text-ink">
+            {vi ? 'Trạng thái & Phân công' : 'Status & Assignment'}
+          </h3>
           <div className="mt-3.5 grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-semibold text-ink">
-              Trạng thái đơn
+              {vi ? 'Trạng thái đơn' : 'Booking status'}
               <SelectField className={fieldCls} value={status} onChange={e => setStatus(e.target.value as BookingStatus)}>
                 {BOOKING_STATUSES.map(s => (
-                  <option key={s.value} value={s.value}>
-                    {s.labelVi} ({s.labelEn})
+                  <option
+                    key={s.value}
+                    value={s.value}
+                    disabled={!isTransitionAllowed(booking.status, s.value)}
+                  >
+                    {vi ? s.labelVi : s.labelEn}
                   </option>
                 ))}
               </SelectField>
             </label>
             <label className="text-sm font-semibold text-ink">
-              Nhân viên phụ trách
+              {vi ? 'Nhân viên phụ trách' : 'Assigned staff'}
               <SelectField className={fieldCls} value={assignedTo} onChange={e => setAssignedTo(e.target.value)}>
-                <option value="">Chưa phân công</option>
+                <option value="">{vi ? 'Chưa phân công' : 'Unassigned'}</option>
                 {staffEmails.map(em => (
                   <option key={em} value={em}>{em}</option>
                 ))}
               </SelectField>
             </label>
             <label className="text-sm font-semibold text-ink">
-              Tổng báo giá chốt (USD)
+              {vi ? 'Tổng báo giá chốt (USD)' : 'Final quoted total (USD)'}
               <input
                 type="number"
                 min={0}
@@ -244,27 +320,27 @@ export default function BookingDetailModal({
                 className={fieldCls}
                 value={quotedTotalUsd}
                 onChange={e => setQuotedTotalUsd(e.target.value)}
-                placeholder="VD: 120"
+                placeholder={vi ? 'VD: 120' : 'e.g. 120'}
               />
             </label>
             <label className="text-sm font-semibold text-ink">
-              Ghi chú lịch sử đổi trạng thái
+              {vi ? 'Ghi chú lịch sử đổi trạng thái' : 'Status change note'}
               <input
                 className={fieldCls}
                 value={statusNote}
                 onChange={e => setStatusNote(e.target.value)}
-                placeholder="VD: Đã gọi xác nhận giờ đón"
+                placeholder={vi ? 'VD: Đã gọi xác nhận giờ đón' : 'e.g. Confirmed pickup time by phone'}
               />
             </label>
           </div>
           <label className="mt-4 block text-sm font-semibold text-ink">
-            Ghi chú nội bộ
+            {vi ? 'Ghi chú nội bộ' : 'Internal notes'}
             <textarea
               rows={2}
               className={fieldCls}
               value={internalNotes}
               onChange={e => setInternalNotes(e.target.value)}
-              placeholder="Nhập ghi chú nội bộ cho đơn này..."
+              placeholder={vi ? 'Nhập ghi chú nội bộ cho đơn này...' : 'Enter internal notes for this booking...'}
             />
           </label>
           <div className="mt-4 flex flex-wrap gap-2.5">
@@ -273,33 +349,35 @@ export default function BookingDetailModal({
               onClick={handleSaveDetails}
               className="rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark"
             >
-              Lưu cập nhật đơn
+              {vi ? 'Lưu cập nhật đơn' : 'Save changes'}
             </button>
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
               className="rounded-full border border-red-200 bg-red-50/70 px-5 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-100"
             >
-              Xóa đơn
+              {vi ? 'Xóa đơn' : 'Delete booking'}
             </button>
           </div>
         </div>
 
         {/* Quotation Builder */}
         <div className="mt-5 rounded-xl border border-sand bg-white p-5 shadow-sm">
-          <h3 className="font-serif text-lg font-bold text-ink">Tạo báo giá chi tiết</h3>
+          <h3 className="font-serif text-lg font-bold text-ink">
+            {vi ? 'Tạo báo giá chi tiết' : 'Build detailed quotation'}
+          </h3>
           <div className="mt-3.5 space-y-2.5">
             <div className="hidden grid-cols-12 gap-2 px-1 text-xs font-bold uppercase tracking-wide text-ink/55 sm:grid">
-              <span className="col-span-6">Hạng mục</span>
-              <span className="col-span-2">SL</span>
-              <span className="col-span-3">Đơn giá (USD)</span>
-              <span className="col-span-1 text-center">Xóa</span>
+              <span className="col-span-6">{vi ? 'Hạng mục' : 'Item'}</span>
+              <span className="col-span-2">{vi ? 'SL' : 'Qty'}</span>
+              <span className="col-span-3">{vi ? 'Đơn giá (USD)' : 'Unit price (USD)'}</span>
+              <span className="col-span-1 text-center">{vi ? 'Xóa' : 'Del'}</span>
             </div>
             {quoteItems.map((item, idx) => (
               <div key={idx} className="grid grid-cols-12 items-center gap-2">
                 <input
                   className="col-span-6 min-h-[2.4rem] rounded-lg border border-sand bg-ivory px-3 py-1.5 text-sm text-ink focus:border-teal focus:outline-none"
-                  placeholder="Hạng mục (VD: Xe 7 chỗ, vé cáp treo...)"
+                  placeholder={vi ? 'Hạng mục (VD: Xe 7 chỗ, vé cáp treo...)' : 'Item (e.g. 7-seat car, tickets...)'}
                   value={item.label}
                   onChange={e =>
                     setQuoteItems(prev => prev.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)))
@@ -332,8 +410,8 @@ export default function BookingDetailModal({
                   <button
                     type="button"
                     onClick={() => setQuoteItems(prev => prev.filter((_, i) => i !== idx))}
-                    title="Xóa hạng mục này"
-                    aria-label="Xóa dòng"
+                    title={vi ? 'Xóa hạng mục này' : 'Remove item'}
+                    aria-label={vi ? 'Xóa dòng' : 'Remove row'}
                     className="flex h-9 w-9 items-center justify-center rounded-lg border border-red-300 bg-red-50 text-red-600 shadow-sm transition hover:border-red-600 hover:bg-red-600 hover:text-white"
                   >
                     <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
@@ -348,13 +426,13 @@ export default function BookingDetailModal({
               onClick={() => setQuoteItems(prev => [...prev, { label: '', qty: 1, unitPriceUsd: 0 }])}
               className="rounded-full border border-teal/50 bg-teal/5 px-4 py-2 text-sm font-semibold text-teal-dark transition hover:bg-teal/15"
             >
-              + Thêm hạng mục
+              {vi ? '+ Thêm hạng mục' : '+ Add line item'}
             </button>
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-semibold text-ink">
-              Giảm giá (USD)
+              {vi ? 'Giảm giá (USD)' : 'Discount (USD)'}
               <input
                 type="number"
                 min={0}
@@ -364,7 +442,7 @@ export default function BookingDetailModal({
               />
             </label>
             <label className="text-sm font-semibold text-ink">
-              Hiệu lực đến ngày
+              {vi ? 'Hiệu lực đến ngày' : 'Valid until'}
               <DateField
                 min={todayIsoLocal()}
                 className={fieldCls}
@@ -374,17 +452,17 @@ export default function BookingDetailModal({
             </label>
           </div>
           <label className="mt-4 block text-sm font-semibold text-ink">
-            Ghi chú báo giá
+            {vi ? 'Ghi chú báo giá' : 'Quotation notes'}
             <input
               className={fieldCls}
               value={quoteNotes}
               onChange={e => setQuoteNotes(e.target.value)}
-              placeholder="Bao gồm xăng, cầu đường, nước uống..."
+              placeholder={vi ? 'Bao gồm xăng, cầu đường, nước uống...' : 'Includes fuel, tolls, bottled water...'}
             />
           </label>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-sand pt-4">
             <p className="font-serif text-xl font-bold text-teal-dark">
-              Tổng: ${computedTotal.toFixed(2)} USD
+              {vi ? 'Tổng:' : 'Total:'} ${computedTotal.toFixed(2)} USD
             </p>
             <div className="flex flex-wrap gap-2">
               <button
@@ -392,14 +470,14 @@ export default function BookingDetailModal({
                 onClick={handleSaveQuote}
                 className="rounded-full bg-teal px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-dark"
               >
-                Lưu báo giá
+                {vi ? 'Lưu báo giá' : 'Save quotation'}
               </button>
               <button
                 type="button"
                 onClick={copyQuote}
                 className="rounded-full border border-teal px-4 py-2.5 text-sm font-semibold text-teal-dark transition hover:bg-teal hover:text-white"
               >
-                {copiedQuote ? 'Đã chép' : 'Sao chép báo giá'}
+                {copiedQuote ? (vi ? 'Đã chép' : 'Copied') : (vi ? 'Sao chép báo giá' : 'Copy quote')}
               </button>
               <a
                 href={waHref}
@@ -407,7 +485,7 @@ export default function BookingDetailModal({
                 rel="noopener noreferrer"
                 className="rounded-full bg-amber px-5 py-2.5 text-sm font-bold text-ink transition hover:brightness-95"
               >
-                Gửi WhatsApp
+                {vi ? 'Gửi WhatsApp' : 'Send WhatsApp'}
               </a>
             </div>
           </div>
@@ -415,28 +493,39 @@ export default function BookingDetailModal({
 
         {/* Status History */}
         <div className="mt-5 rounded-xl border border-sand bg-white p-5 shadow-sm">
-          <h3 className="font-serif text-lg font-bold text-ink">Lịch sử xử lý</h3>
+          <h3 className="font-serif text-lg font-bold text-ink">
+            {vi ? 'Lịch sử xử lý' : 'Status history'}
+          </h3>
           <ol className="mt-3 space-y-2.5 text-sm">
             {(booking.statusHistory ?? []).map((ev, i) => (
               <li key={i} className="rounded-lg bg-ivory px-3.5 py-2.5">
                 <span className="font-bold text-teal-dark">{statusLabel(ev.newStatus)}</span>
-                {ev.oldStatus && <span className="text-ink/60"> (từ {statusLabel(ev.oldStatus)})</span>}
-                {' '}• {ev.changedBy} • <span className="text-ink/65">{ev.createdAt}</span>
-                {ev.note && <p className="mt-1 text-ink/85">{ev.note}</p>}
+                {ev.oldStatus && (
+                  <span className="text-ink/60">
+                    {' '}({vi ? 'từ' : 'from'} {statusLabel(ev.oldStatus)})
+                  </span>
+                )}
+                {' '}• {formatBookingActor(ev.changedBy, lang)} • <span className="text-ink/65">{ev.createdAt}</span>
+                {ev.note && <p className="mt-1 text-ink/85">{formatBookingHistoryNote(ev.note, lang)}</p>}
               </li>
             ))}
             {(!booking.statusHistory || booking.statusHistory.length === 0) && (
-              <li className="text-ink/65">Chưa có lịch sử thay đổi.</li>
+              <li className="text-ink/65">{vi ? 'Chưa có lịch sử thay đổi.' : 'No status history yet.'}</li>
             )}
           </ol>
+        </div>
         </div>
       </aside>
       <ConfirmModal
         open={confirmDelete}
-        title="Xóa đơn đặt chỗ"
-        message={`Bạn có chắc chắn muốn xóa đơn ${booking.bookingCode}? Thao tác này không thể hoàn tác.`}
-        confirmLabel="Xóa đơn"
-        cancelLabel="Hủy"
+        title={vi ? 'Xóa đơn đặt chỗ' : 'Delete booking'}
+        message={
+          vi
+            ? `Bạn có chắc chắn muốn xóa đơn ${booking.bookingCode}? Thao tác này không thể hoàn tác.`
+            : `Are you sure you want to delete booking ${booking.bookingCode}? This cannot be undone.`
+        }
+        confirmLabel={vi ? 'Xóa đơn' : 'Delete booking'}
+        cancelLabel={vi ? 'Hủy' : 'Cancel'}
         variant="danger"
         onCancel={() => setConfirmDelete(false)}
         onConfirm={() => {

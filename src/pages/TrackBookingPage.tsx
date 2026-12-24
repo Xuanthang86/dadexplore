@@ -1,8 +1,10 @@
 import { FormEvent, useState } from 'react'
 import { Breadcrumb } from '../components/Breadcrumb'
 import { SITE } from '../config'
+import { formatApiError, formatBookingHistoryNote } from '../lib/adminFormatters'
 import { lookupBooking, submitCustomerBookingAction } from '../lib/api'
 import { useI18n } from '../lib/i18n'
+import { isValidPhone } from '../lib/phone'
 import { wa } from '../lib/share'
 import type { BookingStatus, PublicLookupResult } from '../lib/types'
 
@@ -23,13 +25,6 @@ const STATUS_LABELS: Record<BookingStatus, { vi: string; en: string; tone: strin
   rejected: { vi: 'Từ chối', en: 'Rejected', tone: 'bg-red-100 text-red-900' },
 }
 
-const QUOTE_STATUS_VI: Record<string, string> = {
-  draft: 'nháp',
-  sent: 'đã gửi',
-  accepted: 'đã đồng ý',
-  rejected: 'từ chối',
-}
-
 function formatVehicleType(raw: string, lang: 'en' | 'vi'): string {
   if (!raw) return ''
   if (lang === 'vi') {
@@ -40,65 +35,6 @@ function formatVehicleType(raw: string, lang: 'en' | 'vi'): string {
   const choMatch = raw.match(/(\d+)\s*chỗ\b/i)
   if (choMatch) return `${choMatch[1]} seats`
   return raw
-}
-
-function formatHistoryNote(note: string, lang: 'en' | 'vi'): string {
-  if (lang !== 'vi' || !note) return note
-  const trimmed = note.trim()
-
-  if (/^Submitted via website booking (engine|form)\.?$/i.test(trimmed)) {
-    return 'Đã gửi qua hệ thống đặt chỗ trên website'
-  }
-  const viaSite = trimmed.match(/^Submitted via website \((.+)\)\.?$/i)
-  if (viaSite) {
-    return `Đã gửi qua website (${viaSite[1]})`
-  }
-  const viaOther = trimmed.match(/^Submitted via (.+)\.?$/i)
-  if (viaOther) {
-    return `Đã gửi qua ${viaOther[1]}`
-  }
-  if (/^Manual booking created in Admin\.?$/i.test(trimmed)) {
-    return 'Tạo đặt chỗ thủ công trên trang quản trị'
-  }
-  if (/^Customer accepted quotation online\.?$/i.test(trimmed)) {
-    return 'Khách hàng đã đồng ý báo giá trực tuyến.'
-  }
-  const acceptMsg = trimmed.match(/^Customer accepted quotation:\s*(.+)$/i)
-  if (acceptMsg) {
-    return `Khách hàng đồng ý báo giá: ${acceptMsg[1]}`
-  }
-  if (/^Customer declined quotation online\.?$/i.test(trimmed)) {
-    return 'Khách hàng từ chối báo giá trực tuyến.'
-  }
-  const revMsg = trimmed.match(/^Customer requested quotation revision:\s*(.+)$/i)
-  if (revMsg) {
-    return `Khách hàng yêu cầu điều chỉnh báo giá: ${revMsg[1]}`
-  }
-  if (/^Customer requested itinerary change\.?$/i.test(trimmed)) {
-    return 'Khách hàng yêu cầu chỉnh sửa lịch trình.'
-  }
-  const changeMsg = trimmed.match(/^Customer requested change:\s*(.+)$/i)
-  if (changeMsg) {
-    return `Khách hàng yêu cầu chỉnh sửa: ${changeMsg[1]}`
-  }
-  if (/^Customer requested cancellation online\.?$/i.test(trimmed)) {
-    return 'Khách hàng yêu cầu hủy chuyến trực tuyến.'
-  }
-  const cancelMsg = trimmed.match(/^Customer requested cancellation:\s*(.+)$/i)
-  if (cancelMsg) {
-    return `Khách hàng yêu cầu hủy chuyến: ${cancelMsg[1]}`
-  }
-  const quoteCreated = trimmed.match(/^Quotation v(\d+)\s*\(([^)]+)\):\s*(.+)$/i)
-  if (quoteCreated) {
-    const statusText = QUOTE_STATUS_VI[quoteCreated[2].toLowerCase()] ?? quoteCreated[2]
-    return `Báo giá phiên bản #${quoteCreated[1]} (${statusText}): ${quoteCreated[3]}`
-  }
-  const quoteMarked = trimmed.match(/^Quotation v(\d+)\s+marked\s+([a-z_]+):\s*(.+)$/i)
-  if (quoteMarked) {
-    const statusText = QUOTE_STATUS_VI[quoteMarked[2].toLowerCase()] ?? quoteMarked[2]
-    return `Báo giá phiên bản #${quoteMarked[1]} (${statusText}): ${quoteMarked[3]}`
-  }
-  return note
 }
 
 export default function TrackBookingPage({ onBack, settings }: TrackBookingPageProps) {
@@ -136,8 +72,13 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
       )
       return
     }
+    const contactTrim = contact.trim()
+    if (!contactTrim.includes('@') && !isValidPhone(contactTrim)) {
+      setError('INVALID_CONTACT')
+      return
+    }
     setLoading(true)
-    const res = await lookupBooking(bookingCode.trim().toUpperCase(), contact.trim())
+    const res = await lookupBooking(bookingCode.trim().toUpperCase(), contactTrim)
     setLoading(false)
     if (res.ok && res.data) {
       setResult(res.data)
@@ -146,13 +87,8 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
     setResult(null)
     setError(
       res.backendUnavailable
-        ? lang === 'vi'
-          ? 'Máy chủ tra cứu chưa được kết nối ở bản xem trước này. Vui lòng liên hệ trực tiếp qua WhatsApp để kiểm tra booking.'
-          : 'Booking lookup API is not connected in this preview environment. Please message us on WhatsApp to check your booking.'
-        : res.error ||
-            (lang === 'vi'
-              ? 'Không tìm thấy booking khớp với mã và thông tin liên hệ đã nhập.'
-              : 'No booking matched that code and contact detail.')
+        ? 'PREVIEW_UNAVAILABLE'
+        : res.error || 'No booking found matching those details.'
     )
   }
 
@@ -172,10 +108,7 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
     if (res.ok && res.data) {
       setActionFeedback({
         ok: true,
-        text:
-          lang === 'vi'
-            ? 'Đã gửi phản hồi của bạn thành công. Đội ngũ chúng tôi sẽ xác nhận sớm.'
-            : 'Your response has been recorded. Our team will follow up shortly.',
+        text: 'ACTION_SUBMITTED',
       })
       setActionMessage('')
       const refreshed = await lookupBooking(result.booking.bookingCode, contact.trim())
@@ -184,9 +117,7 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
     }
     setActionFeedback({
       ok: false,
-      text:
-        res.error ||
-        (lang === 'vi' ? 'Không gửi được phản hồi. Vui lòng thử lại.' : 'Failed to submit request. Please try again.'),
+      text: res.error || 'ACTION_FAILED',
     })
   }
 
@@ -247,7 +178,17 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
 
       {error && (
         <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
-          <p>{error}</p>
+          <p>
+            {error === 'PREVIEW_UNAVAILABLE'
+              ? lang === 'vi'
+                ? 'Máy chủ tra cứu chưa được kết nối ở bản xem trước này. Vui lòng liên hệ trực tiếp qua WhatsApp để kiểm tra booking.'
+                : 'Booking lookup API is not connected in this preview environment. Please message us on WhatsApp to check your booking.'
+              : error === 'INVALID_CONTACT'
+                ? lang === 'vi'
+                  ? 'Email hoặc số điện thoại không hợp lệ. Vui lòng nhập đúng email hoặc số điện thoại gồm 7–15 chữ số.'
+                  : 'Invalid email or phone number. Please enter a valid email address or a phone number with 7–15 digits.'
+                : formatApiError(error, lang)}
+          </p>
           <a
             href={wa(
               lang === 'vi'
@@ -400,7 +341,7 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
                         </div>
                         {h.note && (
                           <p className="mt-1 text-xs leading-relaxed text-ink/80 md:text-sm">
-                            {formatHistoryNote(h.note, lang)}
+                            {formatBookingHistoryNote(h.note, lang)}
                           </p>
                         )}
                       </li>
@@ -471,7 +412,15 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
                   actionFeedback.ok ? 'text-teal-dark' : 'text-red-800'
                 }`}
               >
-                {actionFeedback.text}
+                {actionFeedback.text === 'ACTION_SUBMITTED'
+                  ? lang === 'vi'
+                    ? 'Đã gửi phản hồi của bạn thành công. Đội ngũ chúng tôi sẽ xác nhận sớm.'
+                    : 'Your response has been recorded. Our team will follow up shortly.'
+                  : actionFeedback.text === 'ACTION_FAILED'
+                    ? lang === 'vi'
+                      ? 'Không gửi được phản hồi. Vui lòng thử lại.'
+                      : 'Failed to submit request. Please try again.'
+                    : formatApiError(actionFeedback.text, lang)}
               </p>
             )}
           </div>

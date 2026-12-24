@@ -330,58 +330,60 @@ export function ToursManager({
         </button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {pager.pageItems.map(t => (
-          <div key={t.id} className="flex min-w-0 gap-3 overflow-hidden rounded-2xl border border-sand bg-white p-3 shadow-sm transition hover:shadow-md sm:gap-4 sm:p-4">
-            <img src={t.image} alt={vi ? t.nameVi : t.name} className="h-20 w-20 shrink-0 rounded-xl bg-sand object-cover sm:h-24 sm:w-28" />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <span
-                  className={`shrink-0 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-bold sm:px-2.5 sm:text-xs ${
-                    t.active === false ? 'bg-red-100 text-red-700' : 'bg-teal/15 text-teal-dark'
-                  }`}
-                >
-                  {t.active === false
-                    ? vi ? 'Đang ẩn' : 'Hidden'
-                    : vi ? 'Đang hiển thị' : 'Published'}
-                </span>
-                <div className="min-w-0 max-w-full break-words text-xs sm:text-sm">
-                  <PriceDisplay price={t.pricing} variant="inline" />
+          <div key={t.id} className="flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-sand bg-white p-3.5 shadow-sm transition hover:shadow-md">
+            <div className="flex min-w-0 gap-3">
+              <img src={t.image} alt={vi ? t.nameVi : t.name} className="h-20 w-24 shrink-0 rounded-xl bg-sand object-cover" />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span
+                    className={`shrink-0 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                      t.active === false ? 'bg-red-100 text-red-700' : 'bg-teal/15 text-teal-dark'
+                    }`}
+                  >
+                    {t.active === false
+                      ? vi ? 'Đang ẩn' : 'Hidden'
+                      : vi ? 'Đang hiển thị' : 'Published'}
+                  </span>
+                  <div className="min-w-0 text-xs font-semibold">
+                    <PriceDisplay price={t.pricing} variant="inline" />
+                  </div>
                 </div>
+                <h3 className="mt-1.5 line-clamp-1 font-serif text-base font-bold text-ink">
+                  {vi ? t.nameVi : t.name}
+                </h3>
+                <p className="truncate text-xs text-ink/65">
+                  {vi
+                    ? `${categoryLabelsVi[t.category] || t.category}${t.durationVi ? ` • ${t.durationVi}` : ''}`
+                    : `${t.category}${t.duration ? ` • ${t.duration}` : ''}`}
+                </p>
               </div>
-              <h3 className="mt-1.5 truncate font-serif text-base font-bold text-ink sm:text-lg">
-                {vi ? t.nameVi : t.name}
-              </h3>
-              <p className="truncate text-xs text-ink/65 sm:text-sm">
-                {vi
-                  ? `${categoryLabelsVi[t.category] || t.category}${t.durationVi ? ` • ${t.durationVi}` : ''}`
-                  : `${t.category}${t.duration ? ` • ${t.duration}` : ''}`}
-              </p>
-              <div className="mt-2.5 flex flex-wrap gap-1.5 sm:mt-3 sm:gap-2">
-                <button
-                  type="button"
-                  onClick={() => openEdit(t)}
-                  className="whitespace-nowrap rounded-full border border-teal bg-teal/5 px-2.5 py-1 text-xs font-semibold text-teal-dark transition hover:bg-teal hover:text-white sm:px-3.5 sm:py-1.5 sm:text-sm"
-                >
-                  {vi ? 'Sửa / SEO' : 'Edit / SEO'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSave({ ...t, active: t.active === false })}
-                  className="whitespace-nowrap rounded-full border border-sand bg-ivory px-2.5 py-1 text-xs font-semibold text-ink/80 transition hover:border-teal sm:px-3.5 sm:py-1.5 sm:text-sm"
-                >
-                  {t.active === false
-                    ? vi ? 'Hiện tour' : 'Show'
-                    : vi ? 'Ẩn tour' : 'Hide'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(t)}
-                  className="whitespace-nowrap rounded-full border border-red-200 bg-red-50/60 px-2.5 py-1 text-xs font-semibold text-red-700 transition hover:bg-red-100 sm:px-3.5 sm:py-1.5 sm:text-sm"
-                >
-                  {vi ? 'Xóa' : 'Delete'}
-                </button>
-              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5 border-t border-sand/70 pt-2.5">
+              <button
+                type="button"
+                onClick={() => openEdit(t)}
+                className="whitespace-nowrap rounded-full border border-teal bg-teal/5 px-3 py-1 text-xs font-semibold text-teal-dark transition hover:bg-teal hover:text-white"
+              >
+                {vi ? 'Sửa / SEO' : 'Edit / SEO'}
+              </button>
+              <button
+                type="button"
+                onClick={() => onSave({ ...t, active: t.active === false })}
+                className="whitespace-nowrap rounded-full border border-sand bg-ivory px-3 py-1 text-xs font-semibold text-ink/80 transition hover:border-teal"
+              >
+                {t.active === false
+                  ? vi ? 'Hiện tour' : 'Show'
+                  : vi ? 'Ẩn tour' : 'Hide'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(t)}
+                className="whitespace-nowrap rounded-full border border-red-200 bg-red-50/60 px-3 py-1 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+              >
+                {vi ? 'Xóa' : 'Delete'}
+              </button>
             </div>
           </div>
         ))}
@@ -793,45 +795,47 @@ export function VehiclesManager({
         </button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {pager.pageItems.map(v => (
-          <div key={v.id} className="flex min-w-0 gap-3 overflow-hidden rounded-2xl border border-sand bg-white p-3 shadow-sm transition hover:shadow-md sm:gap-4 sm:p-4">
-            <img
-              src={sanitizeVehicleImageUrl(v.image)}
-              alt={vi ? v.nameVi : v.nameEn}
-              className="h-20 w-20 shrink-0 rounded-xl bg-sand object-cover brightness-[0.92] contrast-[1.08] saturate-[1.06] sm:h-24 sm:w-28"
-            />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <span className="shrink-0 whitespace-nowrap rounded-md bg-ink px-2 py-0.5 text-[11px] font-bold text-ivory sm:px-2.5 sm:text-xs">
-                  {v.seats} {vi ? 'chỗ' : 'seats'}
-                </span>
-                <div className="min-w-0 max-w-full break-words text-xs sm:text-sm">
-                  <PriceDisplay price={v.pricing} variant="inline" />
+          <div key={v.id} className="flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-sand bg-white p-3.5 shadow-sm transition hover:shadow-md">
+            <div className="flex min-w-0 gap-3">
+              <img
+                src={sanitizeVehicleImageUrl(v.image)}
+                alt={vi ? v.nameVi : v.nameEn}
+                className="h-20 w-24 shrink-0 rounded-xl bg-sand object-cover brightness-[0.92] contrast-[1.08] saturate-[1.06]"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="shrink-0 whitespace-nowrap rounded-md bg-ink px-2 py-0.5 text-[11px] font-bold text-ivory">
+                    {v.seats} {vi ? 'chỗ' : 'seats'}
+                  </span>
+                  <div className="min-w-0 text-xs font-semibold">
+                    <PriceDisplay price={v.pricing} variant="inline" />
+                  </div>
                 </div>
+                <h3 className="mt-1.5 line-clamp-1 font-serif text-base font-bold text-ink">
+                  {vi ? v.nameVi : v.nameEn}
+                </h3>
+                <p className="line-clamp-2 text-xs text-ink/65">
+                  {vi ? `${v.passengersLabelVi} - ${v.luggageVi}` : `${v.passengersLabel} - ${v.luggageEn}`}
+                </p>
               </div>
-              <h3 className="mt-1.5 truncate font-serif text-base font-bold text-ink sm:text-lg">
-                {vi ? v.nameVi : v.nameEn}
-              </h3>
-              <p className="truncate text-xs text-ink/65 sm:text-sm">
-                {vi ? `${v.passengersLabelVi} - ${v.luggageVi}` : `${v.passengersLabel} - ${v.luggageEn}`}
-              </p>
-              <div className="mt-2.5 flex flex-wrap gap-1.5 sm:mt-3 sm:gap-2">
-                <button
-                  type="button"
-                  onClick={() => openEdit(v)}
-                  className="whitespace-nowrap rounded-full border border-teal bg-teal/5 px-2.5 py-1 text-xs font-semibold text-teal-dark hover:bg-teal hover:text-white sm:px-3.5 sm:py-1.5 sm:text-sm"
-                >
-                  {vi ? 'Sửa' : 'Edit'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(v)}
-                  className="whitespace-nowrap rounded-full border border-red-200 bg-red-50/60 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 sm:px-3.5 sm:py-1.5 sm:text-sm"
-                >
-                  {vi ? 'Xóa' : 'Delete'}
-                </button>
-              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5 border-t border-sand/70 pt-2.5">
+              <button
+                type="button"
+                onClick={() => openEdit(v)}
+                className="whitespace-nowrap rounded-full border border-teal bg-teal/5 px-3 py-1 text-xs font-semibold text-teal-dark hover:bg-teal hover:text-white"
+              >
+                {vi ? 'Sửa' : 'Edit'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(v)}
+                className="whitespace-nowrap rounded-full border border-red-200 bg-red-50/60 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
+              >
+                {vi ? 'Xóa' : 'Delete'}
+              </button>
             </div>
           </div>
         ))}
@@ -1965,37 +1969,37 @@ export function FaqsManager({
         </button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {pager.pageItems.map(f => (
           <div key={f.id} className="flex flex-col rounded-2xl border border-sand bg-white p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="rounded-md bg-sand px-2.5 py-0.5 text-xs font-bold uppercase text-ink/80">{f.topic}</span>
-              <div className="flex gap-2">
+              <span className="rounded-md bg-sand px-2 py-0.5 text-[11px] font-bold uppercase text-ink/80">{f.topic}</span>
+              <div className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() => onSave({ ...f, published: f.published === false })}
-                  className="rounded-full border border-sand bg-ivory px-3.5 py-1.5 text-sm font-semibold hover:border-teal"
+                  className="rounded-full border border-sand bg-ivory px-2.5 py-1 text-xs font-semibold hover:border-teal"
                 >
                   {f.published === false ? (vi ? 'Hiện' : 'Show') : (vi ? 'Ẩn' : 'Hide')}
                 </button>
                 <button
                   type="button"
                   onClick={() => openFaq(f, false)}
-                  className="rounded-full border border-teal bg-teal/5 px-3.5 py-1.5 text-sm font-semibold text-teal-dark hover:bg-teal hover:text-white"
+                  className="rounded-full border border-teal bg-teal/5 px-2.5 py-1 text-xs font-semibold text-teal-dark hover:bg-teal hover:text-white"
                 >
                   {vi ? 'Sửa' : 'Edit'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(f)}
-                  className="rounded-full border border-red-200 bg-red-50/60 px-3.5 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-100"
+                  className="rounded-full border border-red-200 bg-red-50/60 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
                 >
                   {vi ? 'Xóa' : 'Delete'}
                 </button>
               </div>
             </div>
-            <p className="mt-2.5 text-base font-bold text-ink">{vi ? f.qVi : f.qEn}</p>
-            <p className="mt-1 text-sm leading-relaxed text-ink/85">{vi ? f.aVi : f.aEn}</p>
+            <p className="mt-2.5 text-sm font-bold text-ink">{vi ? f.qVi : f.qEn}</p>
+            <p className="mt-1 line-clamp-4 text-xs leading-relaxed text-ink/85 sm:text-sm">{vi ? f.aVi : f.aEn}</p>
           </div>
         ))}
       </div>

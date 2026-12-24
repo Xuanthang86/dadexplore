@@ -14,6 +14,7 @@ import {
   isSafeUrl,
   isValidCustomerSegment,
   isValidEmail,
+  isValidPhone,
   normalizeEmail,
   normalizePhone,
   safeJsonParse,
@@ -1265,8 +1266,10 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     if (deny) return deny
     const body = await ctx.readJson<Record<string, unknown>>(20_000)
     const name = String(body?.name || '').trim()
-    const phone = normalizePhone(String(body?.phone || ''))
-    if (!name || !phone) return ctx.json({ error: 'Name and phone required' }, 400)
+    const rawPhone = String(body?.phone || '').trim()
+    const phone = normalizePhone(rawPhone)
+    if (!name || !rawPhone) return ctx.json({ error: 'Name and phone required' }, 400)
+    if (!isValidPhone(rawPhone)) return ctx.json({ error: 'Invalid phone number format' }, 400)
     const email = normalizeEmail(body?.email)
     if (email && !isValidEmail(email)) return ctx.json({ error: 'Invalid email format' }, 400)
     const segment = body?.segment ? String(body.segment).trim().toLowerCase() : 'lead'
@@ -1558,6 +1561,7 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     if (deny) return deny
     const b = await ctx.readJson<Record<string, unknown>>(20_000)
     if (!b?.name || !b?.phone) return ctx.json({ error: 'Driver name and phone required' }, 400)
+    if (!isValidPhone(String(b.phone))) return ctx.json({ error: 'Invalid phone number format' }, 400)
     const id = String(b.id || '').trim() || `drv-${crypto.randomUUID().slice(0, 8)}`
     await db
       .prepare(
@@ -1586,6 +1590,7 @@ export async function handleExtendedAdminRoutes(ctx: HandlerCtx): Promise<Respon
     if (deny) return deny
     const b = await ctx.readJson<Record<string, unknown>>(20_000)
     if (!b?.name || !b?.phone) return ctx.json({ error: 'Guide name and phone required' }, 400)
+    if (!isValidPhone(String(b.phone))) return ctx.json({ error: 'Invalid phone number format' }, 400)
     const id = String(b.id || '').trim() || `gd-${crypto.randomUUID().slice(0, 8)}`
     await db
       .prepare(

@@ -14,6 +14,7 @@ import {
   isValidBookingTransition,
   isValidCustomerSegment,
   isValidEmail,
+  isValidPhone,
   normalizeEmail,
   normalizePhone,
   normalizePhoneDigits,
@@ -61,6 +62,19 @@ describe('normalization and sanitization helpers', () => {
   it('normalizes international phone numbers and digits consistently', () => {
     expect(normalizePhone('0084 905-123 456')).toBe('+84905123456')
     expect(normalizePhoneDigits('+84 (905) 123-456')).toBe('84905123456')
+  })
+
+  it('validates international and local phone numbers properly', () => {
+    expect(isValidPhone('+84 905 123 456')).toBe(true)
+    expect(isValidPhone('0905-123-456')).toBe(true)
+    expect(isValidPhone('+61 (400) 111 222')).toBe(true)
+    expect(isValidPhone('0236.3821.234')).toBe(true)
+    expect(isValidPhone('abc')).toBe(false)
+    expect(isValidPhone('0905abc123')).toBe(false)
+    expect(isValidPhone('12345')).toBe(false)
+    expect(isValidPhone('1234567890123456')).toBe(false)
+    expect(isValidPhone('0000000000')).toBe(false)
+    expect(isValidPhone('84+905123456')).toBe(false)
   })
 
   it('normalizes and validates email addresses', () => {
@@ -159,6 +173,8 @@ describe('workflow and CSRF guard helpers', () => {
   it('enforces valid booking status transitions and blocks regressions from completed', () => {
     expect(isValidBookingTransition('new_inquiry', 'quotation_sent')).toBe(true)
     expect(isValidBookingTransition('quotation_sent', 'confirmed')).toBe(true)
+    expect(isValidBookingTransition('awaiting_confirmation', 'in_progress')).toBe(true)
+    expect(isValidBookingTransition('awaiting_confirmation', 'completed')).toBe(true)
     expect(isValidBookingTransition('confirmed', 'in_progress')).toBe(true)
     expect(isValidBookingTransition('in_progress', 'completed')).toBe(true)
     expect(isValidBookingTransition('completed', 'new_inquiry')).toBe(false)
