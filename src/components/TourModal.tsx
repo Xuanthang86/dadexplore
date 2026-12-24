@@ -69,7 +69,7 @@ export default function TourModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-ink/55 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-ink/60"
       onClick={onClose}
       role="dialog"
       aria-modal="true"

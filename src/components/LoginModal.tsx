@@ -210,7 +210,7 @@ export default function LoginModal({ onClose, onSuccess }: LoginModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="login-modal-title"

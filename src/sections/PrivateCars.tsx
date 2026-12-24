@@ -56,6 +56,7 @@ export default function PrivateCars({ vehicles, onBookCar, usdToVnd, whatsappNum
                   src={sanitizeVehicleImageUrl(v.image)}
                   alt={lang === 'vi' ? v.nameVi : v.imageAlt}
                   loading="lazy"
+                  decoding="async"
                   className={VEHICLE_IMG_CLASS}
                 />
                 <span

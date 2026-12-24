@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DEFAULT_HERO_SLIDES, HeroSlide } from '../lib/heroSlides'
 import { useI18n } from '../lib/i18n'
 import { wa } from '../lib/share'
+import { useViewportActive } from '../lib/useViewportActive'
 
 interface HeroProps {
   slides?: HeroSlide[]
@@ -11,13 +12,15 @@ export default function Hero({ slides }: HeroProps) {
   const { t, lang } = useI18n()
   const activeSlides = slides && slides.length > 0 ? slides : DEFAULT_HERO_SLIDES
   const [activeIndex, setActiveIndex] = useState(0)
+  const sectionRef = useRef<HTMLElement>(null)
+  const isActiveInView = useViewportActive(sectionRef)
 
   useEffect(() => {
     setActiveIndex(prev => (prev >= activeSlides.length ? 0 : prev))
   }, [activeSlides.length])
 
   useEffect(() => {
-    if (activeSlides.length <= 1) return
+    if (activeSlides.length <= 1 || !isActiveInView) return
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -27,13 +30,13 @@ export default function Hero({ slides }: HeroProps) {
       setActiveIndex(prev => (prev + 1) % activeSlides.length)
     }, 5500)
     return () => window.clearInterval(timer)
-  }, [activeSlides.length])
+  }, [activeSlides.length, isActiveInView])
 
   const goPrev = () => setActiveIndex(prev => (prev - 1 + activeSlides.length) % activeSlides.length)
   const goNext = () => setActiveIndex(prev => (prev + 1) % activeSlides.length)
 
   return (
-    <section id="top" className="relative w-full overflow-hidden bg-ink text-ivory">
+    <section ref={sectionRef} id="top" className="relative w-full overflow-hidden bg-ink text-ivory">
       {/* Rotating background slideshow */}
       <div className="absolute inset-0">
         {activeSlides.map((slide, idx) => {
@@ -93,7 +96,7 @@ export default function Hero({ slides }: HeroProps) {
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="col-span-2 rounded-full border border-ivory/60 bg-ivory/10 px-4 py-2 text-center text-xs font-semibold leading-snug text-ivory backdrop-blur-sm transition hover:bg-ivory/20 sm:px-6 sm:py-3 sm:text-sm"
+            className="col-span-2 rounded-full border border-ivory/60 bg-ivory/15 px-4 py-2 text-center text-xs font-semibold leading-snug text-ivory transition hover:bg-ivory/25 sm:px-6 sm:py-3 sm:text-sm"
           >
             {t('chat')}
           </a>
@@ -116,7 +119,7 @@ export default function Hero({ slides }: HeroProps) {
                 type="button"
                 onClick={goPrev}
                 aria-label={lang === 'vi' ? 'Ảnh trước' : 'Previous photo'}
-                className="flex h-7 w-7 items-center justify-center rounded-full border border-ivory/35 bg-ink/35 text-xs text-ivory backdrop-blur-sm transition hover:border-amber hover:text-amber"
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-ivory/35 bg-ink/50 text-xs text-ivory transition hover:border-amber hover:text-amber"
               >
                 ‹
               </button>
@@ -138,7 +141,7 @@ export default function Hero({ slides }: HeroProps) {
                 type="button"
                 onClick={goNext}
                 aria-label={lang === 'vi' ? 'Ảnh tiếp theo' : 'Next photo'}
-                className="flex h-7 w-7 items-center justify-center rounded-full border border-ivory/35 bg-ink/35 text-xs text-ivory backdrop-blur-sm transition hover:border-amber hover:text-amber"
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-ivory/35 bg-ink/50 text-xs text-ivory transition hover:border-amber hover:text-amber"
               >
                 ›
               </button>

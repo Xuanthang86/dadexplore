@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DestinationRegion, destinations as defaultDestinations } from '../data/destinations'
 import { useI18n } from '../lib/i18n'
+import { useViewportActive } from '../lib/useViewportActive'
 
 interface CentralRegionsProps {
   onOpenTourSlug: (slug: string) => void
@@ -34,6 +35,8 @@ export default function CentralRegions({ onOpenTourSlug, destinations }: Central
     [destinations]
   )
 
+  const sectionRef = useRef<HTMLElement>(null)
+  const isActiveInView = useViewportActive(sectionRef)
   const [visible, setVisible] = useState<DestinationRegion[]>(() => pickNextFour(list, []))
   const [fading, setFading] = useState(false)
   const [paused, setPaused] = useState(false)
@@ -52,13 +55,14 @@ export default function CentralRegions({ onOpenTourSlug, destinations }: Central
   }, [list])
 
   useEffect(() => {
-    if (list.length <= VISIBLE_COUNT || paused) return
+    if (list.length <= VISIBLE_COUNT || paused || !isActiveInView) return
     const timer = window.setInterval(rotateNow, ROTATE_INTERVAL_MS)
     return () => window.clearInterval(timer)
-  }, [list.length, paused, rotateNow])
+  }, [list.length, paused, rotateNow, isActiveInView])
 
   return (
     <section
+      ref={sectionRef}
       id="regions"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -94,7 +98,8 @@ export default function CentralRegions({ onOpenTourSlug, destinations }: Central
                   src={dest.image}
                   alt={lang === 'vi' ? dest.imageAltVi : dest.imageAlt}
                   loading="lazy"
-                  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               </div>
               <div className="flex flex-col p-5 sm:col-span-7">

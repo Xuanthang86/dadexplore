@@ -340,7 +340,7 @@ export function ReportsTab({
               </button>
 
               {monthPickerOpen && (
-                <div className="absolute right-0 z-30 mt-1.5 w-60 max-w-[calc(100vw-3rem)] rounded-xl border border-sand bg-white p-2 shadow-xl">
+                <div className="absolute left-0 z-30 mt-1.5 w-56 max-w-[calc(100vw-3rem)] rounded-xl border border-sand bg-white p-2 shadow-xl sm:left-auto sm:right-0 sm:w-60">
                   <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-sand px-2 pb-1.5 text-xs">
                     <button
                       type="button"
@@ -505,7 +505,7 @@ export function DestinationsTab({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/65 p-4"
           onClick={() => setEditing(null)}
         >
           <form
@@ -722,7 +722,7 @@ export function BlogsTab({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/65 p-4"
           onClick={() => setEditing(null)}
         >
           <form
@@ -797,20 +797,20 @@ export function BlogsTab({
       )}
 
       <div className="overflow-x-auto rounded-2xl border border-sand bg-white shadow-sm">
-        <table className="w-full min-w-[600px] text-left text-sm">
+        <table className="w-full min-w-[680px] text-left text-sm">
           <thead className="border-b border-sand bg-ivory/90 text-ink/80">
             <tr>
-              <th className="px-4 py-3.5 font-semibold">{vi ? 'Tiêu đề' : 'Title'}</th>
-              <th className="px-4 py-3.5 font-semibold">{vi ? 'Liên kết' : 'Link'}</th>
-              <th className="px-4 py-3.5 font-semibold">{vi ? 'Trạng thái' : 'Status'}</th>
-              <th className="px-4 py-3.5 text-right font-semibold">{vi ? 'Thao tác' : 'Actions'}</th>
+              <th className="min-w-[13rem] whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Tiêu đề' : 'Title'}</th>
+              <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Liên kết' : 'Link'}</th>
+              <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Trạng thái' : 'Status'}</th>
+              <th className="whitespace-nowrap px-4 py-3.5 text-right font-semibold">{vi ? 'Thao tác' : 'Actions'}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-sand">
             {pg.pageItems.map(post => (
               <tr key={post.id} className="hover:bg-ivory/40">
-                <td className="px-4 py-3.5 font-semibold text-ink">{vi ? (post.titleVi || post.titleEn) : post.titleEn}</td>
-                <td className="px-4 py-3.5">
+                <td className="min-w-[13rem] px-4 py-3.5 font-semibold text-ink">{vi ? (post.titleVi || post.titleEn) : post.titleEn}</td>
+                <td className="whitespace-nowrap px-4 py-3.5">
                   <a
                     href={`/blog/${post.slug}`}
                     target="_blank"
@@ -821,8 +821,8 @@ export function BlogsTab({
                     {vi ? 'Xem bài viết' : 'View article'} ↗
                   </a>
                 </td>
-                <td className="px-4 py-3.5">
-                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${post.published ? 'bg-teal/15 text-teal-dark' : 'bg-sand text-ink/75'}`}>
+                <td className="whitespace-nowrap px-4 py-3.5">
+                  <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${post.published ? 'bg-teal/15 text-teal-dark' : 'bg-sand text-ink/75'}`}>
                     {post.published ? (vi ? 'Đã xuất bản' : 'Published') : (vi ? 'Bản nháp' : 'Draft')}
                   </span>
                 </td>
@@ -943,7 +943,7 @@ export function PressTab({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/65 p-4"
           onClick={() => setEditing(null)}
         >
           <form
@@ -1608,12 +1608,12 @@ export function OperationsTab({
           <tbody className="divide-y divide-sand">
             {pgAssign.pageItems.map(a => (
               <tr key={a.id} className="hover:bg-ivory/40">
-                <td className="px-4 py-3 font-semibold text-teal-dark">{a.serviceDate}</td>
-                <td className="px-4 py-3 font-medium">{a.bookingCode || a.bookingId}</td>
-                <td className="px-4 py-3">{a.plateNumber || '-'}</td>
-                <td className="px-4 py-3">{a.driverName || '-'}</td>
-                <td className="px-4 py-3">{a.guideName || '-'}</td>
-                <td className="px-4 py-3 text-right">
+                <td className="whitespace-nowrap px-4 py-3 font-semibold text-teal-dark">{a.serviceDate}</td>
+                <td className="whitespace-nowrap px-4 py-3 font-medium">{a.bookingCode || a.bookingId}</td>
+                <td className="whitespace-nowrap px-4 py-3">{a.plateNumber || '-'}</td>
+                <td className="whitespace-nowrap px-4 py-3">{a.driverName || '-'}</td>
+                <td className="whitespace-nowrap px-4 py-3">{a.guideName || '-'}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-right">
                   <button
                     type="button"
                     onClick={async () => {
@@ -1621,7 +1621,7 @@ export function OperationsTab({
                       if (!res.ok) return flash(vi ? `Lỗi xóa: ${res.error}` : `Delete failed: ${res.error}`)
                       onReload()
                     }}
-                    className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
+                    className="whitespace-nowrap rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
                   >
                     {vi ? 'Xóa' : 'Delete'}
                   </button>
@@ -1935,7 +1935,7 @@ export function CustomerDetailPanel({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-ink/50 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-ink/60" onClick={onClose}>
       <div className="flex h-full w-full max-w-lg flex-col overflow-y-auto bg-ivory p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
         <div className="flex items-start justify-between border-b border-sand pb-4">
           <div>

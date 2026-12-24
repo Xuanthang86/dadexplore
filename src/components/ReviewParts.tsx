@@ -59,14 +59,15 @@ export function ReviewPhotoCard({
           src={review.imageUrl}
           alt={displayCaption}
           loading="lazy"
-          className="h-60 w-full object-cover object-top transition duration-500 group-hover:scale-105 sm:h-64"
+          decoding="async"
+          className="h-60 w-full object-cover object-top transition-transform duration-300 group-hover:scale-105 sm:h-64"
         />
         {review.isHighlight && (
           <span className="absolute left-2.5 top-2.5 rounded-md bg-amber px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink shadow-sm">
             {lang === 'vi' ? 'Nổi bật' : 'Highlight'}
           </span>
         )}
-        <span className="absolute bottom-2 right-2 rounded-full bg-ink/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+        <span className="absolute bottom-2 right-2 rounded-full bg-ink/85 px-2.5 py-1 text-[11px] font-semibold text-white">
           {lang === 'vi' ? 'Phóng to' : 'Zoom'}
         </span>
       </button>
@@ -145,7 +146,7 @@ export function ReviewLightbox({
 }) {
   const content = (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/90 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/90 p-4"
       role="dialog"
       aria-modal="true"
       aria-label={lightbox.caption}
@@ -157,7 +158,7 @@ export function ReviewLightbox({
             type="button"
             onClick={onClose}
             aria-label={closeLabel}
-            className="absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-ink/75 text-lg font-bold text-white shadow-lg backdrop-blur-sm transition hover:bg-ink"
+            className="absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-ink/85 text-lg font-bold text-white shadow-lg transition hover:bg-ink"
           >
             ×
           </button>

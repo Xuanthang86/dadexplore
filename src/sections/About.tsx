@@ -56,6 +56,7 @@ export default function About() {
                     : 'Travelers enjoying sunrise along the quiet coastal road in Da Nang'
                 }
                 loading="lazy"
+                decoding="async"
                 className="aspect-[4/3] w-full object-cover"
               />
             </div>

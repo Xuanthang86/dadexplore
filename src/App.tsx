@@ -720,7 +720,7 @@ export default function App() {
 
       {/* High-converting sticky mobile bottom action bar */}
       {!isAdminRoute && (
-        <div className="no-print fixed inset-x-0 bottom-0 z-40 flex w-full items-center gap-2 border-t border-sand bg-ivory/95 px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-lg backdrop-blur md:hidden">
+        <div className="no-print fixed inset-x-0 bottom-0 z-40 flex w-full items-center gap-2 border-t border-sand bg-ivory/[0.97] px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-lg md:hidden">
           <button
             type="button"
             onClick={() => navigate('/', '#booking')}
@@ -754,10 +754,6 @@ export default function App() {
               title={lang === 'vi' ? 'Mở WhatsApp' : 'Open WhatsApp'}
               className="animate-wa-wiggle relative flex h-12 w-12 items-center justify-center rounded-full bg-teal text-white shadow-lg transition hover:scale-110 hover:bg-teal-dark"
             >
-              <span
-                className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-teal/40"
-                aria-hidden="true"
-              />
               <svg className="relative" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.2-.7-2.7-1.1-4.4-3.8-4.6-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9.9-2.2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.5Z" />
               </svg>

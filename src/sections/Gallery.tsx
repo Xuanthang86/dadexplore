@@ -1,8 +1,9 @@
 import { PointerEvent, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { GalleryItem, galleryItems } from '../data/destinations'
-import { DropdownIcon } from '../components/DropdownIcon'
+import { SelectField } from '../components/DropdownIcon'
 import { useI18n } from '../lib/i18n'
+import { useViewportActive } from '../lib/useViewportActive'
 
 const REGIONS = ['All', 'Da Nang', 'Ba Na Hills', 'Hoi An', 'Hue', 'Fleet'] as const
 
@@ -24,8 +25,10 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
   const [active, setActive] = useState<GalleryItem | null>(null)
   const [isDragging, setIsDragging] = useState(false)
 
+  const sectionRef = useRef<HTMLElement>(null)
   const scrollerRef = useRef<HTMLDivElement>(null)
   const pausedRef = useRef(false)
+  const isActiveInView = useViewportActive(sectionRef)
   const dragStateRef = useRef<{ active: boolean; startX: number; startScrollLeft: number; moved: boolean }>({
     active: false,
     startX: 0,
@@ -58,11 +61,15 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
     }
   }, [region])
 
-  // Seamless auto-scrolling loop that pauses on hover or drag
+  // Seamless auto-scrolling loop that only runs when visible in viewport and tab is active
   useEffect(() => {
-    if (!loopable) return
+    if (!loopable || !isActiveInView) return
     const el = scrollerRef.current
     if (!el) return
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (prefersReduced) return
 
     let rafId = 0
     let lastTime = performance.now()
@@ -87,7 +94,7 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
 
     rafId = requestAnimationFrame(step)
     return () => cancelAnimationFrame(rafId)
-  }, [loopable, region])
+  }, [loopable, region, isActiveInView])
 
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return
@@ -147,7 +154,7 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
   }
 
   return (
-    <section id="gallery" className="w-full overflow-x-clip bg-sand/50 py-8 md:py-12">
+    <section ref={sectionRef} id="gallery" className="w-full overflow-x-clip bg-sand/50 py-8 md:py-12">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
@@ -162,21 +169,20 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
               <label htmlFor="gallery-region-select" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-teal-dark">
                 {lang === 'vi' ? 'Khu vực:' : 'Region:'}
               </label>
-              <div className="relative flex-1 sm:w-52">
-                <select
-                  id="gallery-region-select"
-                  value={region}
-                  onChange={e => setRegion(e.target.value as (typeof REGIONS)[number])}
-                  className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2 pr-9 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
-                >
-                  {REGIONS.map(r => (
-                    <option key={r} value={r}>
-                      {lang === 'vi' ? REGION_LABELS_VI[r] : r === 'All' ? t('all') : r}
-                    </option>
-                  ))}
-                </select>
-                <DropdownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
-              </div>
+              <SelectField
+                id="gallery-region-select"
+                wrapperClassName="flex-1 sm:w-52"
+                iconClassName="right-2.5 h-5 w-5 text-teal-dark"
+                value={region}
+                onChange={e => setRegion(e.target.value as (typeof REGIONS)[number])}
+                className="w-full rounded-xl border border-teal/25 bg-white px-4 py-2 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
+              >
+                {REGIONS.map(r => (
+                  <option key={r} value={r}>
+                    {lang === 'vi' ? REGION_LABELS_VI[r] : r === 'All' ? t('all') : r}
+                  </option>
+                ))}
+              </SelectField>
               {onViewAll && (
                 <a
                   href="/gallery"
@@ -232,8 +238,9 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
                     src={item.src}
                     alt={lang === 'vi' ? item.altVi : item.altEn}
                     loading="lazy"
+                    decoding="async"
                     draggable={false}
-                    className="pointer-events-none aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105"
+                    className="pointer-events-none aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/85 via-ink/35 to-transparent p-3 text-xs font-medium text-ivory">
                     {lang === 'vi' ? item.captionVi : item.captionEn}
@@ -248,7 +255,7 @@ export default function Gallery({ onViewAll }: { onViewAll?: () => void }) {
           typeof document !== 'undefined' &&
           createPortal(
             <div
-              className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/85 p-4 backdrop-blur-sm"
+              className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/90 p-4"
               onClick={() => setActive(null)}
               role="dialog"
               aria-modal="true"

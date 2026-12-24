@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { DropdownIcon } from '../DropdownIcon'
+import { SelectField } from '../DropdownIcon'
 import type { Tour } from '../../data/tours'
 import {
   formatAnalyticsPageLabel,
@@ -93,21 +93,20 @@ export function AnalyticsTab({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative min-w-[10.5rem]">
-            <select
-              aria-label={vi ? 'Khoảng thời gian đo lường' : 'Analytics range'}
-              value={range}
-              onChange={e => onRangeChange(e.target.value as AnalyticsRange)}
-              className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2.5 pr-9 text-sm font-bold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
-            >
-              {rangeOptions.map(opt => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            <DropdownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
-          </div>
+          <SelectField
+            wrapperClassName="min-w-[10.5rem]"
+            iconClassName="right-2.5 h-5 w-5 text-teal-dark"
+            aria-label={vi ? 'Khoảng thời gian đo lường' : 'Analytics range'}
+            value={range}
+            onChange={e => onRangeChange(e.target.value as AnalyticsRange)}
+            className="w-full rounded-xl border border-teal/25 bg-white px-4 py-2.5 text-sm font-bold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
+          >
+            {rangeOptions.map(opt => (
+              <option key={opt.id} value={opt.id}>
+                {opt.label}
+              </option>
+            ))}
+          </SelectField>
           <button
             type="button"
             onClick={onReload}

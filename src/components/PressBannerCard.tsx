@@ -114,9 +114,10 @@ export function PressBannerCard({ review, lang, onZoom }: PressBannerCardProps) 
             src={scanSrc}
             alt={displayCaption}
             loading="lazy"
+            decoding="async"
             className="block aspect-[3/4] w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03] md:aspect-[4/5]"
           />
-          <span className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center rounded-full bg-ink/85 px-2.5 py-1 text-[10px] font-semibold leading-none text-white shadow-sm backdrop-blur-sm sm:text-[11px]">
+          <span className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center rounded-full bg-ink/85 px-2.5 py-1 text-[10px] font-semibold leading-none text-white shadow-sm sm:text-[11px]">
             {lang === 'vi' ? 'Phóng to' : 'Zoom'}
           </span>
         </button>

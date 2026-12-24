@@ -1202,7 +1202,7 @@ export default function Builder({ tours, vehicles, selection, settings, onNaviga
               ? lang === 'vi' ? 'Xác nhận đã gửi yêu cầu' : 'Booking request submitted'
               : lang === 'vi' ? 'Kiểm tra & Xác nhận đặt dịch vụ' : 'Review & Confirm Booking'
           }
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/65 p-4"
           onClick={() => {
             if (!submitting) {
               setReviewing(false)

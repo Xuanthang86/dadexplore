@@ -742,7 +742,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
 
   if (!user) {
     return (
-      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-ink/45 px-4 py-12 backdrop-blur-md">
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-ink/55 px-4 py-12">
         <img
           src="/images/hero-danang.webp"
           alt=""
@@ -1037,7 +1037,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
 
       <div className="flex flex-1 flex-col lg:flex-row">
         {/* Sidebar Navigation filtered strictly by account role */}
-        <aside className="border-b border-sand bg-teal-dark text-ivory lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:border-teal-dark/15">
+        <aside className="sticky top-16 z-20 border-b border-sand bg-teal-dark text-ivory shadow-sm lg:h-[calc(100vh-4rem)] lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:border-teal-dark/15 lg:shadow-none">
           <nav className="flex gap-1 overflow-x-auto px-3 py-3 lg:flex-col lg:gap-1 lg:px-3 lg:py-4">
             {NAV_IDS.filter(id => canAccessTab(user.role, id)).map(id => (
               <button
@@ -1067,7 +1067,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current)
               setNotice(null)
             }}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/35 p-4 backdrop-blur-[2px]"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/45 p-4"
           >
             <div
               onClick={e => e.stopPropagation()}
@@ -1245,12 +1245,12 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
             </div>
 
             <div className="overflow-x-auto rounded-2xl border border-sand bg-white shadow-sm">
-              <table className="w-full min-w-[780px] text-left text-sm">
+              <table className="w-full min-w-[920px] text-left text-sm">
                 <thead className="border-b border-sand bg-ivory/90 text-ink/80">
                   <tr>
                     <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Mã đơn' : 'Code'}</th>
                     <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Khách hàng' : 'Customer'}</th>
-                    <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Dịch vụ' : 'Service'}</th>
+                    <th className="min-w-[13rem] whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Dịch vụ' : 'Service'}</th>
                     <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Ngày đi' : 'Date'}</th>
                     <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Trạng thái' : 'Status'}</th>
                     <th className="whitespace-nowrap px-4 py-3.5 text-right font-semibold">{vi ? 'Tổng tiền' : 'Total'}</th>
@@ -1267,7 +1267,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
                           <div className="font-semibold text-ink">{bk.customerName}</div>
                           <div className="text-xs text-ink/65">{bk.customerPhone}</div>
                         </td>
-                        <td className="px-4 py-3.5">{bk.tourName}</td>
+                        <td className="min-w-[13rem] px-4 py-3.5">{bk.tourName}</td>
                         <td className="whitespace-nowrap px-4 py-3.5">{bk.travelDate || (vi ? 'Linh hoạt' : 'Flexible')}</td>
                         <td className="whitespace-nowrap px-4 py-3.5">
                           <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${meta?.tone ?? 'bg-sand'}`}>
@@ -2286,22 +2286,22 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
               </p>
             </div>
             <div className="overflow-x-auto rounded-2xl border border-sand bg-white shadow-sm">
-              <table className="w-full min-w-[700px] text-left text-sm">
+              <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="border-b border-sand bg-ivory/90 text-ink/80">
                   <tr>
-                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Thời gian' : 'Timestamp'}</th>
-                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Người thực hiện' : 'Actor'}</th>
-                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Hành động' : 'Action'}</th>
-                    <th className="px-4 py-3.5 font-semibold">{vi ? 'Đối tượng' : 'Target'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Thời gian' : 'Timestamp'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Người thực hiện' : 'Actor'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Hành động' : 'Action'}</th>
+                    <th className="whitespace-nowrap px-4 py-3.5 font-semibold">{vi ? 'Đối tượng' : 'Target'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sand">
                   {pgAudit.pageItems.map(log => (
                     <tr key={log.id} className="hover:bg-ivory/40">
-                      <td className="px-4 py-3 text-ink/70">{log.createdAt}</td>
-                      <td className="px-4 py-3 font-medium">{log.userEmail || '-'}</td>
-                      <td className="px-4 py-3 font-bold text-teal-dark">{auditActionLabel(log.action, lang)}</td>
-                      <td className="px-4 py-3">{log.entityType} {log.entityId || ''}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-ink/70">{log.createdAt}</td>
+                      <td className="whitespace-nowrap px-4 py-3 font-medium">{log.userEmail || '-'}</td>
+                      <td className="whitespace-nowrap px-4 py-3 font-bold text-teal-dark">{auditActionLabel(log.action, lang)}</td>
+                      <td className="whitespace-nowrap px-4 py-3">{log.entityType} {log.entityId || ''}</td>
                     </tr>
                   ))}
                   {auditLogs.length === 0 && (
@@ -2333,7 +2333,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
       {/* Edit Self Profile Modal */}
       {editingSelf && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/65 p-4"
           onClick={() => setEditingSelf(null)}
         >
           <form
@@ -2414,7 +2414,7 @@ export default function AdminPage({ initialUser = null, logoUrl, onBack, onDataC
       {/* Edit Staff / Reset Password Modal */}
       {editingStaff && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/65 p-4"
           onClick={() => setEditingStaff(null)}
         >
           <form

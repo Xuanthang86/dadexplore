@@ -396,7 +396,7 @@ export function ToursManager({
       />
 
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={requestClose}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/65 p-4" onClick={requestClose}>
           <form
             onSubmit={handleSubmit}
             onClick={e => e.stopPropagation()}
@@ -846,7 +846,7 @@ export function VehiclesManager({
       />
 
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={requestClose}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/65 p-4" onClick={requestClose}>
           <form onSubmit={submit} onClick={e => e.stopPropagation()} className="max-h-[90vh] w-full max-w-xl space-y-3 overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-sand pb-3">
               <h3 className="font-serif text-xl font-bold text-teal-dark">
@@ -1350,12 +1350,13 @@ export function ReviewsManager({
               </div>
 
               {previewImg && (
-                <div className="mt-2.5 flex h-32 w-full items-center justify-center overflow-hidden rounded-lg border border-sand bg-ivory/80 p-1">
+                <div className="mt-2.5 flex h-72 w-full items-center justify-center overflow-hidden rounded-lg border border-sand bg-ivory/80 p-1.5 sm:h-64">
                   <img
                     src={previewImg}
                     alt={r.name}
                     loading="lazy"
-                    className="max-h-full max-w-full rounded object-contain"
+                    decoding="async"
+                    className="h-full w-full rounded object-contain"
                   />
                 </div>
               )}
@@ -1427,7 +1428,7 @@ export function ReviewsManager({
       />
 
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={requestClose}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/65 p-4" onClick={requestClose}>
           <form onSubmit={submit} onClick={e => e.stopPropagation()} className="max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-sand pb-3">
               <h3 className="font-serif text-xl font-bold text-teal-dark">
@@ -1734,7 +1735,7 @@ export function ReviewsManager({
 
       {/* Generate Guest Message Drafts Modal */}
       {showGenerator && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={() => setShowGenerator(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/65 p-4" onClick={() => setShowGenerator(false)}>
           <div
             onClick={e => e.stopPropagation()}
             className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
@@ -2008,7 +2009,7 @@ export function FaqsManager({
       />
 
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-sm" onClick={requestClose}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/65 p-4" onClick={requestClose}>
           <form onSubmit={submit} onClick={e => e.stopPropagation()} className="w-full max-w-lg space-y-3 rounded-2xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-sand pb-3">
               <h3 className="font-serif text-xl font-bold text-teal-dark">

@@ -19,7 +19,7 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
   const { t, lang, setLang } = useI18n()
   const [open, setOpen] = useState(false)
   const link =
-    'px-3.5 py-2 rounded-lg text-base font-semibold text-teal-dark tracking-[-0.01em] transition-all hover:bg-teal-dark/10 hover:text-teal whitespace-nowrap lg:text-[17px]'
+    'px-3.5 py-2 rounded-lg text-base font-semibold text-teal-dark tracking-[-0.01em] transition-colors hover:bg-teal-dark/10 hover:text-teal whitespace-nowrap lg:text-[17px]'
   const dropdownItem =
     'block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-ink transition hover:bg-sand hover:text-teal-dark'
   const mobileLink =

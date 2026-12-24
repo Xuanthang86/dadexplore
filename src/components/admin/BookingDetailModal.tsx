@@ -139,7 +139,7 @@ export default function BookingDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-ink/55 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-ink/65"
       onClick={onClose}
       role="dialog"
       aria-modal="true"

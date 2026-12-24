@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import PriceDisplay from '../components/PriceDisplay'
 import TourModal from '../components/TourModal'
 import { categories, Category, categoryLabelsVi, getLocalizedStops, Tour } from '../data/tours'
 import { useI18n } from '../lib/i18n'
-import { DropdownIcon } from '../components/DropdownIcon'
+import { SelectField } from '../components/DropdownIcon'
 import { wa } from '../lib/share'
+import { useViewportActive } from '../lib/useViewportActive'
 
 const FAVORITES_KEY = 'dad_explore_favorite_tours'
 const ROTATE_INTERVAL_MS = 20_000
@@ -65,6 +66,8 @@ export default function Tours({
   whatsappNumber,
 }: ToursProps) {
   const { t, lang } = useI18n()
+  const sectionRef = useRef<HTMLElement>(null)
+  const isActiveInView = useViewportActive(sectionRef)
   const [active, setActive] = useState<Tour | null>(null)
   const [search, setSearch] = useState('')
   const [onlyFavorites, setOnlyFavorites] = useState(false)
@@ -135,15 +138,15 @@ export default function Tours({
     setVisibleIds(shuffleArray(list.map(item => item.id)).slice(0, maxVisible))
   }, [list, maxVisible, shouldCap])
 
-  // Randomly rotate tours every 20 seconds when capped and no modal is open
+  // Randomly rotate tours every 20 seconds when visible, capped, and no modal is open
   useEffect(() => {
-    if (!shouldCap || active) return
+    if (!shouldCap || active || !isActiveInView) return
     const allIds = list.map(item => item.id)
     const timer = window.setInterval(() => {
       setVisibleIds(prev => rotateWithFreshItem(allIds, prev, maxVisible))
     }, ROTATE_INTERVAL_MS)
     return () => window.clearInterval(timer)
-  }, [shouldCap, active, list, maxVisible])
+  }, [shouldCap, active, list, maxVisible, isActiveInView])
 
   const displayedTours = useMemo(() => {
     if (!shouldCap) return list
@@ -167,7 +170,7 @@ export default function Tours({
       : 'Hi DAD Explore, I would like advice on a custom multi-day Central Vietnam itinerary.'
 
   return (
-    <section id="tours" className="mx-auto w-full max-w-[1440px] overflow-x-clip px-4 py-8 sm:px-6 md:py-12 lg:px-8">
+    <section ref={sectionRef} id="tours" className="mx-auto w-full max-w-[1440px] overflow-x-clip px-4 py-8 sm:px-6 md:py-12 lg:px-8">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-dark">
@@ -206,28 +209,27 @@ export default function Tours({
           {lang === 'vi' ? 'Danh mục tour:' : 'Category:'}
         </label>
         <div className="flex flex-1 items-center justify-between gap-2.5">
-          <div className="relative min-w-0 flex-1 sm:max-w-[16rem]">
-            <select
-              id="tours-category-select"
-              value={filter}
-              onChange={e => {
-                setShowAllInline(false)
-                setFilter(e.target.value as 'All' | Category)
-              }}
-              className="w-full appearance-none rounded-xl border border-teal/25 bg-white px-4 py-2.5 pr-10 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
-            >
-              {(['All', ...categories] as const).map(c => {
-                const label = c === 'All' ? t('all') : lang === 'vi' ? categoryLabelsVi[c] : c
-                const count = c === 'All' ? tours.length : tours.filter(item => item.category === c).length
-                return (
-                  <option key={c} value={c}>
-                    {label} ({count})
-                  </option>
-                )
-              })}
-            </select>
-            <DropdownIcon className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-teal-dark" />
-          </div>
+          <SelectField
+            id="tours-category-select"
+            wrapperClassName="min-w-0 flex-1 sm:max-w-[16rem]"
+            iconClassName="right-3 h-5 w-5 text-teal-dark"
+            value={filter}
+            onChange={e => {
+              setShowAllInline(false)
+              setFilter(e.target.value as 'All' | Category)
+            }}
+            className="w-full rounded-xl border border-teal/25 bg-white px-4 py-2.5 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
+          >
+            {(['All', ...categories] as const).map(c => {
+              const label = c === 'All' ? t('all') : lang === 'vi' ? categoryLabelsVi[c] : c
+              const count = c === 'All' ? tours.length : tours.filter(item => item.category === c).length
+              return (
+                <option key={c} value={c}>
+                  {label} ({count})
+                </option>
+              )
+            })}
+          </SelectField>
           {onViewAll && (
             <a
               href="/tours"
@@ -284,7 +286,8 @@ export default function Tours({
                         src={x.image}
                         alt={lang === 'vi' ? x.imageAltVi : x.imageAlt}
                         loading="lazy"
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     </a>
                     <button
