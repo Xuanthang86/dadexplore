@@ -185,7 +185,7 @@ export default function TrackBookingPage({ onBack, settings }: TrackBookingPageP
                 : 'Booking lookup API is not connected in this preview environment. Please message us on WhatsApp to check your booking.'
               : error === 'INVALID_CONTACT'
                 ? lang === 'vi'
-                  ? 'Email hoặc số điện thoại không hợp lệ. Vui lòng nhập đúng email hoặc số điện thoại gồm 7–15 chữ số.'
+                  ? 'Email hoặc số điện thoại không hợp lệ. Vui lòng nhập đúng email hoặc số điện thoại.'
                   : 'Invalid email or phone number. Please enter a valid email address or a phone number with 7–15 digits.'
                 : formatApiError(error, lang)}
           </p>
