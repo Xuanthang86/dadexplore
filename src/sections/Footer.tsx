@@ -241,7 +241,12 @@ export default function Footer({ route = '', onNavigate, settings }: FooterProps
       </div>
 
       <div className="mx-auto mt-8 flex max-w-[1440px] flex-col items-center justify-center gap-1 border-t border-ivory/15 px-4 pt-5 text-center text-xs text-ivory/70 sm:px-6 lg:px-8">
-        <p>Copyright © {new Date().getFullYear()} by {activeName}. {t('heroTitle')}.</p>
+        <p>
+          <span className="block sm:inline">
+            Copyright © {new Date().getFullYear()} by {activeName}.
+          </span>{' '}
+          <span className="block sm:inline">{t('heroTitle')}.</span>
+        </p>
         <p className="text-ivory/55">{activeUrl}</p>
       </div>
     </footer>
