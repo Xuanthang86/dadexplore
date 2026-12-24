@@ -337,17 +337,17 @@ export function ContactPage({
           </div>
 
           <div className="border-t border-sand pt-5">
-            <h3 className="text-sm font-bold uppercase tracking-wide text-ink/70">{t('fleetLabel')}</h3>
-            <p className="mt-1 text-sm text-ink/85">{fleetLabel}</p>
+            <h3 className="text-sm font-bold uppercase tracking-wide text-teal-dark">{t('fleetLabel')}</h3>
+            <p className="mt-1 text-sm text-ink">{fleetLabel}</p>
           </div>
 
           <div className="border-t border-sand pt-5">
-            <h3 className="text-sm font-bold uppercase tracking-wide text-ink/70">{t('serviceAreaLabel')}</h3>
-            <p className="mt-1 text-sm text-ink/85">{areaLabel}</p>
+            <h3 className="text-sm font-bold uppercase tracking-wide text-teal-dark">{t('serviceAreaLabel')}</h3>
+            <p className="mt-1 text-sm text-ink">{areaLabel}</p>
           </div>
 
           <div className="border-t border-sand pt-5">
-            <h3 className="text-sm font-bold uppercase tracking-wide text-ink/70">{t('socialLabel')}</h3>
+            <h3 className="text-sm font-bold uppercase tracking-wide text-teal-dark">{t('socialLabel')}</h3>
             <div className="mt-2 grid grid-cols-3 gap-2 text-xs font-medium sm:flex sm:flex-wrap sm:gap-3 sm:text-sm">
               {Object.entries(activeSocial).map(([platform, href]) => (
                 <a

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Breadcrumb } from '../components/Breadcrumb'
+import { SelectField } from '../components/DropdownIcon'
 import { useI18n } from '../lib/i18n'
 import type { BlogPost } from '../lib/types'
 
@@ -10,6 +11,26 @@ interface BlogPageProps {
   onOpenPost: (slug: string) => void
   onBackToList: () => void
   onPlanTrip: () => void
+}
+
+const BLOG_CATEGORY_MAP: Record<string, { vi: string; en: string }> = {
+  itineraries: { vi: 'Lịch trình', en: 'Itineraries' },
+  'lịch trình': { vi: 'Lịch trình', en: 'Itineraries' },
+  'local tips': { vi: 'Kinh nghiệm bản địa', en: 'Local Tips' },
+  'kinh nghiệm bản địa': { vi: 'Kinh nghiệm bản địa', en: 'Local Tips' },
+  routes: { vi: 'Cung đường', en: 'Routes' },
+  'cung đường': { vi: 'Cung đường', en: 'Routes' },
+  destinations: { vi: 'Điểm đến', en: 'Destinations' },
+  'điểm đến': { vi: 'Điểm đến', en: 'Destinations' },
+  'travel guide': { vi: 'Cẩm nang du lịch', en: 'Travel Guide' },
+  'cẩm nang du lịch': { vi: 'Cẩm nang du lịch', en: 'Travel Guide' },
+  food: { vi: 'Ẩm thực', en: 'Food' },
+  'ẩm thực': { vi: 'Ẩm thực', en: 'Food' },
+}
+
+function formatBlogCategory(raw: string, lang: 'vi' | 'en'): string {
+  const key = (raw || '').trim().toLowerCase()
+  return BLOG_CATEGORY_MAP[key]?.[lang] ?? raw
 }
 
 function estimateReadMinutes(text: string): number {
@@ -61,7 +82,7 @@ export default function BlogPage({
           <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
             {activePost.category && (
               <span className="rounded-full bg-amber-soft px-3 py-1 font-semibold uppercase tracking-wide text-teal-dark">
-                {activePost.category}
+                {formatBlogCategory(activePost.category, lang)}
               </span>
             )}
             {activePost.publishedAt && (
@@ -199,7 +220,7 @@ export default function BlogPage({
                           <div className="min-w-0 flex-1">
                             {item.category && (
                               <span className="text-[11px] font-semibold uppercase tracking-wide text-teal-dark">
-                                {item.category}
+                                {formatBlogCategory(item.category, lang)}
                               </span>
                             )}
                             <p className="mt-0.5 line-clamp-2 font-serif text-sm font-bold leading-snug text-ink group-hover:text-teal">
@@ -275,28 +296,29 @@ export default function BlogPage({
       </div>
 
       {categories.length > 1 && (
-        <div className="mt-5 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setSelectedCategory('All')}
-            className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
-              selectedCategory === 'All' ? 'bg-teal text-white' : 'bg-sand/60 text-ink hover:bg-sand'
-            }`}
+        <div className="mt-5 flex flex-wrap items-center gap-2.5">
+          <label htmlFor="blog-category-select" className="text-xs font-bold uppercase tracking-wide text-teal-dark">
+            {lang === 'vi' ? 'Danh mục:' : 'Category:'}
+          </label>
+          <SelectField
+            id="blog-category-select"
+            wrapperClassName="w-full sm:w-64"
+            value={selectedCategory}
+            onChange={e => setSelectedCategory(e.target.value)}
+            className="w-full rounded-xl border border-teal/25 bg-white px-4 py-2 pr-9 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
           >
-            {lang === 'vi' ? 'Tất cả' : 'All'} ({posts.length})
-          </button>
-          {categories.map(cat => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setSelectedCategory(cat)}
-              className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
-                selectedCategory === cat ? 'bg-teal text-white' : 'bg-sand/60 text-ink hover:bg-sand'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+            <option value="All">
+              {lang === 'vi' ? 'Tất cả' : 'All'} ({posts.length})
+            </option>
+            {categories.map(cat => {
+              const count = posts.filter(p => p.category === cat).length
+              return (
+                <option key={cat} value={cat}>
+                  {formatBlogCategory(cat, lang)} ({count})
+                </option>
+              )
+            })}
+          </SelectField>
         </div>
       )}
 
@@ -342,7 +364,7 @@ export default function BlogPage({
                   <div className="flex items-center justify-between gap-2 text-xs">
                     {post.category && (
                       <span className="font-semibold uppercase tracking-wide text-teal-dark">
-                        {post.category}
+                        {formatBlogCategory(post.category, lang)}
                       </span>
                     )}
                     <span className="text-ink/55">

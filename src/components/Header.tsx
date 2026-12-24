@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { categories, Category, categoryLabelsVi } from '../data/tours'
 import { LANGUAGE_CONFIG, SUPPORTED_LANGUAGES, useI18n } from '../lib/i18n'
 import { wa } from '../lib/share'
@@ -18,6 +18,34 @@ interface HeaderProps {
 export default function Header({ route, onNavigate, onPick, whatsappNumber, logoUrl }: HeaderProps) {
   const { t, lang, setLang } = useI18n()
   const [open, setOpen] = useState(false)
+  const [openMenu, setOpenMenu] = useState<'tours' | 'explore' | 'info' | null>(null)
+  const navRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const onDocDown = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setOpenMenu(null)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenu(null)
+    }
+    document.addEventListener('mousedown', onDocDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onDocDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
+
+  const closeMenus = () => {
+    setOpen(false)
+    setOpenMenu(null)
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur()
+    }
+  }
+
   const link =
     'px-3.5 py-2 rounded-lg text-base font-semibold text-teal-dark tracking-[-0.01em] transition-colors hover:bg-teal-dark/10 hover:text-teal whitespace-nowrap lg:text-[17px]'
   const dropdownItem =
@@ -30,12 +58,12 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
     : wa(waMsg)
 
   const goSection = (hash: string) => {
-    setOpen(false)
+    closeMenus()
     onNavigate('/', hash)
   }
 
   const goPage = (target: string) => {
-    setOpen(false)
+    closeMenus()
     onNavigate(target)
   }
 
@@ -74,44 +102,51 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
         </a>
 
         {/* Prominent desktop navigation */}
-        <nav className="hidden items-center gap-2 lg:flex" aria-label={lang === 'vi' ? 'Menu chính' : 'Main'}>
-          <div className="group relative">
+        <nav ref={navRef} className="hidden items-center gap-2 lg:flex" aria-label={lang === 'vi' ? 'Menu chính' : 'Main'}>
+          <div
+            className="relative"
+            onMouseEnter={() => setOpenMenu('tours')}
+            onMouseLeave={() => setOpenMenu(prev => (prev === 'tours' ? null : prev))}
+          >
             <a
               className={`${link} inline-flex items-center gap-1.5 ${isActive('/tours', true) ? 'bg-teal-dark/12 text-teal' : ''}`}
               href="/tours"
+              aria-expanded={openMenu === 'tours'}
               onClick={e => {
                 e.preventDefault()
                 goPage('/tours')
               }}
             >
               {t('tours')}
-              <DropdownIcon className="h-4 w-4 opacity-90 transition-transform duration-150 group-focus-within:rotate-180 group-hover:rotate-180" />
+              <DropdownIcon className={`h-4 w-4 opacity-90 transition-transform duration-150 ${openMenu === 'tours' ? 'rotate-180' : ''}`} />
             </a>
-            <div className="invisible absolute left-0 top-full w-56 rounded-xl border border-sand bg-white p-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-              <button
-                type="button"
-                onClick={() => {
-                  onPick('All')
-                  setOpen(false)
-                }}
-                className={`${dropdownItem} font-semibold text-teal-dark`}
-              >
-                {lang === 'vi' ? 'Tất cả tour' : 'All Tours'}
-              </button>
-              {categories.map(c => (
+            {openMenu === 'tours' && (
+              <div className="absolute left-0 top-full w-56 rounded-xl border border-sand bg-white p-2 shadow-lg">
                 <button
-                  key={c}
                   type="button"
                   onClick={() => {
-                    onPick(c)
-                    setOpen(false)
+                    closeMenus()
+                    onPick('All')
                   }}
-                  className={dropdownItem}
+                  className={`${dropdownItem} font-semibold text-teal-dark`}
                 >
-                  {lang === 'vi' ? categoryLabelsVi[c] : c}
+                  {lang === 'vi' ? 'Tất cả tour' : 'All Tours'}
                 </button>
-              ))}
-            </div>
+                {categories.map(c => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => {
+                      closeMenus()
+                      onPick(c)
+                    }}
+                    className={dropdownItem}
+                  >
+                    {lang === 'vi' ? categoryLabelsVi[c] : c}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <a
@@ -122,74 +157,90 @@ export default function Header({ route, onNavigate, onPick, whatsappNumber, logo
             {t('privateCars')}
           </a>
 
-          <div className="group relative">
+          <div
+            className="relative"
+            onMouseEnter={() => setOpenMenu('explore')}
+            onMouseLeave={() => setOpenMenu(prev => (prev === 'explore' ? null : prev))}
+          >
             <button
               type="button"
-              className={`${link} inline-flex items-center gap-1.5 ${exploreActive ? 'bg-teal-dark/12 text-teal' : ''}`}
+              onClick={() => setOpenMenu(prev => (prev === 'explore' ? null : 'explore'))}
+              className={`${link} inline-flex items-center gap-1.5 ${exploreActive || openMenu === 'explore' ? 'bg-teal-dark/12 text-teal' : ''}`}
               aria-haspopup="menu"
+              aria-expanded={openMenu === 'explore'}
             >
               {lang === 'vi' ? 'Khám phá' : 'Explore'}
-              <DropdownIcon className="h-4 w-4 opacity-90 transition-transform duration-150 group-focus-within:rotate-180 group-hover:rotate-180" />
+              <DropdownIcon className={`h-4 w-4 opacity-90 transition-transform duration-150 ${openMenu === 'explore' ? 'rotate-180' : ''}`} />
             </button>
-            <div className="invisible absolute left-0 top-full w-52 rounded-xl border border-sand bg-white p-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-              <button type="button" onClick={() => goSection('#regions')} className={dropdownItem}>
-                {t('destinations')}
-              </button>
-              <button type="button" onClick={() => goSection('#gallery')} className={dropdownItem}>
-                {t('galleryNav')}
-              </button>
-              <button type="button" onClick={() => goSection('#reviews')} className={dropdownItem}>
-                {t('reviews')}
-              </button>
-              <a
-                href="/blog"
-                onClick={e => { e.preventDefault(); goPage('/blog') }}
-                className={`${dropdownItem} ${isActive('/blog', true) ? 'bg-sand/60 font-semibold text-teal-dark' : ''}`}
-              >
-                {t('guide')}
-              </a>
-            </div>
+            {openMenu === 'explore' && (
+              <div className="absolute left-0 top-full w-52 rounded-xl border border-sand bg-white p-2 shadow-lg">
+                <button type="button" onClick={() => goSection('#regions')} className={dropdownItem}>
+                  {t('destinations')}
+                </button>
+                <button type="button" onClick={() => goSection('#gallery')} className={dropdownItem}>
+                  {t('galleryNav')}
+                </button>
+                <button type="button" onClick={() => goSection('#reviews')} className={dropdownItem}>
+                  {t('reviews')}
+                </button>
+                <a
+                  href="/blog"
+                  onClick={e => { e.preventDefault(); goPage('/blog') }}
+                  className={`${dropdownItem} ${isActive('/blog', true) ? 'bg-sand/60 font-semibold text-teal-dark' : ''}`}
+                >
+                  {t('guide')}
+                </a>
+              </div>
+            )}
           </div>
 
-          <div className="group relative">
+          <div
+            className="relative"
+            onMouseEnter={() => setOpenMenu('info')}
+            onMouseLeave={() => setOpenMenu(prev => (prev === 'info' ? null : prev))}
+          >
             <button
               type="button"
-              className={`${link} inline-flex items-center gap-1.5 ${supportActive ? 'bg-teal-dark/12 text-teal' : ''}`}
+              onClick={() => setOpenMenu(prev => (prev === 'info' ? null : 'info'))}
+              className={`${link} inline-flex items-center gap-1.5 ${supportActive || openMenu === 'info' ? 'bg-teal-dark/12 text-teal' : ''}`}
               aria-haspopup="menu"
+              aria-expanded={openMenu === 'info'}
             >
               {lang === 'vi' ? 'Thông tin' : 'Info'}
-              <DropdownIcon className="h-4 w-4 opacity-90 transition-transform duration-150 group-focus-within:rotate-180 group-hover:rotate-180" />
+              <DropdownIcon className={`h-4 w-4 opacity-90 transition-transform duration-150 ${openMenu === 'info' ? 'rotate-180' : ''}`} />
             </button>
-            <div className="invisible absolute left-0 top-full w-52 rounded-xl border border-sand bg-white p-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-              <a
-                href="/about"
-                onClick={e => { e.preventDefault(); goPage('/about') }}
-                className={`${dropdownItem} ${isActive('/about') ? 'bg-sand/60 font-semibold text-teal-dark' : ''}`}
-              >
-                {t('about')}
-              </a>
-              <a
-                href="/faq"
-                onClick={e => { e.preventDefault(); goPage('/faq') }}
-                className={`${dropdownItem} ${isActive('/faq') ? 'bg-sand/60 font-semibold text-teal-dark' : ''}`}
-              >
-                {t('faq')}
-              </a>
-              <a
-                href="/track-booking"
-                onClick={e => { e.preventDefault(); goPage('/track-booking') }}
-                className={`${dropdownItem} ${isActive('/track-booking') ? 'bg-sand/60 font-semibold text-teal-dark' : ''}`}
-              >
-                {t('trackBooking')}
-              </a>
-              <a
-                href="/contact"
-                onClick={e => { e.preventDefault(); goPage('/contact') }}
-                className={`${dropdownItem} ${isActive('/contact') ? 'bg-sand/60 font-semibold text-teal-dark' : ''}`}
-              >
-                {t('contact')}
-              </a>
-            </div>
+            {openMenu === 'info' && (
+              <div className="absolute left-0 top-full w-52 rounded-xl border border-sand bg-white p-2 shadow-lg">
+                <a
+                  href="/about"
+                  onClick={e => { e.preventDefault(); goPage('/about') }}
+                  className={`${dropdownItem} ${isActive('/about') ? 'bg-sand/60 font-semibold text-teal-dark' : ''}`}
+                >
+                  {t('about')}
+                </a>
+                <a
+                  href="/faq"
+                  onClick={e => { e.preventDefault(); goPage('/faq') }}
+                  className={`${dropdownItem} ${isActive('/faq') ? 'bg-sand/60 font-semibold text-teal-dark' : ''}`}
+                >
+                  {t('faq')}
+                </a>
+                <a
+                  href="/track-booking"
+                  onClick={e => { e.preventDefault(); goPage('/track-booking') }}
+                  className={`${dropdownItem} ${isActive('/track-booking') ? 'bg-sand/60 font-semibold text-teal-dark' : ''}`}
+                >
+                  {t('trackBooking')}
+                </a>
+                <a
+                  href="/contact"
+                  onClick={e => { e.preventDefault(); goPage('/contact') }}
+                  className={`${dropdownItem} ${isActive('/contact') ? 'bg-sand/60 font-semibold text-teal-dark' : ''}`}
+                >
+                  {t('contact')}
+                </a>
+              </div>
+            )}
           </div>
         </nav>
 

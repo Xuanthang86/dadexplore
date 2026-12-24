@@ -730,10 +730,13 @@ interface FaqPageProps extends NavBaseProps {
   items: FaqItem[]
 }
 
+const FAQ_INITIAL_VISIBLE = 4
+
 export function FaqPage({ items, onBack, onNavigate, whatsappNumber }: FaqPageProps) {
   const { lang, t } = useI18n()
   const [topic, setTopic] = useState<string>('All')
   const [query, setQuery] = useState('')
+  const [visibleCount, setVisibleCount] = useState(FAQ_INITIAL_VISIBLE)
   const activeWa = whatsappNumber || SITE.whatsapp
 
   const topics = useMemo(() => Array.from(new Set(items.map(i => i.topic))), [items])
@@ -781,7 +784,10 @@ export function FaqPage({ items, onBack, onNavigate, whatsappNumber }: FaqPagePr
             <select
               id="faq-topic-select"
               value={topic}
-              onChange={e => setTopic(e.target.value)}
+              onChange={e => {
+                setTopic(e.target.value)
+                setVisibleCount(FAQ_INITIAL_VISIBLE)
+              }}
               className="w-full appearance-none rounded-xl border border-teal/25 bg-ivory/40 px-4 py-2 pr-9 text-sm font-semibold text-ink shadow-sm transition hover:border-teal focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
             >
               <option value="All">
@@ -809,36 +815,69 @@ export function FaqPage({ items, onBack, onNavigate, whatsappNumber }: FaqPagePr
       </div>
 
       {/* FAQ list */}
-      <div className="mt-6 space-y-3">
-        {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-sand bg-white p-8 text-center text-sm text-ink/75">
-            {lang === 'vi'
-              ? 'Không tìm thấy câu hỏi phù hợp. Bạn hãy nhắn trực tiếp cho chúng tôi để được giải đáp ngay.'
-              : 'No matching questions found. Message our team directly and we will be glad to help.'}
-          </div>
-        ) : (
-          filtered.map((item, idx) => (
-            <details
-              key={item.id}
-              open={idx === 0 || Boolean(query.trim())}
-              className="group rounded-2xl border border-sand bg-white p-5 shadow-sm open:border-teal/50"
-            >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-ink">
-                <div>
-                  <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-teal-dark">
-                    {lang === 'vi' ? TOPIC_LABELS_VI[item.topic] || item.topic : item.topic}
-                  </span>
-                  <span>{lang === 'vi' ? item.qVi : item.qEn}</span>
+      {(() => {
+        const isSearching = Boolean(query.trim())
+        const displayed = isSearching ? filtered : filtered.slice(0, visibleCount)
+        const remaining = filtered.length - displayed.length
+        return (
+          <>
+            <div className="mt-6 space-y-3">
+              {filtered.length === 0 ? (
+                <div className="rounded-2xl border border-sand bg-white p-8 text-center text-sm text-ink/75">
+                  {lang === 'vi'
+                    ? 'Không tìm thấy câu hỏi phù hợp. Bạn hãy nhắn trực tiếp cho chúng tôi để được giải đáp ngay.'
+                    : 'No matching questions found. Message our team directly and we will be glad to help.'}
                 </div>
-                <span className="shrink-0 text-xl font-normal text-teal transition group-open:rotate-45">+</span>
-              </summary>
-              <p className="mt-3 border-t border-sand/60 pt-3 text-justify text-sm leading-relaxed text-ink/85">
-                {lang === 'vi' ? item.aVi : item.aEn}
-              </p>
-            </details>
-          ))
-        )}
-      </div>
+              ) : (
+                displayed.map((item, idx) => (
+                  <details
+                    key={item.id}
+                    open={idx === 0 || isSearching}
+                    className="group rounded-2xl border border-sand bg-white p-5 shadow-sm open:border-teal/50"
+                  >
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-ink">
+                      <div>
+                        <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-teal-dark">
+                          {lang === 'vi' ? TOPIC_LABELS_VI[item.topic] || item.topic : item.topic}
+                        </span>
+                        <span>{lang === 'vi' ? item.qVi : item.qEn}</span>
+                      </div>
+                      <span className="shrink-0 text-xl font-normal text-teal transition group-open:rotate-45">+</span>
+                    </summary>
+                    <p className="mt-3 border-t border-sand/60 pt-3 text-justify text-sm leading-relaxed text-ink/85">
+                      {lang === 'vi' ? item.aVi : item.aEn}
+                    </p>
+                  </details>
+                ))
+              )}
+            </div>
+            {!isSearching && filtered.length > FAQ_INITIAL_VISIBLE && (
+              <div className="mt-5 flex flex-wrap justify-center gap-3">
+                {remaining > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount(filtered.length)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-teal bg-white px-5 py-2 text-sm font-semibold text-teal transition hover:bg-teal hover:text-white"
+                  >
+                    {lang === 'vi'
+                      ? `Xem thêm ${remaining} câu hỏi thường gặp`
+                      : `Show ${remaining} more FAQs`}
+                  </button>
+                )}
+                {visibleCount > FAQ_INITIAL_VISIBLE && (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount(FAQ_INITIAL_VISIBLE)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-sand bg-ivory px-5 py-2 text-sm font-semibold text-ink transition hover:border-teal hover:text-teal-dark"
+                  >
+                    {lang === 'vi' ? 'Thu gọn' : 'Show less'}
+                  </button>
+                )}
+              </div>
+            )}
+          </>
+        )
+      })()}
 
       {/* Policy shortcuts */}
       <div className="mt-10 rounded-2xl border border-sand bg-sand/50 p-6">
